@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { renderRoute } from './renderRoute';
 
 describe('landmarks', () => {
-  test('the bell sits in a banner before main, and the screen heading is inside main', () => {
-    renderRoute('/wallet');
+  test('the bell sits in a banner before main, and the screen heading is inside main', async () => {
+    await renderRoute('/wallet');
     const banner = screen.getByRole('banner');
     const main = screen.getByRole('main');
     expect(within(banner).getByRole('link', { name: 'Notifications' })).toBeInTheDocument();

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openApp } from './support/app';
 
 test.use({ viewport: { width: 360, height: 760 } });
 
 test('Back restores the scroll position while focus returns to the heading', async ({ page }) => {
-  await page.goto('/');
+  await openApp(page);
   await page.evaluate(() => {
     const filler = document.createElement('div');
     filler.style.height = '3000px';

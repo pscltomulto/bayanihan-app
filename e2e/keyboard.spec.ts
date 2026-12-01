@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openApp } from './support/app';
 
 async function focusedName(page: Page) {
   return page.evaluate(() => {
@@ -33,7 +34,7 @@ for (const [width, order] of Object.entries(orders)) {
     test.use({ viewport: { width: Number(width), height: 800 } });
 
     test.beforeEach(async ({ page }) => {
-      await page.goto('/');
+      await openApp(page);
     });
 
     test('Tab visits the skip link, then every control in visual order', async ({ page }) => {

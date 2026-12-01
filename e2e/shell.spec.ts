@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { u0Tokens } from './fixtures/u0-tokens';
+import { openApp } from './support/app';
 
 const widths = [360, 768, 1280] as const;
 const themes = ['light', 'dark'] as const;
@@ -48,7 +49,7 @@ for (const width of widths) {
       test.use({ viewport: { width, height: heights[width] }, colorScheme: theme });
 
       test.beforeEach(async ({ page }) => {
-        await page.goto('/');
+        await openApp(page);
         await page.evaluate(() => document.fonts.ready);
       });
 
@@ -155,7 +156,7 @@ for (const width of widths) {
 
       if (width >= 1024) {
         test('on Post a task the rail + shows the u3 current ring', async ({ page }) => {
-          await page.goto('/post');
+          await openApp(page, '/post');
           const post = mainNav(page).getByRole('link', { name: 'Post a task' });
           await expect(post).toHaveAttribute('aria-current', 'page');
           const shadow = await post.evaluate((el) => getComputedStyle(el).boxShadow);
@@ -293,7 +294,7 @@ test.describe('a Filipino-length title at 360 px', () => {
 
   for (const [fontSize, title, kind] of cases) {
     test(`wraps ${kind} clear of the bell with text at ${fontSize}`, async ({ page }) => {
-      await page.goto('/');
+      await openApp(page);
       await page.evaluate(() => document.fonts.ready);
       const textRight = await page.evaluate(
         async ({ size, text }) => {
@@ -315,7 +316,7 @@ test.describe('a Filipino-length title at 360 px', () => {
 
 test('positioned content in main cannot cover the bell', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
-  await page.goto('/');
+  await openApp(page);
   await page.evaluate(() => {
     const cover = document.createElement('div');
     cover.style.cssText = 'position:relative;height:120px;margin-top:-56px;background:red';

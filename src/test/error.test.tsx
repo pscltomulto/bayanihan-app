@@ -14,7 +14,9 @@ describe('a screen that fails to render', () => {
 
   test('shows an error screen inside the shell', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderRoute('/broken', [{ path: 'broken', element: <Broken />, handle: { title: 'Broken' } }]);
+    await renderRoute('/broken', [
+      { path: 'broken', element: <Broken />, handle: { title: 'Broken' } },
+    ]);
 
     const main = screen.getByRole('main');
     expect(
@@ -28,7 +30,7 @@ describe('a screen that fails to render', () => {
 
   test('moves focus to the error heading when navigation lands on a failing screen', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { router } = renderRoute('/', [
+    const { router } = await renderRoute('/', [
       { path: 'broken', element: <Broken />, handle: { title: 'Broken' } },
     ]);
 
@@ -41,7 +43,9 @@ describe('a screen that fails to render', () => {
   test('recovers when the person moves to another section, with focus on its heading', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const user = userEvent.setup();
-    renderRoute('/broken', [{ path: 'broken', element: <Broken />, handle: { title: 'Broken' } }]);
+    await renderRoute('/broken', [
+      { path: 'broken', element: <Broken />, handle: { title: 'Broken' } },
+    ]);
 
     await user.click(within(screen.getByTestId('tab-bar')).getByRole('link', { name: 'Wallet' }));
 

@@ -62,17 +62,19 @@ describe('OfflineBanner', () => {
     expect(bold.tagName).toBe('STRONG');
   });
 
-  test('sits right under the screen title', () => {
+  test('sits right under the screen title', async () => {
     setOnline(false);
-    renderRoute('/wallet');
+    await renderRoute('/wallet');
     const heading = screen.getByRole('heading', { level: 1, name: 'Wallet' });
     expect(heading.nextElementSibling).toBe(within(screen.getByRole('main')).getByRole('status'));
   });
 
-  test('also shows on the error screen', () => {
+  test('also shows on the error screen', async () => {
     setOnline(false);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderRoute('/broken', [{ path: 'broken', element: <Broken />, handle: { title: 'Broken' } }]);
+    await renderRoute('/broken', [
+      { path: 'broken', element: <Broken />, handle: { title: 'Broken' } },
+    ]);
     const heading = screen.getByRole('heading', { level: 1, name: 'Something went wrong' });
     const status = within(screen.getByRole('main')).getByRole('status');
     expect(heading.nextElementSibling).toBe(status);

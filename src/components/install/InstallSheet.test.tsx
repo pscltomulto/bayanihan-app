@@ -36,9 +36,9 @@ describe('the install sheet and the Me row', () => {
     localStorage.clear();
   });
 
-  test('no Install app row when the browser cannot install', () => {
+  test('no Install app row when the browser cannot install', async () => {
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
     expect(screen.getByRole('heading', { level: 1, name: 'Me' })).toBeInTheDocument();
     expect(installRow()).toBeNull();
   });
@@ -46,7 +46,7 @@ describe('the install sheet and the Me row', () => {
   test('on Android the row opens the sheet with the install button', async () => {
     const user = userEvent.setup();
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
     const event = fireBeforeInstallPrompt();
 
     await user.click(installRow()!);
@@ -73,7 +73,7 @@ describe('the install sheet and the Me row', () => {
   test('"Not now" closes the sheet and puts focus back on the row', async () => {
     const user = userEvent.setup();
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
     fireBeforeInstallPrompt();
 
     const row = installRow()!;
@@ -87,7 +87,7 @@ describe('the install sheet and the Me row', () => {
   test('Esc closes the sheet and puts focus back on the row', async () => {
     const user = userEvent.setup();
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
     fireBeforeInstallPrompt();
 
     const row = installRow()!;
@@ -102,7 +102,7 @@ describe('the install sheet and the Me row', () => {
     const user = userEvent.setup();
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(iPhoneSafari);
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
 
     const row = installRow()!;
     await user.click(row);
@@ -130,7 +130,7 @@ describe('the install sheet and the Me row', () => {
     const user = userEvent.setup();
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(iPhoneChrome);
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
 
     await user.click(installRow()!);
     const sheet = await screen.findByRole('dialog', { name: title });
@@ -149,7 +149,7 @@ describe('the install sheet and the Me row', () => {
     const user = userEvent.setup();
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(iPhoneFacebook);
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
 
     const row = installRow()!;
     await user.click(row);
@@ -165,9 +165,9 @@ describe('the install sheet and the Me row', () => {
     await waitFor(() => expect(row).toHaveFocus());
   });
 
-  test('the row goes once the app is installed', () => {
+  test('the row goes once the app is installed', async () => {
     stop = startInstall();
-    renderRoute('/me');
+    await renderRoute('/me');
     fireBeforeInstallPrompt();
     expect(installRow()).not.toBeNull();
     act(() => {

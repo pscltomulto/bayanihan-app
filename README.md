@@ -73,7 +73,7 @@ Colours live in `src/styles/tokens.css` as the U0 names (`--bg`, `--card`, `--fg
 
 `vite-plugin-pwa` writes `manifest.webmanifest` and a Workbox service worker (`sw.js`) at build time; there is no service worker in `npm run dev`.
 
-- **Kept on the phone (precache):** `index.html`, the built JS and CSS, the Latin and Latin Extended Plus Jakarta Sans files, `favicon.svg` and the manifest. The `precache stays under 500 KB` test in `e2e/pwa-manifest.spec.ts` fails if it grows past that.
+- **Kept on the phone (precache):** `index.html`, the built JS and CSS, the Latin and Latin Extended Plus Jakarta Sans files, `favicon.svg` and the manifest. Each screen is its own file, loaded when first opened (lazy routes in `src/app/router.tsx`) and precached for offline. `e2e/pwa-manifest.spec.ts` measures what a phone downloads, gzip-compressed: the precache must stay under 300 KB and the scripts the first page needs under 200 KB; both numbers are printed on every run.
 - **Never cached:** anything from the API or any other origin (there is no runtime caching at all, so no API answer, private data or balance is ever stored by the service worker), the manifest icons and iPhone startup images (the phone fetches them when the app is installed), the Vietnamese font subset and `/licenses/`.
 - **Offline:** any in-app address opens the cached shell. `/api/`, `/sanctum/`, `/broadcasting/` and any path ending in a file name are left to the network. `useOnlineStatus()` (`src/pwa/useOnlineStatus.ts`) drives the offline banner and is what later screens use to say "Needs a connection"; nothing is queued for later.
 - **Updates:** a new version waits until the person taps Reload on the "A new version is ready" prompt; the app never reloads by itself. It looks for a new version every hour while open and when the app comes back to the screen, at most once an hour. Only the tab where Reload is tapped reloads; other open tabs show the same prompt. `<meta name="app-build">` carries `VITE_BUILD_ID`: CI sets it to the commit SHA, otherwise it is `dev`.
@@ -97,7 +97,6 @@ The address is public while the tunnel runs (the static shell only, no data); st
 ## Later
 
 - `ignore-scripts=true` in `.npmrc`. Checked at I3 with `npm query ':attr(scripts, [install])'` (and `preinstall`, `postinstall`): no installed package has one.
-- Code-split the routes (I4): the precache is about 492 KB of its 500 KB budget, so the next screens need lazy routes or a new budget.
 - Where the app is hosted (I8): serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache` so an update is never stuck behind a cached service worker, and send a Content-Security-Policy header. Draft, with the API and Reverb origins filled in then: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' <api> <reverb wss>; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. `index.html` has no inline script (tested), so `script-src 'self'` works.
 
 ## Licences

@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { splashScreens } from './fixtures/splash';
 
@@ -118,15 +119,56 @@ test('the service worker precaches the shell and no icons, splash images or othe
   }
 });
 
-test('the precache stays under 500 KB', async ({ request }) => {
+test('the precache stays under 300 KB as downloaded, gzip-compressed', async ({ request }) => {
   const urls = await precacheUrls(request);
-  let total = 0;
+  let raw = 0;
+  let compressed = 0;
   for (const url of urls) {
     const response = await request.get(`/${url}`);
     expect(response.status(), url).toBe(200);
-    total += (await response.body()).length;
+    const body = await response.body();
+    raw += body.length;
+    compressed += gzipSync(body, { level: 9 }).length;
   }
-  expect(total).toBeLessThan(500 * 1024);
+  console.log(
+    `precache: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
+  );
+  expect(compressed).toBeLessThan(300 * 1024);
+});
+
+test('the first page needs under 200 KB of script, gzip-compressed, with screens in their own files', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text();
+  const scripts = [
+    ...html.matchAll(
+      /<script type="module"[^>]*\bsrc="([^"]+)"|<link rel="modulepreload"[^>]*\bhref="([^"]+)"/g,
+    ),
+  ].map((match) => match[1] ?? match[2]!);
+  expect(scripts.length).toBeGreaterThan(0);
+  let raw = 0;
+  let compressed = 0;
+  for (const src of scripts) {
+    const body = await (await request.get(src)).body();
+    raw += body.length;
+    compressed += gzipSync(body, { level: 9 }).length;
+  }
+  console.log(
+    `first page scripts: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
+  );
+  expect(compressed).toBeLessThan(200 * 1024);
+
+  const urls = await precacheUrls(request);
+  for (const name of ['BrowseScreen', 'MyTasksScreen', 'WalletScreen', 'MeScreen']) {
+    expect(
+      urls.some((url) => new RegExp(`^assets/${name}-[\\w-]+\\.js$`).test(url)),
+      name,
+    ).toBe(true);
+    expect(
+      scripts.some((src) => src.includes(`/${name}-`)),
+      name,
+    ).toBe(false);
+  }
 });
 
 test('the service worker has no runtime caching and waits to be told to take over', async ({

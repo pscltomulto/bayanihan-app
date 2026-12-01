@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { u0Tokens } from './fixtures/u0-tokens';
+import { openApp } from './support/app';
 
 const frames = [
   { width: 360, height: 760 },
@@ -22,7 +23,7 @@ for (const { width, height } of frames) {
         page,
         context,
       }) => {
-        await page.goto('/');
+        await openApp(page);
         await page.evaluate(() => document.fonts.ready);
         const status = page.getByRole('status').filter({ hasText: 'You are offline.' });
         await expect(status).toHaveCount(0);
