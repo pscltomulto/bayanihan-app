@@ -98,7 +98,7 @@ for (const width of widths) {
           expect(navBox.x).toBe(0);
           expect(navBox.height).toBe(heights[width]);
         } else {
-          expect(navBox.height).toBeGreaterThanOrEqual(72);
+          expect(navBox.height).toBe(72);
           expect(navBox.y + navBox.height).toBe(heights[width]);
           expect(navBox.width).toBe(width);
           expect(plus.y).toBeLessThan(navBox.y);

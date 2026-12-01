@@ -6,9 +6,9 @@ export function TabBar() {
     <nav
       aria-label="Main"
       data-testid="tab-bar"
-      className="sticky bottom-0 z-10 border-t border-line bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
+      className="sticky bottom-0 z-10 flex min-h-[calc(72px+env(safe-area-inset-bottom))] border-t border-line bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
     >
-      <ul className="mx-auto grid min-h-18 max-w-[600px] list-none grid-cols-5 p-0">
+      <ul className="mx-auto grid w-full max-w-[600px] list-none grid-cols-5 p-0">
         {navItems.map(({ to, label, icon: Icon, primary }) => (
           <li key={to} className="flex min-w-0 items-center justify-center p-1.5">
             {primary ? (
