@@ -36,6 +36,8 @@ export default defineConfig({
           },
         ],
       },
+      // The browser fetches manifest icons itself at install; the app never shows them offline.
+      includeManifestIcons: false,
       workbox: {
         globPatterns: [
           '**/*.{js,css,html}',

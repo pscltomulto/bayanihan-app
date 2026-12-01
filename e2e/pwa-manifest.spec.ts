@@ -94,7 +94,9 @@ test('the served page has no inline script and names its build', async ({ reques
   expect(html).toMatch(/<meta name="app-build" content="[^"%]+"/);
 });
 
-test('the service worker precaches the shell and nothing else', async ({ request }) => {
+test('the service worker precaches the shell and no icons, splash images or other subsets', async ({
+  request,
+}) => {
   const urls = await precacheUrls(request);
   expect(urls).toContain('index.html');
   expect(urls).toContain('favicon.svg');
@@ -107,13 +109,10 @@ test('the service worker precaches the shell and nothing else', async ({ request
   expect(
     urls.some((url) => /plus-jakarta-sans-latin-ext-wght-normal-[\w-]+\.woff2$/.test(url)),
   ).toBe(true);
-  for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
-    expect(urls).toContain(`icons/${icon}`);
-  }
   for (const url of urls) {
     expect(url).not.toMatch(/^(\/|[a-z]+:)/i);
     expect(url).not.toMatch(/(^|\/)api\//);
-    expect(url).not.toContain('splash/');
+    expect(url).not.toContain('icons/');
     expect(url).not.toContain('vietnamese');
     expect(url).not.toContain('licenses/');
   }

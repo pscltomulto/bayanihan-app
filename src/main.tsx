@@ -5,7 +5,9 @@ import { RouterProvider } from 'react-router/dom';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles/app.css';
 import { routes } from './app/router';
+import { startInstall } from './pwa/useInstall';
 
+startInstall();
 const router = createBrowserRouter(routes);
 
 const root = document.getElementById('root');
