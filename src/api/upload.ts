@@ -1,0 +1,59 @@
+import { apiBase } from './config';
+import { getCsrfToken, renewCsrfToken } from './csrf';
+import { errorFromResponse, networkError } from './errors';
+import { sessionEnded } from './session';
+
+export type UploadOptions = {
+  method?: 'POST' | 'PUT';
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+};
+
+type Answer = { status: number; body: unknown; retryAfter: string | null };
+
+function sendOnce(path: string, form: FormData, token: string, options: UploadOptions) {
+  return new Promise<Answer>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(options.method ?? 'POST', `${apiBase()}${path}`);
+    request.withCredentials = true;
+    request.setRequestHeader('Accept', 'application/json');
+    request.setRequestHeader('X-CSRF-TOKEN', token);
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && event.total > 0)
+        options.onProgress?.(event.loaded / event.total);
+    });
+    request.addEventListener('load', () => {
+      let body: unknown = null;
+      try {
+        body = request.responseText ? JSON.parse(request.responseText) : null;
+      } catch {
+        body = null;
+      }
+      resolve({
+        status: request.status,
+        body,
+        retryAfter: request.getResponseHeader('Retry-After'),
+      });
+    });
+    request.addEventListener('error', () => reject(networkError()));
+    request.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    options.signal?.addEventListener('abort', () => request.abort(), { once: true });
+    request.send(form);
+  });
+}
+
+export async function upload<T = unknown>(
+  path: string,
+  form: FormData,
+  options: UploadOptions = {},
+): Promise<T> {
+  let answer = await sendOnce(path, form, await getCsrfToken(), options);
+  if (answer.status === 419) answer = await sendOnce(path, form, await renewCsrfToken(), options);
+
+  if (answer.status >= 200 && answer.status < 300) {
+    options.onProgress?.(1);
+    return answer.body as T;
+  }
+  if (answer.status === 401) await sessionEnded();
+  throw errorFromResponse(answer.status, answer.body, answer.retryAfter);
+}

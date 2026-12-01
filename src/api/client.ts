@@ -1,0 +1,56 @@
+import { apiBase } from './config';
+import { getCsrfToken, renewCsrfToken } from './csrf';
+import { errorFromResponse, networkError } from './errors';
+import { sessionEnded } from './session';
+
+export { onUnauthenticated } from './session';
+
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export type RequestOptions = {
+  method?: Method;
+  body?: unknown;
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
+
+export function isWrite(method: Method) {
+  return method !== 'GET';
+}
+
+async function send(path: string, options: RequestOptions, method: Method) {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+  if (isWrite(method)) headers['X-CSRF-TOKEN'] = await getCsrfToken();
+  try {
+    return await fetch(`${apiBase()}${path}`, {
+      method,
+      credentials: 'include',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    throw networkError();
+  }
+}
+
+export async function api<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? 'GET';
+  let response = await send(path, options, method);
+
+  // A 419 is refused before any work is done, so one retry is safe; money calls are retried by hand only.
+  if (response.status === 419 && isWrite(method) && !options.idempotencyKey) {
+    await renewCsrfToken();
+    response = await send(path, options, method);
+  }
+
+  if (response.status === 204) return undefined as T;
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok) return body as T;
+
+  if (response.status === 401) await sessionEnded();
+  throw errorFromResponse(response.status, body, response.headers.get('Retry-After'));
+}
