@@ -5,7 +5,16 @@ Bayanihan is a task marketplace for Dumaguete City, Negros Oriental (Philippines
 This repository is the user-facing app, built as a mobile-first **Progressive Web App**. It is separate from the backend.
 
 - **Backend:** `../bayanihan-api` (Laravel). It owns every business rule, all money, every status change, and the admin console. This app only calls its JSON API at `/api/v1`.
-- **Current stage: design only.** The screens are designed as self-contained HTML mockups and reviewed in Lavish. No app framework, build tool or package is chosen yet. Don't add one until the owner approves the designs and picks the stack.
+- **Current stage: building.** I2 scaffold and shell; stack and packages per decision 0012 (only its 42 packages; anything else needs the owner's OK).
+
+## Commands
+
+Node 22 (`nvm use`), then `npm ci`.
+
+- `npm run dev` — dev server at http://localhost:5173
+- `npm run check` — lint, format check, type check and unit tests
+- `npm run build` — type check and production build into `dist/`
+- `npm run e2e` — Playwright and axe against the built app (Chromium and WebKit)
 
 ## Source of truth
 
@@ -65,6 +74,7 @@ OMC is installed globally (`~/.claude`). Use its workflows here: `plan` → `exe
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
 Rules:
+
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
