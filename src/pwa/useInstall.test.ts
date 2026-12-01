@@ -195,6 +195,16 @@ describe('useInstall', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Safari Line/14.19.0',
       'in-app',
     ],
+    [
+      'Viber, with no Safari token',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Viber/24.6.0',
+      'in-app',
+    ],
+    [
+      'Gmail, with no Safari token',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+      'in-app',
+    ],
   ])('%s on iPhone is told the right way to add the app', (_name, ua, browser) => {
     stop();
     userAgent(ua, ua === iPadAsMac ? 5 : 0);

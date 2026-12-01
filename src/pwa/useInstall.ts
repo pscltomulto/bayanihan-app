@@ -42,6 +42,8 @@ function iosBrowser(): IosBrowser {
   const ua = navigator.userAgent;
   if (inAppBrowser.test(ua)) return 'in-app';
   if (/CriOS|FxiOS|EdgiOS/.test(ua)) return 'other';
+  // Other in-app views (Viber, Gmail, Shopee, Lazada…) drop Safari's token from the user agent.
+  if (!/Safari\//.test(ua)) return 'in-app';
   return 'safari';
 }
 
