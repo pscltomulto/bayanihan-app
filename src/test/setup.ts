@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { listen, server, takeUnhandledRequests } from './msw/server';
 
 // jsdom has no scrolling; ScrollRestoration calls scrollTo on every navigation.
 window.scrollTo = () => {};
@@ -13,4 +14,13 @@ vi.mock('virtual:pwa-register/react', () => ({
   })),
 }));
 
-afterEach(cleanup);
+beforeAll(listen);
+
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+  const missed = takeUnhandledRequests();
+  if (missed.length > 0) throw new Error(`Requests with no API stand-in: ${missed.join(', ')}`);
+});
+
+afterAll(() => server.close());

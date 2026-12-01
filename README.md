@@ -2,7 +2,7 @@
 
 The user-facing Progressive Web App for Bayanihan, a task marketplace for Dumaguete City. Neighbours post everyday tasks with a points reward held in escrow; verified locals apply, do the job and get paid in points. This app only talks to the Laravel API in [`../bayanihan-api`](../bayanihan-api) at `/api/v1`; every business rule lives there.
 
-Stack (decision 0012): React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, Lucide icons, self-hosted Plus Jakarta Sans, vite-plugin-pwa with Workbox, and shadcn components on Radix UI. Tests use Vitest with Testing Library, and Playwright with axe.
+Stack (decision 0012): React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, TanStack Query, React Hook Form with Zod, i18next, Lucide icons, self-hosted Plus Jakarta Sans, vite-plugin-pwa with Workbox, and shadcn components on Radix UI. Tests use Vitest with Testing Library and MSW, and Playwright with axe.
 
 ## Getting started
 
@@ -14,7 +14,11 @@ cp .env.example .env.local
 npm run dev                              # http://localhost:5173
 ```
 
-`VITE_API_URL` in `.env.local` points at the API. Locally that is `http://localhost:8000/api/v1`: `localhost:5173` and `localhost:8000` are the same site, so the API's session cookie works. If you serve the app as `app.bayanihan.test` instead, the API must be on a `.bayanihan.test` host too.
+`VITE_API_URL` in `.env.local` is the API's origin (the app adds `/api/v1`); it defaults to `http://localhost:8000`. `localhost:5173` and `localhost:8000` are the same site, so the API's session cookie travels with `credentials: 'include'`. Ports don't count, but the scheme and host do: the Herd site `https://bayanihan-api.test` is a different site from `localhost`, and the cookie silently stays behind. If you serve the app as `app.bayanihan.test`, the API must be on an `http://*.bayanihan.test` host too.
+
+### Running the API locally
+
+In `../bayanihan-api`, with MySQL and Redis running: `FRONTEND_URLS=http://localhost:5173,http://localhost:4173 php artisan serve --port=8000` (or the same variable in its `.env`). `GET /api/v1/auth/csrf` answering 403 `NOT_A_WEB_APP_ORIGIN` means the app's origin is missing from `FRONTEND_URLS`. Sign-in codes are written to `storage/logs/laravel.log` (`OTP_DRIVER=log`, local only).
 
 ## Scripts
 
@@ -60,7 +64,7 @@ src/
   screens/              One component per route
   styles/tokens.css     U0 colour tokens, light and dark
   styles/app.css        Tailwind import, token mapping, type scale, focus and motion rules
-  test/                 Vitest setup and tests
+  test/                 Vitest setup and tests; test/msw/ holds the API stand-in (handlers and openapi examples)
 design/                 Approved HTML mockups (u0–u9); design/u0-foundation.html is the shell reference
 docs/                   Build plan and owner decisions
 ```
@@ -104,4 +108,5 @@ The address is public while the tunnel runs (the static shell only, no data); st
 - Plus Jakarta Sans (via `@fontsource-variable/plus-jakarta-sans`): SIL Open Font License 1.1. The font files are bundled into `dist/assets`; the licence ships at `/licenses/plus-jakarta-sans-OFL.txt`.
 - Lucide icons: ISC.
 - `src/components/ui/sheet.tsx` is copied from shadcn/ui (MIT); the notice is at the top of the file. Radix UI, clsx, tailwind-merge, tw-animate-css, vite-plugin-pwa and Workbox are MIT.
+- TanStack Query, React Hook Form, Zod, `@hookform/resolvers`, i18next, react-i18next and MSW (tests only) are MIT.
 - Every other runtime and build package is MIT or Apache-2.0; `@axe-core/playwright` is MPL-2.0 and used in tests only.

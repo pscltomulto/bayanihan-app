@@ -11,18 +11,18 @@ How to read it:
 - **Status:** *open* (nothing in the design covers it), *worked around in the design* (the approved screens work without it, with less), *owner call* (needs a product decision first).
 - **From:** the decision number(s) that raised it. Where several decisions raised the same gap, it appears once with all of them.
 
-Counts: 6 block the pilot, 24 before public launch, 24 later, 3 owner calls, 5 docs only.
+Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 24 later, 3 owner calls, 5 docs only.
 
 ## Blocks the pilot
 
 **P1. The browser can't reach the API yet.** The app needs CORS for its origin and a decision on how the browser holds the Sanctum token, or a move to Sanctum's cookie-based SPA auth. Nothing else works until this is done.
-Area: platform · Status: open · From: 0001
+Area: platform · Status: done (API run I1, decision 0011-browser-sessions) · From: 0001
 
 **P2. A 429 retry time the browser can read.** Send `Retry-After` on every 429 and expose it through CORS, or add `errors.retry_after`. Chat 429s should also say which limit was hit (30 texts a minute or 20 photos an hour).
-Area: platform · Status: open · From: 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010
+Area: platform · Status: done (API run I1, decision 0011-browser-sessions) · From: 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010
 
 **P3. Rate limits keyed by IP behind carrier NAT.** `health` and the OTP limits are keyed by IP, and many phones on one carrier share an address. Check them against real PWA traffic before the pilot, since a shared limit would lock people out of sign-in.
-Area: auth · Status: open · From: 0001
+Area: auth · Status: done (API run I1, decision 0011-browser-sessions) · From: 0001
 
 **P4. Barangay and category lists.** There is no endpoint for either. Profile setup, the Browse filters, the post form and skills all need them.
 Area: platform · Status: open · From: 0003, 0004, 0005, 0006, 0007, 0008

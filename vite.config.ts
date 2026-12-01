@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 process.env.VITE_BUILD_ID ||= 'dev';
+process.env.VITE_API_URL ||= 'http://localhost:8000';
 
 export default defineConfig({
   plugins: [
