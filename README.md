@@ -68,7 +68,6 @@ Colours live in `src/styles/tokens.css` as the U0 names (`--bg`, `--card`, `--fg
 
 - `ignore-scripts=true` in `.npmrc`, once every dependency's install scripts have been checked.
 - A Content-Security-Policy response header, set where the app is hosted (I3).
-- The offline banner slot above the tab bar (I3).
 
 ## Licences
 

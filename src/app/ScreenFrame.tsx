@@ -1,4 +1,5 @@
 import { Outlet, useMatches } from 'react-router';
+import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { ScreenTitle } from '@/components/shell/ScreenTitle';
 
 type ScreenHandle = { title: string };
@@ -19,6 +20,7 @@ export function ScreenFrame() {
   return (
     <>
       <ScreenTitle title={title} />
+      <OfflineBanner />
       <Outlet />
     </>
   );

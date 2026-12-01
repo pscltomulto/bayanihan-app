@@ -56,3 +56,10 @@ test('the only cache is the precache, holding same-origin shell files', async ({
     expect(pathname).not.toMatch(/^\/api\//);
   }
 });
+
+test('opened cold while offline, the banner is there on first paint', async ({ page, context }) => {
+  await openControlled(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'You are offline.' })).toBeVisible();
+});

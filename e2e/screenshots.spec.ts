@@ -16,6 +16,14 @@ for (const { width, height } of frames) {
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: `test-results/shots/${width}-${theme}.png` });
       });
+
+      test('offline screenshot for review', async ({ page, context }) => {
+        await page.goto('/');
+        await page.evaluate(() => document.fonts.ready);
+        await context.setOffline(true);
+        await page.getByText('You are offline.').waitFor();
+        await page.screenshot({ path: `test-results/shots/offline-${width}-${theme}.png` });
+      });
     });
   }
 }
