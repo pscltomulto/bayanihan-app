@@ -46,8 +46,8 @@ describe('usePwa', () => {
     document.dispatchEvent(new Event('visibilitychange'));
   }
 
-  function registered() {
-    const registration = { update: vi.fn(() => Promise.resolve()) };
+  function registered(waiting: object | null = null) {
+    const registration = { update: vi.fn(() => Promise.resolve()), waiting };
     act(() => {
       options?.onRegisteredSW?.('/sw.js', registration as unknown as ServiceWorkerRegistration);
     });
@@ -82,6 +82,21 @@ describe('usePwa', () => {
     expect(registration.update).toHaveBeenCalledTimes(1);
     setVisibility('visible');
     expect(registration.update).toHaveBeenCalledTimes(1);
+  });
+
+  test('a check on coming back to the screen does not hold back the hourly check', () => {
+    renderHook(() => usePwa());
+    const registration = registered();
+
+    vi.advanceTimersByTime(10 * minute);
+    vi.setSystemTime(Date.now() + 60 * minute);
+    setVisibility('visible');
+    expect(registration.update).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(50 * minute);
+    expect(registration.update).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(60 * minute);
+    expect(registration.update).toHaveBeenCalledTimes(3);
   });
 
   test('stops looking once unmounted', () => {
@@ -141,6 +156,34 @@ describe('usePwa', () => {
     await act(() => result.current.reload());
     expect(reloadPage).toHaveBeenCalledTimes(1);
     expect(updateServiceWorker).not.toHaveBeenCalled();
+  });
+
+  test('Reload in a taken-over tab still hands over a newer version that is waiting', async () => {
+    container.controller = {};
+    const { result } = renderHook(() => usePwa());
+    registered({});
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'));
+    });
+    expect(result.current.needRefresh).toBe(true);
+
+    await act(() => result.current.reload());
+    expect(updateServiceWorker).toHaveBeenCalledExactlyOnceWith(true);
+    expect(reloadPage).not.toHaveBeenCalled();
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'));
+    });
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  test('losing the controller is not a take-over', () => {
+    container.controller = {};
+    const { result } = renderHook(() => usePwa());
+    container.controller = null;
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'));
+    });
+    expect(result.current.needRefresh).toBe(false);
   });
 
   test('the first take-over on a first visit shows nothing', () => {

@@ -22,6 +22,7 @@ export function usePwa() {
     if (!container) return;
     let controlled = Boolean(container.controller);
     const onControllerChange = () => {
+      if (!container.controller) return;
       if (controlled && !reloadRequested.current) setTakenOver(true);
       controlled = true;
     };
@@ -33,12 +34,13 @@ export function usePwa() {
     if (!registration) return;
     let lastCheck = Date.now();
     const check = () => {
-      if (Date.now() - lastCheck < updateCheckEvery) return;
       lastCheck = Date.now();
       registration.update().catch(() => {});
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') check();
+      if (document.visibilityState === 'visible' && Date.now() - lastCheck >= updateCheckEvery) {
+        check();
+      }
     };
     const id = setInterval(check, updateCheckEvery);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -49,7 +51,7 @@ export function usePwa() {
   }, [registration]);
 
   function reload() {
-    if (takenOver) {
+    if (takenOver && !registration?.waiting) {
       reloadPage();
       return Promise.resolve();
     }
