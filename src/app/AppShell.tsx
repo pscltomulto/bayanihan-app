@@ -29,11 +29,11 @@ export function AppShell() {
         Skip to main content
       </a>
       <NavRail />
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:pl-0">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[600px] flex-1 focus:outline-none lg:max-w-none"
+          className="mx-auto w-full max-w-[600px] flex-1 pr-[env(safe-area-inset-right)] focus:outline-none max-lg:pl-[env(safe-area-inset-left)] lg:max-w-none"
         >
           <AppBar title={title} headingRef={headingRef} />
           <Outlet />

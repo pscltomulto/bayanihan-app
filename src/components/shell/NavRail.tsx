@@ -9,7 +9,7 @@ export function NavRail() {
     <nav
       aria-label="Main"
       data-testid="nav-rail"
-      className="sticky top-0 hidden h-dvh w-24 flex-none flex-col items-center gap-3 border-r border-line bg-card pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:flex"
+      className="sticky top-0 hidden h-dvh w-[calc(6rem+env(safe-area-inset-left))] flex-none flex-col items-center gap-3 border-r border-line bg-card pt-[calc(1rem+env(safe-area-inset-top))] pb-4 pl-[env(safe-area-inset-left)] lg:flex"
     >
       <svg
         viewBox="0 0 512 512"

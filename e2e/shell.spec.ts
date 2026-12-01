@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { u0Tokens } from './fixtures/u0-tokens';
 
 const widths = [360, 768, 1280] as const;
@@ -9,6 +9,33 @@ const heights = { 360: 760, 768: 1024, 1280: 800 } as const;
 function hexToRgb(hex: string) {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+async function insetDeclarers(target: Locator, property: string, inset: string) {
+  return target.evaluate(
+    (el, [prop, name]) => {
+      const declares = (node: Element) => {
+        let found = false;
+        const walk = (rules: CSSRuleList) => {
+          for (const rule of rules) {
+            if (rule instanceof CSSMediaRule && !matchMedia(rule.conditionText).matches) continue;
+            if (rule instanceof CSSStyleRule && node.matches(rule.selectorText)) {
+              if (rule.style.getPropertyValue(prop!).includes(`env(${name})`)) found = true;
+            }
+            if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+          }
+        };
+        for (const sheet of document.styleSheets) walk(sheet.cssRules);
+        return found;
+      };
+      let count = 0;
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        if (declares(node)) count++;
+      }
+      return count;
+    },
+    [property, inset],
+  );
 }
 
 function mainNav(page: Page) {
@@ -153,27 +180,29 @@ for (const width of widths) {
         }
       });
 
-      test('the visible navigation pads itself for the safe area', async ({ page }) => {
+      test('each safe-area inset is applied exactly once', async ({ page }) => {
         const nav = mainNav(page);
-        const [property, inset] =
+        const main = page.getByRole('main');
+        const expected: [Locator, string, string, number][] =
           width >= 1024
-            ? ['padding-top', 'safe-area-inset-top']
-            : ['padding-bottom', 'safe-area-inset-bottom'];
-        const declared = await nav.evaluate((el, prop) => {
-          const values: string[] = [];
-          const walk = (rules: CSSRuleList) => {
-            for (const rule of rules) {
-              if (rule instanceof CSSStyleRule && el.matches(rule.selectorText)) {
-                const value = rule.style.getPropertyValue(prop);
-                if (value) values.push(value);
-              }
-              if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
-            }
-          };
-          for (const sheet of document.styleSheets) walk(sheet.cssRules);
-          return values;
-        }, property);
-        expect(declared.some((value) => value.includes(`env(${inset})`))).toBe(true);
+            ? [
+                [nav, 'padding-left', 'safe-area-inset-left', 1],
+                [nav, 'padding-top', 'safe-area-inset-top', 1],
+                [main, 'padding-left', 'safe-area-inset-left', 0],
+                [main, 'padding-right', 'safe-area-inset-right', 1],
+              ]
+            : [
+                [nav, 'padding-left', 'safe-area-inset-left', 1],
+                [nav, 'padding-right', 'safe-area-inset-right', 1],
+                [nav, 'padding-bottom', 'safe-area-inset-bottom', 1],
+                [main, 'padding-left', 'safe-area-inset-left', 1],
+                [main, 'padding-right', 'safe-area-inset-right', 1],
+              ];
+        for (const [target, property, inset, count] of expected) {
+          expect
+            .soft(await insetDeclarers(target, property, inset), `${property} ${inset}`)
+            .toBe(count);
+        }
       });
 
       test('Plus Jakarta Sans is loaded and its tabular figures are equal width', async ({
