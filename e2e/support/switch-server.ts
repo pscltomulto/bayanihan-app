@@ -1,7 +1,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -18,9 +18,19 @@ const types: Record<string, string> = {
 export async function startSwitchServer(initialRoot: string) {
   let root = initialRoot;
   const server = createServer((request, response) => {
-    const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
+    let path: string;
+    try {
+      path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
+    } catch {
+      response.writeHead(400).end();
+      return;
+    }
     let file = join(root, path);
-    if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) {
+    if (!file.startsWith(root + sep)) {
+      response.writeHead(400).end();
+      return;
+    }
+    if (!existsSync(file) || statSync(file).isDirectory()) {
       if (extname(path)) {
         response.writeHead(404).end();
         return;

@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+process.env.VITE_BUILD_ID ||= 'dev';
+
 export default defineConfig({
   plugins: [
     react(),

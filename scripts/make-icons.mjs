@@ -6,9 +6,15 @@ const teal = '#0F766E';
 const markWidthIn512 = 272;
 const root = new URL('../', import.meta.url);
 const out = new URL('public/icons/', root);
-const mark = (await readFile(new URL('scripts/icons/mark.svg', root), 'utf8')).match(
-  /<svg[^>]*>([\s\S]*)<\/svg>/,
-)[1];
+const markMatch = (await readFile(new URL('scripts/icons/mark.svg', root), 'utf8')).match(
+  /^\s*<svg[^>]*viewBox="0 0 512 512"[^>]*>([\s\S]*)<\/svg>\s*$/,
+);
+if (!markMatch) {
+  throw new Error(
+    'scripts/icons/mark.svg must be a single <svg viewBox="0 0 512 512"> element; its contents are drawn into every icon.',
+  );
+}
+const mark = markMatch[1];
 const splash = JSON.parse(await readFile(new URL('scripts/icons/splash.json', root), 'utf8'));
 
 function svg(width, height, { background, radius = 0, box, scale = 1 }) {
@@ -76,25 +82,28 @@ const browser = await chromium.launch({
   channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
   args: ['--force-color-profile=srgb', '--disable-gpu'],
 });
-const page = await browser.newPage();
-for (const job of jobs) {
-  const base64 = await page.evaluate(async ({ svg, size: [width, height] }) => {
-    const image = new Image();
-    image.src = `data:image/svg+xml;base64,${btoa(svg)}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    context.drawImage(image, 0, 0, width, height);
-    const pixels = context.getImageData(0, 0, width, height).data;
-    let binary = '';
-    for (let i = 0; i < pixels.length; i += 0x8000) {
-      binary += String.fromCharCode(...pixels.subarray(i, i + 0x8000));
-    }
-    return btoa(binary);
-  }, job);
-  await writeFile(new URL(job.file, out), png(job.size, Buffer.from(base64, 'base64')));
-  console.log(job.file);
+try {
+  const page = await browser.newPage();
+  for (const job of jobs) {
+    const base64 = await page.evaluate(async ({ svg, size: [width, height] }) => {
+      const image = new Image();
+      image.src = `data:image/svg+xml;base64,${btoa(svg)}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, width, height);
+      const pixels = context.getImageData(0, 0, width, height).data;
+      let binary = '';
+      for (let i = 0; i < pixels.length; i += 0x8000) {
+        binary += String.fromCharCode(...pixels.subarray(i, i + 0x8000));
+      }
+      return btoa(binary);
+    }, job);
+    await writeFile(new URL(job.file, out), png(job.size, Buffer.from(base64, 'base64')));
+    console.log(job.file);
+  }
+} finally {
+  await browser.close();
 }
-await browser.close();
