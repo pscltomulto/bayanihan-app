@@ -17,7 +17,11 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL },
     },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testIgnore: /screenshots\.spec\.ts/,
+    },
   ],
   webServer: {
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,

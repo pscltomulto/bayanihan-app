@@ -107,12 +107,13 @@ for (const width of widths) {
         expect(plus.height).toBe(56);
       });
 
-      test('content is centred at 600 px between 768 and 1023', async ({ page }) => {
-        test.skip(width !== 768, 'the 600 px column applies at tablet width only');
-        const main = (await page.getByRole('main').boundingBox())!;
-        expect(main.width).toBe(600);
-        expect(main.x).toBe((width - 600) / 2);
-      });
+      if (width === 768) {
+        test('content is centred at 600 px between 768 and 1023', async ({ page }) => {
+          const main = (await page.getByRole('main').boundingBox())!;
+          expect(main.width).toBe(600);
+          expect(main.x).toBe((width - 600) / 2);
+        });
+      }
 
       test('the current section is marked and bold; the others are medium', async ({ page }) => {
         const links = await mainNav(page).getByRole('link').all();
@@ -209,11 +210,6 @@ for (const width of widths) {
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
         expect(results.violations).toEqual([]);
-      });
-
-      test('screenshot for review', async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== 'chromium', 'review screenshots come from Chromium');
-        await page.screenshot({ path: `test-results/shots/${width}-${theme}.png` });
       });
     });
   }
