@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AppShell } from './AppShell';
+import { ScreenError } from './ScreenError';
 import { ScreenFrame } from './ScreenFrame';
 import BrowseScreen from '@/screens/BrowseScreen';
 import MyTasksScreen from '@/screens/MyTasksScreen';
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <ScreenFrame />,
+        errorElement: <ScreenError />,
         children: [
           { index: true, element: <BrowseScreen />, handle: { title: 'Tasks near you' } },
           { path: 'my-tasks', element: <MyTasksScreen />, handle: { title: 'My tasks' } },
