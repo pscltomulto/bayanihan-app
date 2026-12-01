@@ -171,6 +171,28 @@ test('the prompt sits above the tab bar or at the foot of the column, clear of +
       } else {
         expect(height - (box.y + box.height)).toBeCloseTo(24, 0);
         expect(box.x).toBeCloseTo(main.x + 24, 0);
+        const insetDeclared = await toast.evaluate((el) => {
+          const gap = el.parentElement!;
+          let found = false;
+          const walk = (rules: CSSRuleList) => {
+            for (const rule of rules) {
+              if (rule instanceof CSSMediaRule && !matchMedia(rule.conditionText).matches) continue;
+              if (
+                rule instanceof CSSStyleRule &&
+                gap.matches(rule.selectorText) &&
+                rule.style
+                  .getPropertyValue('padding-bottom')
+                  .includes('env(safe-area-inset-bottom)')
+              ) {
+                found = true;
+              }
+              if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+            }
+          };
+          for (const sheet of document.styleSheets) walk(sheet.cssRules);
+          return found;
+        });
+        expect(insetDeclared).toBe(true);
       }
 
       const reload = page.getByRole('button', { name: 'Reload' });

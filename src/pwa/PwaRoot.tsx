@@ -30,7 +30,7 @@ export function PwaRoot() {
         className="pointer-events-none absolute inset-x-0 bottom-full pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:pr-0 lg:pl-0"
       >
         {needRefresh && (
-          <div className="mx-auto max-w-[600px] px-4 pb-4 lg:mx-0 lg:w-[30rem] lg:px-6 lg:pb-6">
+          <div className="mx-auto max-w-[600px] px-4 pb-4 lg:mx-0 lg:w-[30rem] lg:px-6 lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <UpdatePrompt onReload={() => void reload()} />
           </div>
         )}
