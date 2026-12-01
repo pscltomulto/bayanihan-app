@@ -1,11 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert } from './FormAlert';
 import { formatCountdown } from './useCountdown';
 
 export function RetryNotice({
   seconds,
   startedWith,
-  done = 'You can try again now.',
+  done,
   className,
   children,
 }: {
@@ -15,6 +16,7 @@ export function RetryNotice({
   className?: string;
   children: (time: ReactNode) => ReactNode;
 }) {
+  const { t } = useTranslation();
   const announcement = useMemo(
     () => children(formatCountdown(startedWith)),
     // The start is announced once per refusal, not on every tick.
@@ -25,7 +27,7 @@ export function RetryNotice({
   return (
     <>
       <p data-testid="retry-live" aria-live="polite" className="sr-only">
-        {seconds > 0 ? announcement : startedWith > 0 ? done : null}
+        {seconds > 0 ? announcement : startedWith > 0 ? (done ?? t('retry.done')) : null}
       </p>
       {seconds > 0 && (
         <Alert tone="warn" className={className}>

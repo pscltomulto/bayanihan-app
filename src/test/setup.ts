@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { listen, server, takeUnhandledRequests } from './msw/server';
+import '@/i18n';
 
 // jsdom has no scrolling; ScrollRestoration calls scrollTo on every navigation.
 window.scrollTo = () => {};

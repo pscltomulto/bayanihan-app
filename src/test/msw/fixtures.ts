@@ -1,8 +1,9 @@
 // Examples copied from ../bayanihan-api/docs/api/openapi.yaml; keep them in step with it.
+import type { Me, OtpRequested } from '@/api/types';
 
 export const csrfToken = 'Jx4Q0nV9mT2bR7wL5cY8eK1sH6uA3dF0gP9zN4oI';
 
-export const meExample = {
+export const meExample: Me = {
   ulid: '01JB3X5V8Y2K4M6N8P0Q2R4S6T',
   phone: '+639XXXXXXXXX',
   display_name: 'Maria Santos',
@@ -25,7 +26,7 @@ export const meExample = {
   created_at: '2026-10-23T05:12:00Z',
 };
 
-export const newUserExample = {
+export const newUserExample: Me = {
   ulid: '01JB3X5V8Y2K4M6N8P0Q2R4S6T',
   phone: '+639XXXXXXXXX',
   display_name: null,
@@ -47,7 +48,7 @@ export const newUserExample = {
   created_at: '2026-10-23T05:12:00Z',
 };
 
-export const otpRequested = { expires_in: 300, resend_in: 60 };
+export const otpRequested: OtpRequested = { expires_in: 300, resend_in: 60 };
 
 export const verificationPending = {
   status: 'pending',
