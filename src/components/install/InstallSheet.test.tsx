@@ -6,6 +6,10 @@ import { renderRoute } from '@/test/renderRoute';
 
 const iPhoneSafari =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const iPhoneChrome =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
+const iPhoneFacebook =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/490.0.0.34.105;FBBV/668234104]';
 const title = 'Add Bayanihan to your home screen';
 
 function installRow() {
@@ -107,7 +111,7 @@ describe('the install sheet and the Me row', () => {
       .getAllByRole('listitem')
       .map((item) => item.textContent);
     expect(steps).toEqual([
-      "Tap Share (the square with an arrow) in Safari's toolbar.",
+      'Tap Share (the square with an arrow) in Safari’s toolbar.',
       'Choose Add to Home Screen.',
       'Open Bayanihan from your Home Screen.',
     ]);
@@ -119,6 +123,45 @@ describe('the install sheet and the Me row', () => {
 
     await user.click(within(sheet).getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  test('in Chrome on iPhone the first step does not name Safari', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(iPhoneChrome);
+    stop = startInstall();
+    renderRoute('/me');
+
+    await user.click(installRow()!);
+    const sheet = await screen.findByRole('dialog', { name: title });
+    expect(
+      within(sheet)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Tap Share (the square with an arrow).',
+      'Choose Add to Home Screen.',
+      'Open Bayanihan from your Home Screen.',
+    ]);
+  });
+
+  test('in an app’s built-in browser the sheet says to open the page in Safari', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(iPhoneFacebook);
+    stop = startInstall();
+    renderRoute('/me');
+
+    const row = installRow()!;
+    await user.click(row);
+    const sheet = await screen.findByRole('dialog', { name: title });
+    expect(sheet).toHaveTextContent('Open this page in Safari to install.');
+    expect(within(sheet).queryByRole('list')).toBeNull();
+    expect(
+      within(sheet)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Got it']);
+    await user.click(within(sheet).getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(row).toHaveFocus());
   });
 

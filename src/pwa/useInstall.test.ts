@@ -161,6 +161,49 @@ describe('useInstall', () => {
     expect(result.current.state).toBe('ios-steps');
   });
 
+  test.each([
+    ['Safari', iPhoneSafari, 'safari'],
+    ['an iPad that reports a Mac', iPadAsMac, 'safari'],
+    ['Chrome', iPhoneChrome, 'other'],
+    [
+      'Firefox',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15',
+      'other',
+    ],
+    [
+      'Edge',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/131.0.2903.68 Mobile/15E148 Safari/605.1.15',
+      'other',
+    ],
+    [
+      'the Facebook app',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/490.0.0.34.105;FBBV/668234104;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/80]',
+      'in-app',
+    ],
+    [
+      'Messenger',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 LightSpeed [FBAN/MessengerLiteForiOS;FBAV/490.0.0.21.110;FBBV/668000000;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/0]',
+      'in-app',
+    ],
+    [
+      'Instagram',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1; en_US; en; scale=3.00; 1179x2556; 657463157)',
+      'in-app',
+    ],
+    [
+      'LINE',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Safari Line/14.19.0',
+      'in-app',
+    ],
+  ])('%s on iPhone is told the right way to add the app', (_name, ua, browser) => {
+    stop();
+    userAgent(ua, ua === iPadAsMac ? 5 : 0);
+    stop = startInstall();
+    const { result } = renderHook(() => useInstall());
+    expect(result.current.state).toBe('ios-steps');
+    expect(result.current.iosBrowser).toBe(browser);
+  });
+
   test('a Mac with no touch screen is not treated as an iPad', () => {
     stop();
     userAgent(iPadAsMac, 0);

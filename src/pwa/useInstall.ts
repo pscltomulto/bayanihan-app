@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type InstallState = 'prompt' | 'ios-steps' | 'installed' | 'unavailable';
+export type IosBrowser = 'safari' | 'other' | 'in-app';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -14,7 +15,11 @@ let deferred: BeforeInstallPromptEvent | null = null;
 let installed = false;
 let sheetOpen = false;
 let offeredThisVisit = false;
-let snapshot = { state: 'unavailable' as InstallState, sheetOpen: false };
+let snapshot: { state: InstallState; iosBrowser: IosBrowser | null; sheetOpen: boolean } = {
+  state: 'unavailable',
+  iosBrowser: null,
+  sheetOpen: false,
+};
 const listeners = new Set<() => void>();
 
 function isStandalone() {
@@ -29,6 +34,17 @@ function isIos() {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+// Apps that open links in their own browser view, where Add to Home Screen is not offered.
+const inAppBrowser =
+  /FBAN|FBAV|FB_IAB|Instagram|\bLine\/|MicroMessenger|Twitter|TikTok|BytedanceWebview|musical_ly|Snapchat|GSA\//;
+
+function iosBrowser(): IosBrowser {
+  const ua = navigator.userAgent;
+  if (inAppBrowser.test(ua)) return 'in-app';
+  if (/CriOS|FxiOS|EdgiOS/.test(ua)) return 'other';
+  return 'safari';
+}
+
 function currentState(): InstallState {
   if (installed || isStandalone()) return 'installed';
   if (deferred) return 'prompt';
@@ -37,7 +53,8 @@ function currentState(): InstallState {
 }
 
 function emit() {
-  snapshot = { state: currentState(), sheetOpen };
+  const state = currentState();
+  snapshot = { state, iosBrowser: state === 'ios-steps' ? iosBrowser() : null, sheetOpen };
   for (const listener of listeners) listener();
 }
 

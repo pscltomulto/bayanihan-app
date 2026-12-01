@@ -7,7 +7,7 @@ const button =
   'mt-2 flex min-h-12 w-full items-center justify-center rounded-control px-4 text-[0.9375rem] font-bold';
 
 export function InstallSheet() {
-  const { state, sheetOpen, close, install } = useInstall();
+  const { state, iosBrowser, sheetOpen, close, install } = useInstall();
   const ios = state === 'ios-steps';
   const returnFocusTo = useRef<HTMLElement | null>(null);
 
@@ -42,13 +42,26 @@ export function InstallSheet() {
         <SheetTitle className="mt-3 mb-1 text-[1.25rem] leading-tight font-bold text-balance">
           Add Bayanihan to your home screen
         </SheetTitle>
-        {ios ? (
+        {ios && iosBrowser === 'in-app' ? (
+          <>
+            <SheetDescription className="mb-2 text-[0.9375rem]">
+              Open this page in Safari to install.
+            </SheetDescription>
+            <button type="button" onClick={close} className={`${button} bg-pri text-pri-fg`}>
+              Got it
+            </button>
+          </>
+        ) : ios ? (
           <>
             <SheetDescription className="sr-only">
               Three steps to add Bayanihan to your Home Screen.
             </SheetDescription>
             <ol className="mx-auto mt-1 mb-2 grid max-w-[22rem] list-decimal gap-1 pl-6 text-left text-[0.9375rem]">
-              <li>Tap Share (the square with an arrow) in Safari&apos;s toolbar.</li>
+              <li>
+                {iosBrowser === 'safari'
+                  ? 'Tap Share (the square with an arrow) in Safari’s toolbar.'
+                  : 'Tap Share (the square with an arrow).'}
+              </li>
               <li>
                 Choose <strong>Add to Home Screen</strong>.
               </li>

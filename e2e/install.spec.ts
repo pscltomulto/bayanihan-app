@@ -116,7 +116,7 @@ test.describe('iPhone', () => {
     await row(page).click();
     const sheet = page.getByRole('dialog', { name: title });
     await expect(sheet.getByRole('listitem')).toHaveText([
-      "Tap Share (the square with an arrow) in Safari's toolbar.",
+      'Tap Share (the square with an arrow) in Safari’s toolbar.',
       'Choose Add to Home Screen.',
       'Open Bayanihan from your Home Screen.',
     ]);
