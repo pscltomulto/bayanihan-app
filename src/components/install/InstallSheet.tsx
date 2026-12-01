@@ -23,9 +23,12 @@ export function InstallSheet() {
           returnFocusTo.current = document.activeElement as HTMLElement | null;
         }}
         onCloseAutoFocus={(event) => {
-          // Radix returns focus only to a Sheet trigger; this sheet opens from the Me row or after a success.
+          // Radix returns focus only to a Sheet trigger; this sheet opens from the Me row or after a
+          // success, and the row is gone once the app is installed.
           event.preventDefault();
-          returnFocusTo.current?.focus();
+          const target = returnFocusTo.current;
+          if (target?.isConnected) target.focus();
+          else document.querySelector<HTMLElement>('main h1')?.focus();
         }}
         className="mx-auto max-w-[600px] gap-0 rounded-t-sheet border-t-0 px-5 pt-2 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pr-[calc(1.25rem+env(safe-area-inset-right))] pl-[calc(1.25rem+env(safe-area-inset-left))] text-center"
       >

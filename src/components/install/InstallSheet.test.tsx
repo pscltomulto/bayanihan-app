@@ -61,6 +61,9 @@ describe('the install sheet and the Me row', () => {
     expect(event.prompt).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(installRow()).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Me' })).toHaveFocus(),
+    );
   });
 
   test('"Not now" closes the sheet and puts focus back on the row', async () => {

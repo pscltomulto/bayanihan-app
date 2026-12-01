@@ -95,6 +95,7 @@ test.describe('Android', () => {
     );
     await expect(sheet).toHaveCount(0);
     await expect(row(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Me' })).toBeFocused();
   });
 
   test('after appinstalled the row is gone', async ({ page }) => {

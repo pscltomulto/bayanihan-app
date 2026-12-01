@@ -30,10 +30,16 @@ function standalone(matches: boolean) {
   }));
 }
 
-function fireBeforeInstallPrompt(outcome: 'accepted' | 'dismissed') {
+function fireBeforeInstallPrompt(
+  outcome: 'accepted' | 'dismissed',
+  userChoice: Promise<{ outcome: string; platform: string }> = Promise.resolve({
+    outcome,
+    platform: 'web',
+  }),
+) {
   const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
     prompt: vi.fn(() => Promise.resolve()),
-    userChoice: Promise.resolve({ outcome, platform: 'web' }),
+    userChoice,
   });
   act(() => {
     window.dispatchEvent(event);
@@ -86,6 +92,34 @@ describe('useInstall', () => {
 
     fireBeforeInstallPrompt('accepted');
     expect(result.current.state).toBe('prompt');
+  });
+
+  test('the sheet closes as soon as the browser prompt opens, before the choice is known', async () => {
+    const { result } = renderHook(() => useInstall());
+    fireBeforeInstallPrompt('accepted', new Promise(() => {}));
+    act(() => result.current.open());
+    expect(result.current.sheetOpen).toBe(true);
+
+    void act(() => {
+      void result.current.install();
+    });
+    await vi.waitFor(() => expect(result.current.sheetOpen).toBe(false));
+    expect(result.current.state).toBe('unavailable');
+  });
+
+  test('a prompt that fails leaves a closed sheet and a usable state', async () => {
+    const { result } = renderHook(() => useInstall());
+    const event = fireBeforeInstallPrompt('accepted');
+    event.prompt.mockRejectedValueOnce(new Error('prompt() can only be called once'));
+    act(() => result.current.open());
+
+    await act(() => result.current.install());
+    expect(result.current.sheetOpen).toBe(false);
+    expect(result.current.state).toBe('unavailable');
+    act(() => result.current.open());
+    expect(result.current.sheetOpen).toBe(true);
+    act(() => result.current.close());
+    expect(result.current.sheetOpen).toBe(false);
   });
 
   test('appinstalled means installed', () => {

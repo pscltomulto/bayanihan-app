@@ -95,9 +95,8 @@ function open() {
 }
 
 function close() {
-  if (!sheetOpen) return;
+  if (sheetOpen) rememberNotNow();
   sheetOpen = false;
-  rememberNotNow();
   emit();
 }
 
@@ -106,10 +105,16 @@ async function install() {
   if (!event) return;
   deferred = null;
   sheetOpen = false;
-  await event.prompt();
-  const { outcome } = await event.userChoice;
-  if (outcome === 'accepted') installed = true;
   emit();
+  try {
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    if (outcome === 'accepted') installed = true;
+  } catch {
+    // The browser refused to show its prompt; the row stays hidden until it offers again.
+  } finally {
+    emit();
+  }
 }
 
 export function offerInstall() {
