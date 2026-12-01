@@ -1,6 +1,8 @@
 [
   { "width": 750, "height": 1334, "ratio": 2 },
   { "width": 828, "height": 1792, "ratio": 2 },
+  { "width": 1242, "height": 2208, "ratio": 3 },
+  { "width": 1080, "height": 2340, "ratio": 3 },
   { "width": 1125, "height": 2436, "ratio": 3 },
   { "width": 1242, "height": 2688, "ratio": 3 },
   { "width": 1170, "height": 2532, "ratio": 3 },
