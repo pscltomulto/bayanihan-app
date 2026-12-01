@@ -52,10 +52,27 @@ for (const [width, order] of Object.entries(orders)) {
       await expect(page.getByRole('heading', { level: 1, name: 'My tasks' })).toBeFocused();
     });
 
-    test('the skip link moves focus to the main content', async ({ page }) => {
+    test('the skip link moves focus to the main content without a history entry', async ({
+      page,
+    }) => {
+      const historyLength = await page.evaluate(() => history.length);
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('main')).toBeFocused();
+      expect(page.url()).not.toContain('#');
+      expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    });
+
+    test('the skip link stays hidden until focused, even with text at 200%', async ({ page }) => {
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+      const skip = page.getByRole('link', { name: 'Skip to main content' });
+      const hidden = (await skip.boundingBox())!;
+      expect(hidden.width).toBeLessThanOrEqual(1);
+      expect(hidden.height).toBeLessThanOrEqual(1);
+      await page.keyboard.press('Tab');
+      const shown = (await skip.boundingBox())!;
+      expect(shown.y).toBeGreaterThanOrEqual(0);
+      expect(shown.height).toBeGreaterThanOrEqual(44);
     });
   });
 }

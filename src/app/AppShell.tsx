@@ -13,7 +13,11 @@ export function AppShell() {
     <div className="min-h-dvh bg-bg text-fg lg:flex">
       <a
         href="#main"
-        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-control bg-card px-4 py-3 font-semibold text-fg shadow-soft focus:translate-y-[env(safe-area-inset-top)]"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+        className="fixed top-[calc(0.5rem+env(safe-area-inset-top))] left-2 z-50 rounded-control bg-card px-4 py-3 font-semibold text-fg shadow-soft not-focus:sr-only"
       >
         Skip to main content
       </a>

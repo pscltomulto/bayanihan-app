@@ -125,6 +125,15 @@ describe('app shell', () => {
     expect(main).toHaveAttribute('tabindex', '-1');
   });
 
+  test('the skip link moves focus to main without changing the address', async () => {
+    const user = userEvent.setup();
+    renderRoute('/');
+    const before = window.location.href;
+    await user.click(screen.getByRole('link', { name: 'Skip to main content' }));
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(window.location.href).toBe(before);
+  });
+
   test('the skip link comes first in the page', () => {
     renderRoute('/');
     const first = document.body.querySelector('a, button');
