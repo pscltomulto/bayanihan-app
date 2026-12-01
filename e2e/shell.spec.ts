@@ -279,3 +279,23 @@ test('the page has an icon that loads', async ({ page, request }) => {
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('image/svg+xml');
 });
+
+test.describe('a Filipino-length title at 360 px', () => {
+  test.use({ viewport: { width: 360, height: 760 } });
+
+  for (const fontSize of ['100%', '200%']) {
+    test(`wraps clear of the bell with text at ${fontSize}`, async ({ page }) => {
+      await page.goto('/');
+      const textRight = await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+        const heading = document.querySelector('main h1')!;
+        heading.textContent = 'Mga gawaing malapit sa inyong barangay ngayong araw';
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        return Math.max(...[...range.getClientRects()].map((rect) => rect.right));
+      }, fontSize);
+      const bell = (await page.getByRole('link', { name: 'Notifications' }).boundingBox())!;
+      expect(textRight).toBeLessThanOrEqual(bell.x);
+    });
+  }
+});
