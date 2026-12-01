@@ -38,9 +38,21 @@ async function checkSheet(page: Page, name: string) {
         Promise.all(document.getAnimations().map((animation) => animation.finished)),
       );
       const box = (await sheet.boundingBox())!;
-      expect(box.y + box.height).toBe(height);
-      expect(box.width).toBe(Math.min(width, 600));
-      expect(box.x).toBe((width - box.width) / 2);
+      const column = width >= 1024 ? { x: 96, width: width - 96 } : { x: 0, width };
+      expect(box.y + box.height).toBeCloseTo(height, 0);
+      expect(box.width).toBeCloseTo(Math.min(column.width, 600), 0);
+      expect(box.x + box.width / 2).toBeCloseTo(column.x + column.width / 2, 0);
+      expect(
+        await sheet
+          .locator('[aria-hidden="true"]')
+          .first()
+          .evaluate((el) => el.tagName),
+      ).toBe('svg');
+      const steps = sheet.getByRole('list');
+      if (await steps.count()) {
+        const list = (await steps.boundingBox())!;
+        expect(list.x + list.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+      }
       const radius = await sheet.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
       expect(radius).toBe('20px');
       for (const button of await sheet.getByRole('button').all()) {

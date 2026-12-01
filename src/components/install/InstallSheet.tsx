@@ -30,9 +30,8 @@ export function InstallSheet() {
           if (target?.isConnected) target.focus();
           else document.querySelector<HTMLElement>('main h1')?.focus();
         }}
-        className="mx-auto max-w-[600px] gap-0 rounded-t-sheet border-t-0 px-5 pt-2 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pr-[calc(1.25rem+env(safe-area-inset-right))] pl-[calc(1.25rem+env(safe-area-inset-left))] text-center"
+        className="mx-auto max-w-[600px] gap-0 rounded-t-sheet border-t-0 px-5 pt-5 lg:left-[calc(6rem+env(safe-area-inset-left))] pb-[calc(1.75rem+env(safe-area-inset-bottom))] pr-[calc(1.25rem+env(safe-area-inset-right))] pl-[calc(1.25rem+env(safe-area-inset-left))] text-center"
       >
-        <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-9 rounded-full bg-line" />
         <BrandMark
           aria-hidden="true"
           width="64"
@@ -56,7 +55,7 @@ export function InstallSheet() {
             <SheetDescription className="sr-only">
               Three steps to add Bayanihan to your Home Screen.
             </SheetDescription>
-            <ol className="mx-auto mt-1 mb-2 grid max-w-[22rem] list-decimal gap-1 pl-6 text-left text-[0.9375rem]">
+            <ol className="mx-auto mt-1 mb-2 grid w-fit max-w-[26rem] list-decimal gap-1 pl-6 text-left text-[0.9375rem]">
               <li>
                 {iosBrowser === 'safari'
                   ? 'Tap Share (the square with an arrow) in Safari’s toolbar.'
