@@ -1,33 +1,64 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { reloadPage } from './reloadPage';
 
 const updateCheckEvery = 60 * 60 * 1000;
 
 export function usePwa() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
+  const [takenOver, setTakenOver] = useState(false);
+  const reloadRequested = useRef(false);
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW: (_url, registered) => setRegistration(registered),
+    // Only the tab whose person tapped Reload reloads; other open tabs keep what they are doing.
+    onNeedReload: () => {},
   });
 
   useEffect(() => {
+    const container = navigator.serviceWorker;
+    if (!container) return;
+    let controlled = Boolean(container.controller);
+    const onControllerChange = () => {
+      if (controlled && !reloadRequested.current) setTakenOver(true);
+      controlled = true;
+    };
+    container.addEventListener('controllerchange', onControllerChange);
+    return () => container.removeEventListener('controllerchange', onControllerChange);
+  }, []);
+
+  useEffect(() => {
     if (!registration) return;
-    const id = setInterval(() => {
+    let lastCheck = Date.now();
+    const check = () => {
+      if (Date.now() - lastCheck < updateCheckEvery) return;
+      lastCheck = Date.now();
       registration.update().catch(() => {});
-    }, updateCheckEvery);
-    return () => clearInterval(id);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    const id = setInterval(check, updateCheckEvery);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [registration]);
 
-  // workbox-window reloads only if a worker already controlled the page when it registered,
-  // so an update found during the very first visit would otherwise take over without a reload.
   function reload() {
-    navigator.serviceWorker?.addEventListener('controllerchange', () => window.location.reload(), {
+    if (takenOver) {
+      reloadPage();
+      return Promise.resolve();
+    }
+    reloadRequested.current = true;
+    navigator.serviceWorker?.addEventListener('controllerchange', () => reloadPage(), {
       once: true,
     });
     return updateServiceWorker(true);
   }
 
-  return { needRefresh, reload };
+  return { needRefresh: needRefresh || takenOver, reload };
 }

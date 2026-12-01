@@ -65,6 +65,33 @@ test('the first install shows no prompt', async ({ page }) => {
   await expect(prompt(page)).toHaveCount(0);
 });
 
+test('with two tabs open, Reload reloads only the tab where it was tapped', async ({ context }) => {
+  const first = await context.newPage();
+  await openA(first);
+  const second = await context.newPage();
+  await openA(second);
+
+  await deployB(first);
+  await expect(prompt(first)).toBeVisible();
+  await expect(prompt(second)).toBeVisible();
+
+  await second.evaluate(() => {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      (window as unknown as { takenOver: boolean }).takenOver = true;
+    });
+  });
+  await first.getByRole('button', { name: 'Reload' }).click();
+  await expect(first.locator('meta[name="app-build"]')).toHaveAttribute('content', 'b');
+  await second.waitForFunction(() => (window as unknown as { takenOver?: boolean }).takenOver);
+  await second.waitForTimeout(1000);
+  expect(await second.evaluate(() => (window as unknown as { stay?: number }).stay)).toBe(1);
+  expect(await appBuild(second)).toBe('a');
+  await expect(prompt(second)).toBeVisible();
+
+  await second.getByRole('button', { name: 'Reload' }).click();
+  await expect(second.locator('meta[name="app-build"]')).toHaveAttribute('content', 'b');
+});
+
 for (const visit of ['first', 'returning'] as const) {
   test(`on a ${visit} visit a new deploy shows the prompt, waits, and Reload opens it`, async ({
     page,
