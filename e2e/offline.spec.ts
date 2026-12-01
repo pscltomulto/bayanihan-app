@@ -30,10 +30,27 @@ test('offline, a deep link opens its screen from the precached shell', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Wallet' })).toBeVisible();
 });
 
-test('offline, an /api address is not answered with the shell', async ({ page, context }) => {
+for (const path of [
+  '/api/v1/me',
+  '/sanctum/csrf-cookie',
+  '/broadcasting/auth',
+  '/licenses/x.txt',
+]) {
+  test(`offline, ${path} is not answered with the shell`, async ({ page, context }) => {
+    await openControlled(page);
+    await context.setOffline(true);
+    await expect(page.goto(path)).rejects.toThrow();
+  });
+}
+
+test('offline, an app address whose query ends in a file name still opens the shell', async ({
+  page,
+  context,
+}) => {
   await openControlled(page);
   await context.setOffline(true);
-  await expect(page.goto('/api/v1/me')).rejects.toThrow();
+  await page.goto('/?next=/a.b');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tasks near you' })).toBeVisible();
 });
 
 test('the only cache is the precache, holding same-origin shell files', async ({ page }) => {

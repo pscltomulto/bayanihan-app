@@ -50,7 +50,7 @@ export default defineConfig({
           /^\/api\//,
           /^\/sanctum\//,
           /^\/broadcasting\//,
-          /\/[^/?]+\.[^/?]+$/,
+          /^[^?]*\/[^/?]+\.[^/?]+(?:\?.*)?$/,
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
