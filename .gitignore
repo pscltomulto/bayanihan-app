@@ -10,3 +10,11 @@ node_modules/
 
 # graphify: generated knowledge graph (rebuild with `graphify update .`)
 /graphify-out/
+
+# build and test output
+dist/
+coverage/
+test-results/
+playwright-report/
+.env.local
+*.local
