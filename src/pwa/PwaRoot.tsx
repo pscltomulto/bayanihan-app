@@ -1,19 +1,36 @@
+import { useEffect, useRef } from 'react';
 import { InstallSheet } from '@/components/install/InstallSheet';
 import { UpdatePrompt } from '@/components/shell/UpdatePrompt';
 import { usePwa } from './usePwa';
 
 export function PwaRoot() {
   const { needRefresh, reload } = usePwa();
+  const slot = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = slot.current;
+    if (!needRefresh || !element || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--update-prompt-space', `${element.offsetHeight}px`);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--update-prompt-space');
+    };
+  }, [needRefresh]);
 
   return (
     <>
       <InstallSheet />
       <div
+        ref={slot}
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] z-20 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:right-auto lg:bottom-6 lg:left-[calc(6rem+env(safe-area-inset-left))] lg:pr-0 lg:pl-0"
+        className="pointer-events-none absolute inset-x-0 bottom-full pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:pr-0 lg:pl-0"
       >
         {needRefresh && (
-          <div className="mx-auto max-w-[600px] px-4 lg:w-[30rem] lg:px-6">
+          <div className="mx-auto max-w-[600px] px-4 pb-4 lg:mx-0 lg:w-[30rem] lg:px-6 lg:pb-6">
             <UpdatePrompt onReload={() => void reload()} />
           </div>
         )}

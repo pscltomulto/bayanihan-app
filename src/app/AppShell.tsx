@@ -30,15 +30,17 @@ export function AppShell() {
             id="main"
             ref={mainRef}
             tabIndex={-1}
-            className="flex-1 pr-[env(safe-area-inset-right)] focus:outline-none max-lg:pl-[env(safe-area-inset-left)]"
+            className="flex-1 pr-[env(safe-area-inset-right)] pb-(--update-prompt-space,0px) focus:outline-none max-lg:pl-[env(safe-area-inset-left)]"
           >
             <Outlet />
           </main>
         </div>
-        <TabBar />
+        <div className="sticky bottom-0 z-10">
+          <PwaRoot />
+          <TabBar />
+        </div>
       </div>
       <ScrollRestoration />
-      <PwaRoot />
     </div>
   );
 }

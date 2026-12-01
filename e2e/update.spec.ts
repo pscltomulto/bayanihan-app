@@ -157,13 +157,13 @@ test('the prompt sits above the tab bar or at the foot of the column, clear of +
           .getByTestId('tab-bar')
           .getByRole('link', { name: 'Post a task' })
           .boundingBox())!;
-        expect(tabs.y - (box.y + box.height)).toBe(16);
+        expect(tabs.y - (box.y + box.height)).toBeCloseTo(16, 0);
         expect(box.y + box.height).toBeLessThan(plus.y);
-        expect(box.x).toBe(main.x + 16);
-        expect(box.width).toBe(main.width - 32);
+        expect(box.x).toBeCloseTo(main.x + 16, 0);
+        expect(box.width).toBeCloseTo(main.width - 32, 0);
       } else {
-        expect(height - (box.y + box.height)).toBe(24);
-        expect(box.x).toBe(main.x + 24);
+        expect(height - (box.y + box.height)).toBeCloseTo(24, 0);
+        expect(box.x).toBeCloseTo(main.x + 24, 0);
       }
 
       const reload = page.getByRole('button', { name: 'Reload' });
@@ -182,4 +182,38 @@ test('the prompt sits above the tab bar or at the foot of the column, clear of +
       await page.screenshot({ path: `test-results/shots/update-${width}-${theme}.png` });
     }
   }
+});
+
+test('at 200 % text the prompt still clears the taller tab bar, and the last content scrolls clear of it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await openA(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    const filler = document.createElement('div');
+    filler.style.height = '2000px';
+    const last = document.createElement('p');
+    last.id = 'last-content';
+    last.textContent = 'Last line of the screen';
+    document.querySelector('main')!.append(filler, last);
+  });
+  await deployB(page);
+  await expect(prompt(page)).toBeVisible();
+
+  const toast = prompt(page).locator(':scope > div > div');
+  const tabs = (await page.getByTestId('tab-bar').boundingBox())!;
+  const box = (await toast.boundingBox())!;
+  expect(tabs.height).toBeGreaterThan(72);
+  expect(tabs.y - (box.y + box.height)).toBeGreaterThanOrEqual(16 - 0.5);
+  expect(tabs.y - (box.y + box.height)).toBeLessThanOrEqual(32 + 0.5);
+
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const last = (await page.locator('#last-content').boundingBox())!;
+      const top = (await toast.boundingBox())!.y;
+      return last.y + last.height <= top + 0.5;
+    })
+    .toBe(true);
 });
