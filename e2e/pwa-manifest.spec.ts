@@ -1,0 +1,143 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { splashScreens } from './fixtures/splash';
+
+type Manifest = Record<string, unknown> & {
+  icons: { src: string; sizes: string; type: string; purpose?: string }[];
+};
+
+async function precacheUrls(request: APIRequestContext) {
+  const response = await request.get('/sw.js');
+  expect(response.status()).toBe(200);
+  const source = await response.text();
+  return [...source.matchAll(/\{url:"([^"]+)",revision:(?:"[^"]*"|null)\}/g)].map(
+    (match) => match[1]!,
+  );
+}
+
+test('the manifest has the u0 values', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(href).toBeTruthy();
+  const response = await request.get(href!);
+  expect(response.status()).toBe(200);
+  const manifest = (await response.json()) as Manifest;
+  expect(manifest).toMatchObject({
+    name: 'Bayanihan',
+    short_name: 'Bayanihan',
+    id: '/',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0F766E',
+    theme_color: '#FAFAF9',
+    lang: 'en',
+    dir: 'ltr',
+  });
+  expect(manifest.icons).toEqual([
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    {
+      src: '/icons/icon-maskable-512.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+  ]);
+  for (const icon of manifest.icons) {
+    const file = await request.get(icon.src);
+    expect(file.status(), icon.src).toBe(200);
+    expect(file.headers()['content-type']).toBe('image/png');
+  }
+});
+
+test('the page links the iPhone icon, title and startup images', async ({ page, request }) => {
+  await page.goto('/');
+  const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  expect(touch).toBe('/icons/apple-touch-icon-180.png');
+  expect((await request.get(touch!)).status()).toBe(200);
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
+    'content',
+    'Bayanihan',
+  );
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
+    'content',
+    'default',
+  );
+
+  const links = await page
+    .locator('link[rel="apple-touch-startup-image"]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => [node.getAttribute('href'), node.getAttribute('media')]),
+    );
+  expect(links).toEqual(
+    splashScreens.map(({ width, height, ratio }) => [
+      `/icons/splash/iphone-${width}x${height}.png`,
+      `screen and (device-width: ${width / ratio}px) and (device-height: ${height / ratio}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
+    ]),
+  );
+  for (const [href] of links) {
+    const file = await request.get(href!);
+    expect(file.status(), href!).toBe(200);
+    expect(file.headers()['content-type']).toBe('image/png');
+  }
+});
+
+test('the served page has no inline script and names its build', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+  expect(scripts.length).toBeGreaterThan(0);
+  for (const [, attributes, body] of scripts) {
+    expect(attributes).toMatch(/\bsrc="/);
+    expect(body!.trim()).toBe('');
+  }
+  expect(html).toMatch(/<meta name="app-build" content="[^"%]+"/);
+});
+
+test('the service worker precaches the shell and nothing else', async ({ request }) => {
+  const urls = await precacheUrls(request);
+  expect(urls).toContain('index.html');
+  expect(urls).toContain('favicon.svg');
+  expect(urls).toContain('manifest.webmanifest');
+  expect(urls.some((url) => /^assets\/index-[\w-]+\.js$/.test(url))).toBe(true);
+  expect(urls.some((url) => /^assets\/index-[\w-]+\.css$/.test(url))).toBe(true);
+  expect(urls.some((url) => /plus-jakarta-sans-latin-wght-normal-[\w-]+\.woff2$/.test(url))).toBe(
+    true,
+  );
+  expect(
+    urls.some((url) => /plus-jakarta-sans-latin-ext-wght-normal-[\w-]+\.woff2$/.test(url)),
+  ).toBe(true);
+  for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+    expect(urls).toContain(`icons/${icon}`);
+  }
+  for (const url of urls) {
+    expect(url).not.toMatch(/^(\/|[a-z]+:)/i);
+    expect(url).not.toMatch(/(^|\/)api\//);
+    expect(url).not.toContain('splash/');
+    expect(url).not.toContain('vietnamese');
+    expect(url).not.toContain('licenses/');
+  }
+});
+
+test('the precache stays under 500 KB', async ({ request }) => {
+  const urls = await precacheUrls(request);
+  let total = 0;
+  for (const url of urls) {
+    const response = await request.get(`/${url}`);
+    expect(response.status(), url).toBe(200);
+    total += (await response.body()).length;
+  }
+  expect(total).toBeLessThan(500 * 1024);
+});
+
+test('the service worker has no runtime caching and waits to be told to take over', async ({
+  request,
+}) => {
+  const source = await (await request.get('/sw.js')).text();
+  expect(source.match(/registerRoute\(/g)).toHaveLength(1);
+  expect(source).toMatch(/registerRoute\(new \w+\.NavigationRoute\(/);
+  expect(source).toContain('createHandlerBoundToURL("/index.html")');
+  expect(source).not.toMatch(/NetworkFirst|CacheFirst|StaleWhileRevalidate|NetworkOnly|CacheOnly/);
+  expect(source.match(/skipWaiting\(\)/g)).toHaveLength(1);
+  expect(source).toContain('"SKIP_WAITING"');
+});
