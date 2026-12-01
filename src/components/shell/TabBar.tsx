@@ -22,7 +22,6 @@ export function TabBar() {
             ) : (
               <NavLink
                 to={to}
-                end={to === '/'}
                 className={({ isActive }) =>
                   `flex min-h-11 min-w-0 flex-1 flex-col self-stretch items-center justify-center gap-1 rounded-control px-0.5 text-center text-label leading-[1.15] ${
                     isActive ? 'font-bold text-pri-ink' : 'font-medium text-muted'

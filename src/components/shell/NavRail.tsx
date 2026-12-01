@@ -42,7 +42,6 @@ export function NavRail() {
           <li key={to}>
             <NavLink
               to={to}
-              end={to === '/'}
               className={({ isActive }) =>
                 `grid min-w-14 justify-items-center gap-1 rounded-control text-label ${
                   isActive ? 'font-bold text-pri-ink' : 'font-medium text-muted'

@@ -152,16 +152,30 @@ for (const width of widths) {
         }
       });
 
-      test('a stylesheet rule pads for the bottom safe area', async ({ page }) => {
-        const found = await page.evaluate(() =>
-          [...document.styleSheets].some((sheet) =>
-            [...sheet.cssRules].some((rule) => rule.cssText.includes('safe-area-inset-bottom')),
-          ),
-        );
-        expect(found).toBe(true);
+      test('the visible navigation pads itself for the safe area', async ({ page }) => {
+        const nav = mainNav(page);
+        const [property, inset] =
+          width >= 1024
+            ? ['padding-top', 'safe-area-inset-top']
+            : ['padding-bottom', 'safe-area-inset-bottom'];
+        const declared = await nav.evaluate((el, prop) => {
+          const values: string[] = [];
+          const walk = (rules: CSSRuleList) => {
+            for (const rule of rules) {
+              if (rule instanceof CSSStyleRule && el.matches(rule.selectorText)) {
+                const value = rule.style.getPropertyValue(prop);
+                if (value) values.push(value);
+              }
+              if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+            }
+          };
+          for (const sheet of document.styleSheets) walk(sheet.cssRules);
+          return values;
+        }, property);
+        expect(declared.some((value) => value.includes(`env(${inset})`))).toBe(true);
       });
 
-      test('the text is set in self-hosted Plus Jakarta Sans with tabular figures', async ({
+      test('Plus Jakarta Sans is loaded and its tabular figures are equal width', async ({
         page,
       }) => {
         const font = await page.evaluate(() => {

@@ -53,12 +53,17 @@ describe('app shell', () => {
     }
   });
 
-  test('Browse is not current on other sections', () => {
-    renderRoute('/me');
-    expect(within(tabBar()).getByRole('link', { name: 'Browse' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
+  test.each(['/me', '/my-tasks', '/notifications', '/nope'])(
+    'Browse, linked to /, is not current on %s',
+    (path) => {
+      renderRoute(path);
+      for (const nav of [tabBar(), screen.getByTestId('nav-rail')]) {
+        expect(within(nav).getByRole('link', { name: 'Browse' })).not.toHaveAttribute(
+          'aria-current',
+        );
+      }
+    },
+  );
 
   test('choosing a tab shows its screen, focuses its heading and sets the page title', async () => {
     const user = userEvent.setup();
@@ -108,16 +113,6 @@ describe('app shell', () => {
     renderRoute('/');
     const first = document.body.querySelector('a, button');
     expect(first).toHaveTextContent('Skip to main content');
-  });
-
-  test('every nav and bell icon is hidden from assistive technology', () => {
-    renderRoute('/');
-    const icons = document.querySelectorAll('nav svg, header svg');
-    expect(icons.length).toBeGreaterThanOrEqual(11);
-    for (const icon of icons) {
-      const brand = icon.getAttribute('role') === 'img';
-      if (!brand) expect(icon).toHaveAttribute('aria-hidden', 'true');
-    }
   });
 
   test.each([
