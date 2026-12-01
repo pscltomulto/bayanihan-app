@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I3 PWA plan</title>
+<style>
+:root{color-scheme:light dark;--bg:#FAFAF9;--card:#FFFFFF;--fg:#1C1917;--muted:#57534E;--line:#E7E5E4;--line-strong:#8A847F;--soft:#F5F5F4;--pri:#0F766E;--pri-fg:#FFFFFF;--pri-soft:#CCFBF1;--pri-ink:#115E59;--warn-soft:#FEF3C7;--warn-ink:#92400E;--ok-soft:#DCFCE7;--ok-ink:#166534;--bad-soft:#FEE2E2;--bad-ink:#991B1B;--focus:#0F766E}
+@media (prefers-color-scheme: dark){:root{--bg:#0C0A09;--card:#1C1917;--fg:#F5F5F4;--muted:#A8A29E;--line:#292524;--line-strong:#78716C;--soft:#292524;--pri:#2DD4BF;--pri-fg:#042F2E;--pri-soft:#134E4A;--pri-ink:#5EEAD4;--warn-soft:#451A03;--warn-ink:#FBBF24;--ok-soft:#052E16;--ok-ink:#4ADE80;--bad-soft:#450A0A;--bad-ink:#FCA5A5;--focus:#2DD4BF}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--pri-ink)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.015em;margin:48px 0 8px;scroll-margin-top:16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:75ch}
+.lede{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:16px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--card);text-decoration:none;color:var(--fg);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.in{border-left:4px solid var(--pri)}.out{border-left:4px solid var(--line-strong)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ol.tasks>li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:44px 1fr;gap:12px}
+ol.tasks .n{width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-weight:800}
+ol.tasks p{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600}
+.tnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.same{background:var(--ok-soft);color:var(--ok-ink)}
+.tag.moved{background:var(--warn-soft);color:var(--warn-ink)}
+.tag.ask{background:var(--pri-soft);color:var(--pri-ink)}
+.tag.no{background:var(--bad-soft);color:var(--bad-ink)}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
+.qs li h3::before{content:counter(q) ". ";color:var(--pri-ink)}
+.def{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--pri);background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+.yes{color:var(--ok-ink);font-weight:700}.phone{color:var(--warn-ink);font-weight:700}
+/* phone sketches, u0 look, light and dark follow this page */
+.sketches{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px;max-width:260px}
+.ph{width:260px;height:520px;border:8px solid #292524;border-radius:32px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.ph .sb{height:28px;font-size:12px;font-weight:600;padding:6px 18px 0}
+.ph .hd{display:flex;align-items:flex-start;justify-content:space-between;padding:6px 14px 10px}
+.ph .hd b{font-size:20px;letter-spacing:-.01em;line-height:1.2}
+.ph .bell{width:28px;height:28px;display:grid;place-items:center}
+.ph .feed{flex:1;padding:0 14px;display:grid;gap:8px;align-content:start}
+.ph .card{height:64px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.ph .tabs{height:58px;border-top:1px solid var(--line);background:var(--card);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;font-size:9px;color:var(--muted)}
+.ph .plus{width:40px;height:40px;border-radius:999px;background:#0F766E;color:#fff;display:grid;place-items:center;margin-top:-18px;font-size:22px;font-weight:700}
+.offline{display:flex;gap:8px;align-items:flex-start;margin:0 14px 10px;padding:8px 10px;border-radius:12px;background:var(--fg);color:var(--bg);font-size:12px;line-height:1.4}
+.toast{position:absolute;left:12px;right:12px;bottom:72px;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 4px 4px 12px;border-radius:12px;background:var(--fg);color:var(--bg);font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast span{flex:1}
+.toast .tb{min-height:36px;padding:0 12px;border-radius:8px;background:transparent;color:var(--bg);border:0;font:inherit;font-weight:700}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:20px 20px 0 0;padding:8px 16px 18px;box-shadow:0 -6px 20px rgba(0,0,0,.15)}
+.sheet .grab{width:36px;height:4px;border-radius:9px;background:var(--line-strong);margin:0 auto 12px}
+.sheet h4{margin:0 0 6px;font-size:16px;line-height:1.3}
+.sheet p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.sheet ol{font-size:13px;margin:0 0 12px;padding-left:18px}.sheet li{margin:4px 0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;font-weight:700;font-size:14px;border:1px solid transparent;width:100%;margin-top:8px;font-family:inherit}
+.btn.p{background:#0F766E;color:#fff}
+.btn.g{background:transparent;color:var(--fg);border-color:var(--line-strong)}
+.icons{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.ico{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--muted);text-align:center}
+.maskwrap{position:relative;width:96px;height:96px}
+.maskwrap .ring{position:absolute;inset:9.6px;border:2px dashed #fff;border-radius:999px;opacity:.9}
+.splash{width:110px;height:220px;border-radius:16px;background:#0F766E;display:grid;place-items:center}
+@media (max-width:420px){.ph{width:100%;max-width:280px}}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">Bayanihan app · Phase I3 · PWA layer · plan for review · 1 Dec 2026</p>
+<h1>Make the app installable, work offline and update cleanly</h1>
+<p class="lede">I3 turns the I2 shell into a real Progressive Web App: an app icon and splash, a background script (the service worker) that keeps a copy of the app on the phone, a banner when there is no signal, a "new version is ready" prompt, and an install sheet (a button on Android, steps on iPhone). Nothing talks to the API yet. Nothing is built until you approve this page.</p>
+
+<ul class="toc" aria-label="On this page">
+<li><a href="#look">What you will see</a></li>
+<li><a href="#done">Proven where</a></li>
+<li><a href="#cache">What is kept on the phone</a></li>
+<li><a href="#tasks">Tasks</a></li>
+<li><a href="#packages">Packages</a></li>
+<li><a href="#questions">Your decisions (9)</a></li>
+<li><a href="#risks">Risks</a></li>
+</ul>
+
+<h2 id="look">What you will see</h2>
+<p>Drawn from the approved u0 "PWA pieces" and offline/update components, u1's update-available state and u8's iPhone wording. The iPhone steps sheet is new: no mockup drew it, so please check its words (question 7 covers where it opens from).</p>
+<div class="sketches">
+<figure>
+<div class="ph" aria-hidden="true">
+<div class="sb">9:41</div>
+<div class="hd"><b>Tasks near you</b><span class="bell">&#128276;</span></div>
+<div class="offline"><span>&#8856;</span><span><b>You are offline.</b> Anything that needs a connection will say so.</span></div>
+<div class="feed"><div class="card"></div><div class="card"></div><div class="card"></div></div>
+<div class="tabs"><span>Browse</span><span>My tasks</span><span class="plus">+</span><span>Wallet</span><span>Me</span></div>
+</div>
+<figcaption><b>Offline banner</b> (u0 look, question 4; words, question 5). Shows on every screen under the title; goes when signal returns.</figcaption>
+</figure>
+
+<figure>
+<div class="ph" aria-hidden="true">
+<div class="sb">9:41</div>
+<div class="hd"><b>Tasks near you</b><span class="bell">&#128276;</span></div>
+<div class="feed"><div class="card"></div><div class="card"></div><div class="card"></div><div class="card"></div></div>
+<div class="toast"><span>A new version is ready</span><button class="tb" type="button" tabindex="-1">Reload</button></div>
+<div class="tabs"><span>Browse</span><span>My tasks</span><span class="plus">+</span><span>Wallet</span><span>Me</span></div>
+</div>
+<figcaption><b>Update ready</b> (u0, u1). Stays until the person taps Reload; the app never reloads by itself, so nobody loses what they are typing.</figcaption>
+</figure>
+
+<figure>
+<div class="ph" aria-hidden="true">
+<div class="sb">9:41</div>
+<div class="hd"><b>Me</b><span class="bell">&#128276;</span></div>
+<div class="feed"><div class="card"></div><div class="card"></div></div>
+<div class="scrim"></div>
+<div class="sheet"><div class="grab"></div>
+<h4>Add Bayanihan to your home screen</h4>
+<p>Opens in one tap, loads faster on mobile data, and you will see replies sooner.</p>
+<span class="btn p">Install app</span><span class="btn g">Not now</span></div>
+</div>
+<figcaption><b>Install sheet, Android</b> (u0 copy). "Install app" opens Chrome's own install box. "Not now" waits 14 days.</figcaption>
+</figure>
+
+<figure>
+<div class="ph" aria-hidden="true">
+<div class="sb">9:41</div>
+<div class="hd"><b>Me</b><span class="bell">&#128276;</span></div>
+<div class="feed"><div class="card"></div><div class="card"></div></div>
+<div class="scrim"></div>
+<div class="sheet"><div class="grab"></div>
+<h4>Add Bayanihan to your home screen</h4>
+<ol><li>Tap <b>Share</b> (the square with an arrow) in Safari's toolbar.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Open Bayanihan from your Home Screen.</li></ol>
+<span class="btn p">Got it</span></div>
+</div>
+<figcaption><b>Install sheet, iPhone</b> (new; wording from u8). iPhone has no install button for websites, so we show the steps.</figcaption>
+</figure>
+</div>
+
+<h3 style="margin-top:28px">Icon and splash</h3>
+<div class="icons" aria-hidden="true">
+<div class="ico"><svg width="64" height="64" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0F766E"/><g fill="#fff"><path d="M256 118 392 232h-46L256 157l-90 75h-46Z"/><rect x="150" y="244" width="212" height="22" rx="11"/><circle cx="196" cy="304" r="24"/><circle cx="316" cy="304" r="24"/><path d="M156 392c0-34 18-56 40-56s40 22 40 56Zm120 0c0-34 18-56 40-56s40 22 40 56Z"/></g></svg>192 / 512 "any"</div>
+<div class="ico"><div class="maskwrap"><svg width="96" height="96" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0F766E"/><g fill="#fff" transform="translate(76.8 76.8) scale(.7)"><path d="M256 118 392 232h-46L256 157l-90 75h-46Z"/><rect x="150" y="244" width="212" height="22" rx="11"/><circle cx="196" cy="304" r="24"/><circle cx="316" cy="304" r="24"/><path d="M156 392c0-34 18-56 40-56s40 22 40 56Zm120 0c0-34 18-56 40-56s40 22 40 56Z"/></g></svg><span class="ring"></span></div>512 maskable (dashed = safe zone)</div>
+<div class="ico"><svg width="60" height="60" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0F766E"/><g fill="#fff" transform="translate(51 51) scale(.8)"><path d="M256 118 392 232h-46L256 157l-90 75h-46Z"/><rect x="150" y="244" width="212" height="22" rx="11"/><circle cx="196" cy="304" r="24"/><circle cx="316" cy="304" r="24"/><path d="M156 392c0-34 18-56 40-56s40 22 40 56Zm120 0c0-34 18-56 40-56s40 22 40 56Z"/></g></svg>iPhone 180</div>
+<div class="ico"><div class="splash"><svg width="48" height="48" viewBox="0 0 512 512"><g fill="#fff"><path d="M256 118 392 232h-46L256 157l-90 75h-46Z"/><rect x="150" y="244" width="212" height="22" rx="11"/><circle cx="196" cy="304" r="24"/><circle cx="316" cy="304" r="24"/><path d="M156 392c0-34 18-56 40-56s40 22 40 56Zm120 0c0-34 18-56 40-56s40 22 40 56Z"/></g></svg></div>Teal splash (Android from the manifest; iPhone from images, question 3)</div>
+</div>
+<p class="small" style="margin-top:12px">Manifest, as in u0: name Bayanihan · start and scope "/" · standalone · portrait · splash background #0F766E · theme colour #FAFAF9 (the page's light/dark status-bar colours stay) · English.</p>
+
+<h2 id="done">What is proven in CI and what needs a real phone</h2>
+<p>There is no production address or HTTPS host yet. Automated tests run in Chrome's and Safari's engines on every push; installing for real, and a real update after a deploy, can only be checked on phones over HTTPS (question 1).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>"Done" item</th><th>Proven automatically (CI)</th><th>Checked by hand on a phone</th></tr></thead>
+<tbody>
+<tr><td>Installs on Android and iPhone</td><td><span class="yes">CI:</span> manifest matches u0; every icon loads at the right size; maskable art stays inside the safe zone; iPhone icon and splash images linked; the service worker starts and takes control</td><td><span class="phone">Phone:</span> Android: Install app → icon on home screen → opens full screen with the teal splash. iPhone: steps → Add to Home Screen → icon, splash, full screen</td></tr>
+<tr><td>Opens offline to the shell with the banner</td><td><span class="yes">CI:</span> network switched off, page reloaded and deep links opened → shell, tabs and banner; API addresses are never answered from the phone's copy</td><td><span class="phone">Phone:</span> airplane mode → open from the home screen → shell and banner</td></tr>
+<tr><td>Shows "update ready" after a new deploy</td><td><span class="yes">CI:</span> two builds served one after the other at the same address: the prompt shows, nothing reloads by itself, Reload switches to the new build</td><td><span class="phone">Phone:</span> serve build B at the same HTTPS address → open the installed app → prompt → Reload (iPhone: close the app fully and reopen first)</td></tr>
+<tr><td>Install sheet</td><td><span class="yes">CI:</span> Android button with a simulated install event; iPhone steps with an iPhone browser identity; "Not now" waits 14 days; hidden once installed</td><td><span class="phone">Phone:</span> Chrome's real install box; Safari's real Share menu wording</td></tr>
+</tbody></table></div>
+
+<h2 id="cache">What is kept on the phone, and what never is</h2>
+<div class="grid">
+<div class="box in"><h3>Kept (so the app opens with no signal)</h3><ul>
+<li>The app's own files: page, scripts, styles</li>
+<li>The font (English/Filipino letters only)</li>
+<li>The app icon</li>
+<li>About 430 KB today; a test fails if it passes 500 KB</li>
+</ul></div>
+<div class="box out"><h3>Never kept by the service worker</h3><ul>
+<li>Anything from the API: your points, tasks, chats, profile, sign-in</li>
+<li>So a phone can never show an old balance or status as if it were current</li>
+<li>Actions that need signal say "Needs a connection"; nothing is queued to send later (iPhone has no background sync anyway)</li>
+<li>Sign-in stays a browser cookie the service worker never touches</li>
+</ul></div>
+</div>
+<p class="small" style="margin-top:12px">A new version is downloaded quietly in the background and waits; the person decides when to switch by tapping Reload. Old copies are cleaned up after the switch. While the app is open, it looks for a new version every hour.</p>
+
+<h2 id="tasks">Tasks</h2>
+<p>Each task starts with its test, ends green, and is one commit.</p>
+<ol class="tasks">
+<li><span class="n">T0</span><div><h3>Fix last week's flaky title test</h3><p>From I2's first CI run: a long Filipino title once ran under the bell at 200 % text size. Long words wrap; the test waits for the font.</p><p class="small">Proof: a new case with one very long word fails first, then passes 20 runs in a row.</p></div></li>
+<li><span class="n">T1</span><div><h3>Icons and iPhone splash images</h3><p>Made once from the brand mark with a small script that uses the test browser we already have, then committed as files (question 2). 192, 512, maskable 512, iPhone 180, and 11 iPhone splash sizes (question 3).</p><p class="small">Proof: each picture is checked for size, see-through corners where they should be, teal where they should be, and the mark inside the maskable safe zone.</p></div></li>
+<li><span class="n">T2</span><div><h3>Manifest and service worker build</h3><p>Adds the two approved PWA packages and the u0 manifest; the build writes the service worker with the "kept / never kept" rules above.</p><p class="small">Proof: manifest fields equal u0; icons load; the list of kept files has the app and no API address, no splash images; under 500 KB; the page has no inline script (keeps a strict security policy possible later).</p></div></li>
+<li><span class="n">T3</span><div><h3>Start the service worker; the shell opens offline</h3><p>The first visit is ready for offline use without a second load.</p><p class="small">Proof: with the network off, reload and deep links show the shell; an API address offline fails instead of showing the app; only the app's own files are stored.</p></div></li>
+<li><span class="n">T4</span><div><h3>Offline banner</h3><p>u0's dark banner under the screen title on every screen, and one shared "are we online?" signal later screens use to say "Needs a connection".</p><p class="small">Proof: appears and disappears with the network, shows on a cold offline open, at 360/768/desktop in light and dark, no accessibility findings, review screenshots.</p></div></li>
+<li><span class="n">T5</span><div><h3>"A new version is ready · Reload"</h3><p>Shown above the tab bar when a newer version has been downloaded.</p><p class="small">Proof: two real builds served in turn; the prompt shows; the page does not reload on its own; Reload opens the new build, even offline.</p></div></li>
+<li><span class="n">T6</span><div><h3>Install sheet and the "Install app" row in Me</h3><p>Android: real install button. iPhone and iPad: the three steps. Hidden once installed, and in browsers that cannot install. A ready-made "offer once after the first success" for the post and apply screens later (u0 rule: "Not now" waits 14 days).</p><p class="small">Proof: simulated install event on Chrome's engine, iPhone identity on Safari's engine, keyboard and screen-reader checks with the sheet open.</p></div></li>
+<li><span class="n">T7</span><div><h3>README, CI and the phone checklist</h3><p>How to regenerate icons, what is cached, how to run the HTTPS preview, the phone checklist, and the hosting items moved to I8 (security policy header, no-cache for the service worker file).</p><p class="small">Proof: CI green on push (with your OK); phone checklist filled in.</p></div></li>
+</ol>
+
+<h2 id="packages">Packages</h2>
+<p>Only packages you already approved in U10. No new package.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Package</th><th>Approved</th><th>Today</th><th>For</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>vite-plugin-pwa</code></td><td class="tnum">2.0.0</td><td class="tnum">2.0.0</td><td>Manifest and service worker (build only)</td><td><span class="tag same">same</span></td></tr>
+<tr><td><code>workbox-window</code></td><td class="tnum">7.4.1</td><td class="tnum">7.4.1</td><td>"Update ready" in the page</td><td><span class="tag same">same</span></td></tr>
+<tr><td><code>radix-ui</code>, <code>clsx</code>, <code>tw-animate-css</code></td><td class="tnum">1.8.1 · 2.1.1 · 1.4.0</td><td class="tnum">same</td><td>The bottom sheet (only if question 6 = A; were planned for I4)</td><td><span class="tag ask">Q6</span></td></tr>
+<tr><td><code>tailwind-merge</code></td><td class="tnum">3.7.1</td><td class="tnum">3.7.2</td><td>Same (patch update, allowed by your I2 answer)</td><td><span class="tag moved">patch</span></td></tr>
+<tr><td><code>@vite-pwa/assets-generator</code></td><td>not approved</td><td class="tnum">2.0.0</td><td>Icon maker; brings a native image library</td><td><span class="tag no">not used</span></td></tr>
+<tr><td><code>sonner</code>, <code>vaul</code></td><td>not approved</td><td></td><td>u0's legend names them for the toast and drawer; we build the toast ourselves and use Sheet for sheets</td><td><span class="tag no">not used</span></td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:12px">The PWA plugin pulls in a large build-only toolset (Babel, Rollup plugins) with some deprecation warnings at install. None of it reaches phones. We re-check its install scripts before turning on the README's "ignore-scripts" item.</p>
+
+<h2 id="questions">Your decisions</h2>
+<p>Each has a recommended default. "All good" means every default.</p>
+<ol class="qs">
+<li><h3>How do we test on real phones without a domain?</h3><p>Installing and service workers need HTTPS. Options: A, a free temporary secure link to the app running on the dev Mac (Cloudflare quick tunnel: no account, nothing in the repo, link lasts while it runs; needs the free <code>cloudflared</code> tool on the Mac). B, a free Cloudflare Pages site linked to the repo (stable link and previews per branch; you create the account; it is the fallback host you approved). C, skip phone checks until I8 on the server.</p><p class="def">Recommended: A. Throwaway link, no cost, no commitment to a host; installs on it are deleted after the check.</p></li>
+<li><h3>How are the PNG icons made?</h3><p>A, a one-off script using the test browser we already have to photograph the mark at each size, files committed. B, add an icon-maker package (not approved, adds a native image library).</p><p class="def">Recommended: A.</p></li>
+<li><h3>iPhone splash screen?</h3><p>iPhone needs one image per screen size. A, make 11 teal images with the mark for iPhones that can run the app (iOS 16.4+); downloaded only when someone installs. B, none: iPhone shows a plain screen for a moment.</p><p class="def">Recommended: A, to match your teal-splash decision (0002 item 10.2).</p></li>
+<li><h3>Offline banner look and place</h3><p>A, u0: dark card under the screen title (what u0–u8 all draw). B, the U9 prototype's amber strip. The I2 note "above the tab bar" matches no mockup and is dropped.</p><p class="def">Recommended: A.</p></li>
+<li><h3>Banner words before any data is saved</h3><p>u0 says "Showing tasks saved at 10:12 AM", but nothing is saved until the screens load real data (I5).</p><p class="def">Recommended: "You are offline. Anything that needs a connection will say so." Screens with saved data add their "saved at" line later.</p></li>
+<li><h3>Which bottom sheet to build on?</h3><p>A, bring forward four approved packages (planned for I4) and use the standard Sheet every later screen will use. B, the browser's built-in dialog now, no packages, replaced in I4. u0's legend named a "Drawer" and "Sonner" that are not on the approved list; we use Sheet (no swipe-down to close) and our own small toast.</p><p class="def">Recommended: A, one sheet for the whole app.</p></li>
+<li><h3>"Install app" row in Me now?</h3><p>Me is still a placeholder. The sheet after the first post or application comes with those screens (I5/I6).</p><p class="def">Recommended: yes, add the row now so the sheet can be tried on a phone in I3. Hidden once installed.</p></li>
+<li><h3>Browsers that cannot install</h3><p>For example Firefox on a computer: no install event and no Home Screen steps.</p><p class="def">Recommended: hide the row and never offer the sheet there.</p></li>
+<li><h3>Security policy header (CSP): now or later?</h3><p>It is set by the web server, and it must list the API and chat addresses, which need the domain.</p><p class="def">Recommended: later, in I8 with the host. I3 keeps the page free of inline scripts (tested) and writes the draft policy in the README.</p></li>
+</ol>
+
+<h2 id="risks">Risks</h2>
+<div class="grid">
+<div class="box"><h3>Safari engine in CI</h3><p class="small">If Playwright's Safari engine cannot run service workers in CI, the offline and update tests run in Chrome's engine only (written down, not silently skipped), and the iPhone check carries that proof.</p></div>
+<div class="box"><h3>iPhone updates</h3><p class="small">An installed iPhone app may only notice a new version after it is fully closed and reopened. The checklist says so.</p></div>
+<div class="box"><h3>iPhone storage</h3><p class="small">Safari may clear a site's stored copy after about 7 days unused (accepted in 0012). Then the first open needs signal. Home Screen apps fare better.</p></div>
+<div class="box"><h3>Stuck on an old version</h3><p class="small">Guarded by the Reload prompt and cleanup. The real host (I8) must not let browsers cache the service worker file; it is on the I8 list.</p></div>
+<div class="box"><h3>Preview links are throwaway</h3><p class="small">An app installed from the preview link is a different app from the real one later. The tunnel link is public while it runs (app shell only, no data); it is stopped after the check.</p></div>
+<div class="box"><h3>Android install timing</h3><p class="small">Chrome offers install only once the app qualifies; until then the Me row stays hidden. The phone check confirms it appears.</p></div>
+</div>
+</main>
+</body>
+</html>
