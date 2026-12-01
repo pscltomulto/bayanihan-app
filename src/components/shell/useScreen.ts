@@ -14,6 +14,6 @@ export function useFocusHeadingOnNavigation(container: RefObject<HTMLElement | n
   useEffect(() => {
     if (pathname === firstPath.current) return;
     firstPath.current = null;
-    container.current?.querySelector('h1')?.focus();
+    container.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [pathname, container]);
 }

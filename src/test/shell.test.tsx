@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { renderRoute } from './renderRoute';
 
 const tabNames = ['Browse', 'My tasks', 'Post a task', 'Wallet', 'Me'];
@@ -75,6 +75,22 @@ describe('app shell', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'My tasks' });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(document.title).toBe('My tasks · Bayanihan');
+  });
+
+  test('moving focus to the heading does not scroll, so scroll restoration stands', async () => {
+    const user = userEvent.setup();
+    renderRoute('/');
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    await user.click(within(tabBar()).getByRole('link', { name: 'Wallet' }));
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Wallet' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    const headingCalls = focus.mock.contexts.flatMap((context, i) =>
+      context === heading ? [focus.mock.calls[i]] : [],
+    );
+    expect(headingCalls).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
   });
 
   test('the first screen sets the page title without stealing focus', async () => {
