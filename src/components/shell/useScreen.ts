@@ -1,21 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useLocation } from 'react-router';
 
-export function useScreen(title: string) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const { pathname } = useLocation();
-  const firstPath = useRef(pathname);
-
+export function useScreenTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · Bayanihan`;
   }, [title]);
+}
+
+export function useFocusHeadingOnNavigation(container: RefObject<HTMLElement | null>) {
+  const { pathname } = useLocation();
+  const firstPath = useRef<string | null>(pathname);
 
   useEffect(() => {
-    if (pathname !== firstPath.current) {
-      firstPath.current = '';
-      headingRef.current?.focus();
-    }
-  }, [pathname]);
-
-  return headingRef;
+    if (pathname === firstPath.current) return;
+    firstPath.current = null;
+    container.current?.querySelector('h1')?.focus();
+  }, [pathname, container]);
 }

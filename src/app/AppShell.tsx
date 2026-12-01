@@ -1,24 +1,13 @@
-import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { useRef } from 'react';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
-import { useScreen } from '@/components/shell/useScreen';
-
-type ScreenHandle = { title: string };
-
-function isScreenHandle(handle: unknown): handle is ScreenHandle {
-  return (
-    typeof handle === 'object' &&
-    handle !== null &&
-    'title' in handle &&
-    typeof handle.title === 'string'
-  );
-}
+import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
 
 export function AppShell() {
-  const handle = useMatches().at(-1)?.handle;
-  const title = isScreenHandle(handle) ? handle.title : 'Bayanihan';
-  const headingRef = useScreen(title);
+  const mainRef = useRef<HTMLElement>(null);
+  useFocusHeadingOnNavigation(mainRef);
 
   return (
     <div className="min-h-dvh bg-bg text-fg lg:flex">
@@ -30,14 +19,17 @@ export function AppShell() {
       </a>
       <NavRail />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-[600px] flex-1 pr-[env(safe-area-inset-right)] focus:outline-none max-lg:pl-[env(safe-area-inset-left)] lg:max-w-none"
-        >
-          <AppBar title={title} headingRef={headingRef} />
-          <Outlet />
-        </main>
+        <div className="relative mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:max-w-none">
+          <AppBar />
+          <main
+            id="main"
+            ref={mainRef}
+            tabIndex={-1}
+            className="flex-1 pr-[env(safe-area-inset-right)] focus:outline-none max-lg:pl-[env(safe-area-inset-left)]"
+          >
+            <Outlet />
+          </main>
+        </div>
         <TabBar />
       </div>
       <ScrollRestoration />

@@ -142,6 +142,17 @@ for (const width of widths) {
         });
       }
 
+      test('the bell sits at the right end of the title row', async ({ page }) => {
+        const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+        const bell = (await page.getByRole('link', { name: 'Notifications' }).boundingBox())!;
+        const columnRight = width === 768 ? (width + 600) / 2 : width;
+        expect(title.height).toBe(56);
+        expect(bell.y + bell.height / 2).toBe(width >= 1024 ? 34 : 30);
+        expect(bell.x + bell.width).toBe(columnRight - (width >= 1024 ? 24 : 8));
+        expect(bell.x + bell.width).toBeLessThanOrEqual(title.x + title.width);
+        expect(bell.y + bell.height).toBeLessThanOrEqual(title.y + title.height);
+      });
+
       test('the current section is marked and bold; the others are medium', async ({ page }) => {
         const links = await mainNav(page).getByRole('link').all();
         for (const link of links) {
@@ -234,9 +245,9 @@ for (const width of widths) {
         expect(font.ones).toBeCloseTo(font.zeros, 1);
       });
 
-      test('axe finds no WCAG 2.2 AA violations', async ({ page }) => {
+      test('axe finds no WCAG 2.2 AA or best-practice violations', async ({ page }) => {
         const results = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
           .analyze();
         expect(results.violations).toEqual([]);
       });
