@@ -5,7 +5,7 @@ Bayanihan is a task marketplace for Dumaguete City, Negros Oriental (Philippines
 This repository is the user-facing app, built as a mobile-first **Progressive Web App**. It is separate from the backend.
 
 - **Backend:** `../bayanihan-api` (Laravel). It owns every business rule, all money, every status change, and the admin console. This app only calls its JSON API at `/api/v1`.
-- **Current stage: building.** I2 scaffold and shell; stack and packages per decision 0012 (only its 42 packages; anything else needs the owner's OK).
+- **Current stage: building.** I2 scaffold and shell, I3 PWA layer (manifest, service worker, offline banner, update prompt, install sheet); stack and packages per decision 0012 (only its 42 packages; anything else needs the owner's OK).
 
 ## Commands
 

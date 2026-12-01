@@ -2,7 +2,7 @@
 
 The user-facing Progressive Web App for Bayanihan, a task marketplace for Dumaguete City. Neighbours post everyday tasks with a points reward held in escrow; verified locals apply, do the job and get paid in points. This app only talks to the Laravel API in [`../bayanihan-api`](../bayanihan-api) at `/api/v1`; every business rule lives there.
 
-Stack (decision 0012): React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, Lucide icons, self-hosted Plus Jakarta Sans. Tests use Vitest with Testing Library, and Playwright with axe.
+Stack (decision 0012): React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, Lucide icons, self-hosted Plus Jakarta Sans, vite-plugin-pwa with Workbox, and shadcn components on Radix UI. Tests use Vitest with Testing Library, and Playwright with axe.
 
 ## Getting started
 
@@ -46,12 +46,17 @@ First-party GitHub actions (`actions/checkout`, `actions/setup-node`, `actions/c
 ## Project layout
 
 ```
-e2e/                    Playwright specs; fixtures/u0-tokens.ts holds the u0 token values
+e2e/                    Playwright specs; fixtures/u0-tokens.ts holds the u0 token values; support/switch-server.ts serves two builds for the update test
+public/icons/           App icons and iPhone startup images (made by npm run icons)
 public/licenses/        Licence for the bundled font
+scripts/                make-icons.mjs, the brand mark and the iPhone screen list
 src/
   main.tsx              Font, styles and router
   app/                  Route table and AppShell
-  components/shell/     App bar, bottom tabs, desktop rail, nav items, useScreen
+  components/shell/     App bar, bottom tabs, desktop rail, nav items, useScreen, offline banner, update prompt
+  components/install/   Install sheet (Android button, iPhone steps)
+  components/ui/        shadcn components copied in as source (Sheet)
+  pwa/                  Service worker registration, online status, install state
   screens/              One component per route
   styles/tokens.css     U0 colour tokens, light and dark
   styles/app.css        Tailwind import, token mapping, type scale, focus and motion rules
@@ -64,13 +69,39 @@ docs/                   Build plan and owner decisions
 
 Colours live in `src/styles/tokens.css` as the U0 names (`--bg`, `--card`, `--fg`, `--pri`, …), with dark values under `prefers-color-scheme: dark`; the app follows the phone's theme. `src/styles/app.css` maps them into Tailwind (`bg-bg`, `text-fg`, `bg-pri`, …) and defines the type scale in rem (`text-display`, `text-title`, `text-section`, `text-body`, `text-meta`, `text-label`). Values come from the Tokens table in `design/u0-foundation.html`.
 
+## PWA
+
+`vite-plugin-pwa` writes `manifest.webmanifest` and a Workbox service worker (`sw.js`) at build time; there is no service worker in `npm run dev`.
+
+- **Kept on the phone (precache):** `index.html`, the built JS and CSS, the Latin and Latin Extended Plus Jakarta Sans files, `favicon.svg` and the manifest. The `precache stays under 500 KB` test in `e2e/pwa-manifest.spec.ts` fails if it grows past that.
+- **Never cached:** anything from the API or any other origin (there is no runtime caching at all, so no API answer, private data or balance is ever stored by the service worker), the manifest icons and iPhone startup images (the phone fetches them when the app is installed), the Vietnamese font subset and `/licenses/`.
+- **Offline:** any in-app address opens the cached shell. `/api/`, `/sanctum/`, `/broadcasting/` and any path ending in a file name are left to the network. `useOnlineStatus()` (`src/pwa/useOnlineStatus.ts`) drives the offline banner and is what later screens use to say "Needs a connection"; nothing is queued for later.
+- **Updates:** a new version waits until the person taps Reload on the "A new version is ready" prompt; the app never reloads by itself. While open, it looks for a new version every hour. `<meta name="app-build">` carries `VITE_BUILD_ID` (CI sets it to the commit SHA).
+- **Install:** the Me screen shows an Install app row when the browser can install: Chrome's own prompt on Android, Add to Home Screen steps on iPhone; hidden once installed or where installing is not possible. `offerInstall()` in `src/pwa/useInstall.ts` opens the same sheet after a first success (wired in I5/I6), at most once a visit and not again for 14 days after it is closed.
+- **Icons:** `npm run icons` redraws `public/icons/` from `scripts/icons/mark.svg` with Playwright's Chromium (set `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` on macOS 13). The output is byte-identical on the same machine; `e2e/icons.spec.ts` checks sizes, transparency and the maskable safe zone. The iPhone screen list is `scripts/icons/splash.json`.
+
+### Real-phone check
+
+Installing and service workers need HTTPS. Until there is a host, use a temporary Cloudflare quick tunnel from the dev Mac (`cloudflared` is a Mac tool, installed with Homebrew, not a project package):
+
+```sh
+npm run build && npm run preview -- --port 4173
+cloudflared tunnel --url http://localhost:4173    # prints a random https://….trycloudflare.com address
+```
+
+The address is public while the tunnel runs (the static shell only, no data); stop it after the check and delete the test install from the phones, since it is a different app from the real one. For the update step, rebuild with another `VITE_BUILD_ID` while the tunnel keeps running.
+
+- **Android, Chrome:** Me → Install app → Install → icon on the home screen (maskable shape, no white ring) → opening it shows the teal splash and no browser bar → airplane mode, open → shell and offline banner → back online, serve a new build, open → "A new version is ready" → Reload.
+- **iPhone, Safari (iOS 16.4 or later):** Me → Install app shows the steps → Share → Add to Home Screen → icon → teal startup image → opens without Safari's bars → airplane mode, open → shell and offline banner → back online, serve a new build, close the app fully and reopen → "A new version is ready" → Reload.
+
 ## Later
 
-- `ignore-scripts=true` in `.npmrc`, once every dependency's install scripts have been checked.
-- A Content-Security-Policy response header, set where the app is hosted (I3).
+- `ignore-scripts=true` in `.npmrc`. Checked at I3 with `npm query ':attr(scripts, [install])'` (and `preinstall`, `postinstall`): no installed package has one.
+- Where the app is hosted (I8): serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache` so an update is never stuck behind a cached service worker, and send a Content-Security-Policy header. Draft, with the API and Reverb origins filled in then: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' <api> <reverb wss>; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. `index.html` has no inline script (tested), so `script-src 'self'` works.
 
 ## Licences
 
 - Plus Jakarta Sans (via `@fontsource-variable/plus-jakarta-sans`): SIL Open Font License 1.1. The font files are bundled into `dist/assets`; the licence ships at `/licenses/plus-jakarta-sans-OFL.txt`.
 - Lucide icons: ISC.
+- `src/components/ui/sheet.tsx` is copied from shadcn/ui (MIT); the notice is at the top of the file. Radix UI, clsx, tailwind-merge, tw-animate-css, vite-plugin-pwa and Workbox are MIT.
 - Every other runtime and build package is MIT or Apache-2.0; `@axe-core/playwright` is MPL-2.0 and used in tests only.
