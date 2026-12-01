@@ -61,7 +61,14 @@ async function deployB(page: Page) {
 
 test('the first install shows no prompt', async ({ page }) => {
   await openA(page);
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return (
+      registration?.active?.state === 'activated' &&
+      !registration.installing &&
+      !registration.waiting
+    );
+  });
   await expect(prompt(page)).toHaveCount(0);
 });
 

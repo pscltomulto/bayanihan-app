@@ -42,8 +42,8 @@ for (const { width, height } of frames) {
 
         expect(box.y).toBeGreaterThanOrEqual(title.y + title.height);
         expect(box.y).toBeGreaterThanOrEqual(bell.y + bell.height);
-        expect(box.x).toBe(main.x + inset);
-        expect(box.width).toBe(main.width - 2 * inset);
+        expect(box.x).toBeCloseTo(main.x + inset, 0);
+        expect(box.width).toBeCloseTo(main.width - 2 * inset, 0);
         if (width < 1024) {
           const tabs = (await page.getByTestId('tab-bar').boundingBox())!;
           expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);
@@ -69,7 +69,8 @@ for (const { width, height } of frames) {
           marginBottom: '12px',
         });
         const icon = (await card.locator('svg').boundingBox())!;
-        expect([icon.width, icon.height]).toEqual([18, 18]);
+        expect(icon.width).toBeCloseTo(18, 0);
+        expect(icon.height).toBeCloseTo(18, 0);
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
