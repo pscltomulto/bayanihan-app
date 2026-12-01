@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I2 scaffold plan</title>
+<style>
+:root{color-scheme:light dark;--bg:#FAFAF9;--card:#FFFFFF;--fg:#1C1917;--muted:#57534E;--line:#E7E5E4;--line-strong:#8A847F;--soft:#F5F5F4;--pri:#0F766E;--pri-fg:#FFFFFF;--pri-soft:#CCFBF1;--pri-ink:#115E59;--warn-soft:#FEF3C7;--warn-ink:#92400E;--ok-soft:#DCFCE7;--ok-ink:#166534;--focus:#0F766E}
+@media (prefers-color-scheme: dark){:root{--bg:#0C0A09;--card:#1C1917;--fg:#F5F5F4;--muted:#A8A29E;--line:#292524;--line-strong:#78716C;--soft:#292524;--pri:#2DD4BF;--pri-fg:#042F2E;--pri-soft:#134E4A;--pri-ink:#5EEAD4;--warn-soft:#451A03;--warn-ink:#FBBF24;--ok-soft:#052E16;--ok-ink:#4ADE80;--focus:#2DD4BF}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--pri-ink)}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.015em;margin:48px 0 8px;scroll-margin-top:16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:75ch}
+.lede{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:16px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--card);text-decoration:none;color:var(--fg);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.in{border-left:4px solid var(--pri)}.out{border-left:4px solid var(--line-strong)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:t}
+ol.tasks>li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:44px 1fr;gap:12px;counter-increment:t}
+ol.tasks>li::before{content:"T" counter(t);width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-weight:800}
+ol.tasks p{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600}
+.tnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.moved{background:var(--warn-soft);color:var(--warn-ink)}
+.tag.same{background:var(--ok-soft);color:var(--ok-ink)}
+.tag.ask{background:var(--pri-soft);color:var(--pri-ink)}
+pre.tree{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+.tree .c{color:var(--muted)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 48px;position:relative;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:8px;background:var(--pri-soft);color:var(--pri-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
+.qs li h3::before{content:counter(q) ". ";color:var(--pri-ink)}
+.def{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--pri);background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+/* shell sketch */
+.sketches{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.sketch{margin:0}
+.sketch figcaption{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.bar{width:320px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:repeat(5,1fr);min-height:72px;padding-top:4px;overflow:visible}
+.t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);font-weight:500;min-width:0;text-align:center;line-height:1.15}
+.t .iw{width:48px;height:28px;border-radius:999px;display:grid;place-items:center}
+.t.on{color:var(--pri-ink);font-weight:700}.t.on .iw{background:var(--pri-soft)}
+.t.post .iw{width:52px;height:52px;background:var(--pri);color:var(--pri-fg);margin-top:-22px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.t svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail{width:96px;background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0}
+.rail .t.post .iw{margin-top:0}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">Bayanihan app · Phase I2 · Plan for review · 1 Dec 2026</p>
+<h1>I2: repo scaffold and app shell</h1>
+<p class="lede">The first code in this repo: the project setup, the U0 colors and type, the font, the icons, the bottom tabs and desktop rail, the screens as empty placeholders, light and dark following the phone, and automatic checks on GitHub. Nothing here talks to the API yet. Each task below becomes one commit.</p>
+<p class="lede">Done when the shell matches <code>design/u0-foundation.html</code> at 360, 768 and desktop width in both themes, and the GitHub checks pass on the first push.</p>
+
+<ul class="toc">
+<li><a href="#what">What gets built</a></li>
+<li><a href="#tasks">Tasks</a></li>
+<li><a href="#tree">Files</a></li>
+<li><a href="#pkgs">Packages</a></li>
+<li><a href="#ci">GitHub checks</a></li>
+<li><a href="#match">How "matches u0" is checked</a></li>
+<li><a href="#risks">Risks</a></li>
+<li><a href="#qs">Your questions</a></li>
+</ul>
+
+<h2 id="what">What gets built</h2>
+<div class="grid">
+<div class="box in"><h3>In I2</h3><ul>
+<li>A React app with TypeScript, built with Vite</li>
+<li>All U0 colors as named tokens, light and dark, including the U9 ones (<code>--line-strong</code>, <code>--on-ok</code>, <code>--focus</code>)</li>
+<li>Plus Jakarta Sans served from our own files (no Google Fonts)</li>
+<li>Top bar with the screen title and the bell</li>
+<li>Five bottom tabs: Browse, My tasks, "+" (Post a task), Wallet, Me</li>
+<li>From 1024 px wide, a left rail instead of the tabs</li>
+<li>Screens for each tab, Notifications and "Page not found", each just a title for now</li>
+<li>Lint, formatting, unit tests, browser tests with accessibility checks, and GitHub checks</li>
+</ul></div>
+<div class="box out"><h3>Later, with a hook left now</h3><ul>
+<li><b>I3</b> install, offline banner, "update ready": the safe-area spacing, status-bar colors and a place for the banner are set now</li>
+<li><b>I4</b> sign-in and the API connection: only the API address setting now (question 5)</li>
+<li><b>I4+</b> buttons, cards, sheets from shadcn/KokonutUI</li>
+<li><b>I5</b> the real Browse list, filters and map strip</li>
+<li><b>I8</b> Filipino: tab labels are kept in one place and may wrap to two lines</li>
+</ul></div>
+</div>
+
+<h3 style="margin-top:24px">The navigation, as it will be built</h3>
+<p class="small">Sketch from U0. The active tab gets a tinted pill, a bolder label and is announced as "current page", so it isn't shown by color alone. Every target is at least 44 × 44 px.</p>
+<div class="sketches">
+<figure class="sketch">
+<div class="bar" role="img" aria-label="Bottom tabs with Browse active">
+<span class="t on"><span class="iw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>Browse</span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>My tasks</span>
+<span class="t post"><span class="iw"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span></span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>Wallet</span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Me</span>
+</div>
+<figcaption>Phone and tablet (below 1024 px)</figcaption>
+</figure>
+<figure class="sketch">
+<div class="rail" role="img" aria-label="Desktop rail with Browse active">
+<span class="t post"><span class="iw"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span></span>
+<span class="t on"><span class="iw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>Browse</span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span>My tasks</span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>Wallet</span>
+<span class="t"><span class="iw"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Me</span>
+</div>
+<figcaption>Desktop (1024 px and up)</figcaption>
+</figure>
+</div>
+<p class="small" style="margin-top:12px">Addresses: <code>/</code> Browse, <code>/my-tasks</code>, <code>/post</code>, <code>/wallet</code>, <code>/me</code>, <code>/notifications</code> (the bell). Anything else shows "Page not found" with a link back to Browse.</p>
+
+<h2 id="tasks">Tasks</h2>
+<p>Six tasks, one commit each, in this order.</p>
+<ol class="tasks">
+<li><div><h3>Project setup, lint and formatting</h3><p>Vite, React, TypeScript, Node 22 pinned, exact package versions, ESLint with the React and accessibility rules, Prettier, the test runner, and the npm commands.</p><p class="small">Proved by: setup, lint, type check, a first test and the build all pass on a clean install; a missing image description and a misused React hook are both caught by lint.</p></div></li>
+<li><div><h3>U0 colors, type and font</h3><p>Every U0 token for light and dark, the spacing, corners, shadow and motion rules, the type scale in rem so phone text-size settings work, the 3 px focus ring, and Plus Jakarta Sans bundled into the app.</p><p class="small">Proved by: a test that checks every token value against a list copied by hand from the U0 token table; the font files are in the build and no font is loaded from the internet.</p></div></li>
+<li><div><h3>Shell, tabs, rail and screens</h3><p>Top bar with the bell, the five tabs with the raised "+", the desktop rail, a "Skip to main content" link, placeholder screens, and focus moving to the new screen's title after each tap (as in the U9 prototype).</p><p class="small">Proved by: component tests for tab order and names, "Post a task" naming, only the current tab marked current, focus after navigation, the bell link and "Page not found".</p></div></li>
+<li><div><h3>Browser tests with accessibility checks</h3><p>Real Chrome and Safari engines at 360, 768 and 1280 px, light and dark: token values, sizes, focus ring, font, no sideways scrolling, zero accessibility violations, and keyboard-only navigation. Saves six screenshots for review.</p><p class="small">Proved by: the test run itself; the screenshots are compared with the U0 shell frames by the reviewer.</p></div></li>
+<li><div><h3>GitHub checks</h3><p>On every push: lint, formatting, type check, unit tests, build, then the browser tests with the browsers cached between runs. Report and screenshots kept with each run.</p><p class="small">Proved by: both checks green on the first push of this branch (question 8).</p></div></li>
+<li><div><h3>README and CLAUDE.md</h3><p>How to set up and run the app, the commands, where the tokens live, licences (Plus Jakarta Sans is under the SIL Open Font License). CLAUDE.md stops saying "design only" and points at decision 0012's package list.</p><p class="small">Proved by: a fresh copy set up from the README alone passes all checks.</p></div></li>
+</ol>
+
+<h2 id="tree">Files</h2>
+<pre class="tree">.github/workflows/ci.yml      <span class="c">GitHub checks</span>
+.nvmrc  .npmrc  .env.example  <span class="c">Node 22, exact versions, API address</span>
+eslint.config.js  .prettierrc.json
+index.html                    <span class="c">English, safe areas, status-bar colors</span>
+package.json  package-lock.json
+playwright.config.ts  vite.config.ts  tsconfig*.json
+e2e/
+  fixtures/u0-tokens.ts       <span class="c">token values copied from the U0 table</span>
+  shell.spec.ts               <span class="c">3 widths × 2 themes</span>
+  keyboard.spec.ts
+src/
+  main.tsx
+  styles/tokens.css           <span class="c">U0 colors, light and dark</span>
+  styles/app.css              <span class="c">Tailwind setup, focus ring, reduced motion</span>
+  app/router.tsx              <span class="c">the addresses</span>
+  app/AppShell.tsx            <span class="c">skip link, rail, top bar, content, tabs</span>
+  components/shell/           <span class="c">TabBar, NavRail, AppBar, nav-items</span>
+  screens/                    <span class="c">Browse, My tasks, Post, Wallet, Me,
+                              Notifications, Page not found</span>
+  test/                       <span class="c">test setup and unit tests</span>
+README.md  CLAUDE.md</pre>
+
+<h2 id="pkgs">Packages</h2>
+<p>24 of the 42 you approved are used now, all from that list. The rest arrive in the phase that needs them. Versions were re-checked on the npm registry today.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Package</th><th>Approved</th><th>Used</th><th></th></tr></thead>
+<tbody>
+<tr><td>react, react-dom</td><td class="tnum">19.3.1</td><td class="tnum">19.3.1</td><td><span class="tag same">same</span></td></tr>
+<tr><td>react-router (screens and back button)</td><td class="tnum">8.5.3</td><td class="tnum">8.5.3</td><td><span class="tag same">same</span></td></tr>
+<tr><td>lucide-react (icons)</td><td class="tnum">1.81.0</td><td class="tnum">1.84.0</td><td><span class="tag moved">newer, question 2</span></td></tr>
+<tr><td>@fontsource-variable/plus-jakarta-sans</td><td class="tnum">5.3.0</td><td class="tnum">5.3.0</td><td><span class="tag same">same</span></td></tr>
+<tr><td>vite, @vitejs/plugin-react</td><td class="tnum">8.4.0 · 6.3.0</td><td class="tnum">8.4.0 · 6.3.0</td><td><span class="tag same">same</span></td></tr>
+<tr><td>tailwindcss, @tailwindcss/vite</td><td class="tnum">4.3.5</td><td class="tnum">4.3.5</td><td><span class="tag same">same</span></td></tr>
+<tr><td>typescript</td><td class="tnum">6.0.3</td><td class="tnum">6.0.3</td><td><span class="tag same">same</span> <span class="small">7.0 is out; stays on 6.0 for the lint tool, as approved</span></td></tr>
+<tr><td>@types/react, @types/react-dom</td><td class="tnum">19.3.3 · 19.3.0</td><td class="tnum">19.3.3 · 19.3.0</td><td><span class="tag same">same</span></td></tr>
+<tr><td>vitest, jsdom</td><td class="tnum">5.1.2 · 31.0.1</td><td class="tnum">5.1.2 · 31.0.1</td><td><span class="tag same">same</span></td></tr>
+<tr><td>@testing-library/react, user-event, jest-dom</td><td class="tnum">16.3.3 · 14.6.13 · 8.0.0</td><td class="tnum">same</td><td><span class="tag same">same</span></td></tr>
+<tr><td>@playwright/test, @axe-core/playwright</td><td class="tnum">1.65.1 · 4.14.1</td><td class="tnum">same</td><td><span class="tag same">same</span></td></tr>
+<tr><td>eslint, typescript-eslint</td><td class="tnum">9.39.5 · 8.74.0</td><td class="tnum">same</td><td><span class="tag same">same</span> <span class="small">ESLint 10 is out; stays on 9 for the accessibility rules, as approved</span></td></tr>
+<tr><td>eslint-plugin-react-hooks, eslint-plugin-jsx-a11y</td><td class="tnum">7.1.1 · 6.10.2</td><td class="tnum">same</td><td><span class="tag same">same</span></td></tr>
+<tr><td>prettier</td><td class="tnum">3.10.1</td><td class="tnum">3.10.1</td><td><span class="tag same">same</span></td></tr>
+<tr><td>@types/node, @eslint/js (build only)</td><td>not on the list</td><td class="tnum">22.x · 9.39.x</td><td><span class="tag ask">question 3</span></td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:8px">Not used yet, later phase: radix-ui, class-variance-authority, clsx, tailwind-merge, motion, tw-animate-css, react-hook-form, zod, @hookform/resolvers, @tanstack/react-query, msw (I4); maplibre-gl (I5); laravel-echo, pusher-js (I6); workbox-window, vite-plugin-pwa (I3); i18next, react-i18next (I8). Four of these have small newer releases since 27 Nov (tailwind-merge 3.7.2, @hookform/resolvers 7.0.10, i18next 27.2.10, maplibre-gl 6.20.0); they are re-checked when installed.</p>
+
+<h2 id="ci">GitHub checks</h2>
+<p>Run on every push and pull request, read-only access to the repo, an older run on the same branch is cancelled when a new one starts.</p>
+<ol class="steps">
+<li><b>Check:</b> install exactly what the lock file says (cached), lint, formatting, type check, unit tests, build.</li>
+<li><b>Browser tests</b> (only if Check passed): install Chrome and Safari engines (cached by version), start the built app, run the shell and keyboard tests with accessibility checks.</li>
+<li><b>Keep the evidence:</b> the test report and the six screenshots are attached to every run, pass or fail.</li>
+</ol>
+
+<h2 id="match">How "matches u0" is checked</h2>
+<ol class="steps">
+<li><b>Colors, by value.</b> In a real browser, light and dark, every token the page uses is read back and compared with a list copied by hand from the U0 token table. A wrong hex fails the check.</li>
+<li><b>Sizes and behaviour.</b> At 360, 768 and 1280 px in both themes: no sideways scrolling; tabs below 1024 px, rail above; every tab at least 44 × 44 px; tab bar 72 px tall; the "+" 56 px; content 600 px wide and centred at 768; rail 96 px; the current tab bold and announced as current; a 3 px teal focus ring from the keyboard; the font really is Plus Jakarta Sans, with even-width numbers for points.</li>
+<li><b>Accessibility.</b> axe finds zero WCAG 2.2 AA violations at every width and theme.</li>
+<li><b>Screenshots, by eye.</b> Six screenshots (3 widths × 2 themes) go next to the U0 shell frames for the reviewer and for you.</li>
+</ol>
+<p class="small" style="margin-top:8px">Not planned: saved "golden" screenshots that fail the build on any pixel change. Fonts draw slightly differently on a Mac and on GitHub's Linux machines, and these placeholder screens are replaced in I4 and I5, so the saved images would need redoing every phase while the checks above already pin what matters (question 7).</p>
+
+<h2 id="risks">Risks</h2>
+<div class="grid">
+<div class="box"><h3>New major versions</h3><p class="small">Vite 8, React Router 8, Tailwind 4.3 and Vitest 5 are recent; their setup is checked against each one's current docs, not from memory.</p></div>
+<div class="box"><h3>Notches can't be tested in CI</h3><p class="small">Test browsers have no notch or home bar, so the safe-area spacing is checked by rule; the real phone check is in I3, when the app is installed.</p></div>
+<div class="box"><h3>Two sets of CSS in u0</h3><p class="small">The U0 file still carries some proposal-stage styles; token values come from its token table only.</p></div>
+<div class="box"><h3>Public repository</h3><p class="small">GitHub check logs and screenshots are public. I2 has no secrets and no real data.</p></div>
+<div class="box"><h3>Filipino tab labels</h3><p class="small">"Mga gawain ko" may need two lines at 360 px. Labels can wrap now; real strings are checked in I8.</p></div>
+<div class="box"><h3>Sign-in cookies while developing</h3><p class="small">The app at <code>localhost:5173</code> and the API at <code>localhost:8000</code> share cookies; the <code>.test</code> addresses need the API on a matching name. Noted in the README, settled in I4.</p></div>
+</div>
+
+<h2 id="qs">Your questions</h2>
+<p>Answer by number, or "all defaults".</p>
+<ol class="qs">
+<li><h3>What "matches u0" covers</h3><p>The shell only: background, top bar and bell, tabs, rail, colors, type, focus. The Browse list, filters and map strip in the U0 frame come with I5.</p><p class="def">Default: yes, shell only.</p></li>
+<li><h3>Newer icon package</h3><p>Use lucide-react 1.84.0 (current) instead of the approved 1.81.0, and in general take the newest small update of an approved package when it is installed.</p><p class="def">Default: yes.</p></li>
+<li><h3>Two build-only packages not on the list</h3><p><code>@types/node</code> (type information for the setup files) and <code>@eslint/js</code> (ESLint's own basic rules). Both free (MIT), nothing reaches phones. Without them, the setup files skip type checking and lint uses only the React, TypeScript and accessibility rules.</p><p class="def">Default: add both.</p></li>
+<li><h3>When the rail replaces the tabs</h3><p>U0 shows tabs at 768 and a rail at 1280, but not where it switches.</p><p class="def">Default: 1024 px and wider gets the rail.</p></li>
+<li><h3>API connection</h3><p>Only the API address setting now; the sign-in cookie and security token handling is built and tested in I4 alongside the sign-in screens.</p><p class="def">Default: wait for I4.</p></li>
+<li><h3>Addresses</h3><p><code>/</code>, <code>/my-tasks</code>, <code>/post</code>, <code>/wallet</code>, <code>/me</code>, <code>/notifications</code>.</p><p class="def">Default: as listed.</p></li>
+<li><h3>Saved golden screenshots</h3><p>Not in I2; screenshots are attached to each run for review, and saved goldens are reconsidered in I8 when the screens are final.</p><p class="def">Default: no goldens yet.</p></li>
+<li><h3>Pushing the branch</h3><p>"Green on the first push" needs <code>team/i2</code> pushed to GitHub (the repo is public). You'll be asked once the GitHub checks task is committed.</p><p class="def">Default: ask at that point; never pushed automatically.</p></li>
+</ol>
+</main>
+</body>
+</html>
