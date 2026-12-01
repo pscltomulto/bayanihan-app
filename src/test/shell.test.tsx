@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { renderRoute } from './renderRoute';
 
 const tabNames = ['Browse', 'My tasks', 'Post a task', 'Wallet', 'Me'];
@@ -10,6 +10,10 @@ function tabBar() {
 }
 
 describe('app shell', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test('the tab bar lists the five sections in order as links', () => {
     renderRoute('/');
     const links = within(tabBar()).getAllByRole('link');
@@ -90,7 +94,6 @@ describe('app shell', () => {
       context === heading ? [focus.mock.calls[i]] : [],
     );
     expect(headingCalls).toEqual([[{ preventScroll: true }]]);
-    focus.mockRestore();
   });
 
   test('the first screen sets the page title without stealing focus', async () => {
