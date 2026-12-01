@@ -34,7 +34,11 @@ npm run dev                              # http://localhost:5173
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
-CI (`.github/workflows/ci.yml`) runs the same checks and the Playwright run on every push and pull request, and uploads the report and screenshots as an artifact.
+## CI
+
+`.github/workflows/ci.yml` runs the same checks and the Playwright run on every push to any branch and on every pull request, and uploads the report and screenshots as an artifact. Jobs have read-only permissions, a 15-minute timeout and checkouts without persisted credentials.
+
+First-party GitHub actions (`actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/upload-artifact`) are pinned to their major tag on purpose: GitHub maintains them and a major tag picks up their fixes. Any third-party action added later should be pinned to a full commit SHA.
 
 ## Project layout
 
@@ -56,6 +60,12 @@ docs/                   Build plan and owner decisions
 ## Design tokens
 
 Colours live in `src/styles/tokens.css` as the U0 names (`--bg`, `--card`, `--fg`, `--pri`, …), with dark values under `prefers-color-scheme: dark`; the app follows the phone's theme. `src/styles/app.css` maps them into Tailwind (`bg-bg`, `text-fg`, `bg-pri`, …) and defines the type scale in rem (`text-display`, `text-title`, `text-section`, `text-body`, `text-meta`, `text-label`). Values come from the Tokens table in `design/u0-foundation.html`.
+
+## Later
+
+- `ignore-scripts=true` in `.npmrc`, once every dependency's install scripts have been checked.
+- A Content-Security-Policy response header, set where the app is hosted (I3).
+- The offline banner slot above the tab bar (I3).
 
 ## Licences
 
