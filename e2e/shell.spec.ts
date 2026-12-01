@@ -1,0 +1,206 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { u0Tokens } from './fixtures/u0-tokens';
+
+const widths = [360, 768, 1280] as const;
+const themes = ['light', 'dark'] as const;
+const heights = { 360: 760, 768: 1024, 1280: 800 } as const;
+
+function hexToRgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+function mainNav(page: Page) {
+  return page.getByRole('navigation', { name: 'Main' });
+}
+
+for (const width of widths) {
+  for (const theme of themes) {
+    test.describe(`${width} px, ${theme}`, () => {
+      test.use({ viewport: { width, height: heights[width] }, colorScheme: theme });
+
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => document.fonts.ready);
+      });
+
+      test('every colour token resolves to its u0 colour', async ({ page }) => {
+        const expected = Object.fromEntries(
+          Object.entries(u0Tokens).map(([name, value]) => [name, value[theme]]),
+        );
+        const pairs = await page.evaluate((tokens) => {
+          const probe = document.createElement('i');
+          document.body.append(probe);
+          const resolve = (value: string) => {
+            probe.style.color = value;
+            return getComputedStyle(probe).color;
+          };
+          const result = Object.entries(tokens).map(([name, value]) => ({
+            name,
+            declared: getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+            actual: resolve(`var(${name})`),
+            expected: resolve(value),
+          }));
+          probe.remove();
+          return result;
+        }, expected);
+        expect(pairs).toHaveLength(27);
+        for (const { name, declared, actual, expected: want } of pairs) {
+          expect.soft(declared, `${name} is declared`).not.toBe('');
+          expect.soft(actual, name).toBe(want);
+        }
+      });
+
+      test('the page background and text use the tokens', async ({ page }) => {
+        const body = await page.evaluate(() => {
+          const style = getComputedStyle(document.body);
+          return { bg: style.backgroundColor, fg: style.color };
+        });
+        expect(body.bg).toBe(hexToRgb(u0Tokens['--bg']![theme]));
+        expect(body.fg).toBe(hexToRgb(u0Tokens['--fg']![theme]));
+      });
+
+      test('there is no horizontal scroll', async ({ page }) => {
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+
+      test('exactly one Main navigation is shown, the right one for the width', async ({
+        page,
+      }) => {
+        await expect(mainNav(page)).toHaveCount(1);
+        const testId = await mainNav(page).getAttribute('data-testid');
+        expect(testId).toBe(width >= 1024 ? 'nav-rail' : 'tab-bar');
+      });
+
+      test('every navigation target is at least 44 by 44', async ({ page }) => {
+        const targets = [
+          ...(await mainNav(page).getByRole('link').all()),
+          page.getByRole('link', { name: 'Notifications' }),
+        ];
+        expect(targets).toHaveLength(6);
+        for (const target of targets) {
+          const box = await target.boundingBox();
+          expect(box?.width).toBeGreaterThanOrEqual(44);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+        }
+      });
+
+      test('the navigation has the u0 geometry', async ({ page }) => {
+        const nav = mainNav(page);
+        const navBox = (await nav.boundingBox())!;
+        const plus = (await nav.getByRole('link', { name: 'Post a task' }).boundingBox())!;
+        if (width >= 1024) {
+          expect(navBox.width).toBe(96);
+          expect(navBox.x).toBe(0);
+          expect(navBox.height).toBe(heights[width]);
+        } else {
+          expect(navBox.height).toBeGreaterThanOrEqual(72);
+          expect(navBox.y + navBox.height).toBe(heights[width]);
+          expect(navBox.width).toBe(width);
+          expect(plus.y).toBeLessThan(navBox.y);
+        }
+        expect(plus.width).toBe(56);
+        expect(plus.height).toBe(56);
+      });
+
+      test('content is centred at 600 px between 768 and 1023', async ({ page }) => {
+        test.skip(width !== 768, 'the 600 px column applies at tablet width only');
+        const main = (await page.getByRole('main').boundingBox())!;
+        expect(main.width).toBe(600);
+        expect(main.x).toBe((width - 600) / 2);
+      });
+
+      test('the current section is marked and bold; the others are medium', async ({ page }) => {
+        const links = await mainNav(page).getByRole('link').all();
+        for (const link of links) {
+          const name = (await link.getAttribute('aria-label')) ?? (await link.innerText());
+          if (name === 'Post a task') continue;
+          const weight = await link.evaluate((el) => getComputedStyle(el).fontWeight);
+          if (name === 'Browse') {
+            await expect(link).toHaveAttribute('aria-current', 'page');
+            expect(weight).toBe('700');
+          } else {
+            await expect(link).not.toHaveAttribute('aria-current');
+            expect(weight).toBe('500');
+          }
+        }
+      });
+
+      test('keyboard focus shows a 3 px ring in the focus colour', async ({ page }) => {
+        for (let i = 0; i < 3; i++) {
+          await page.keyboard.press('Tab');
+          const ring = await page.evaluate(() => {
+            const el = document.activeElement as HTMLElement;
+            const style = getComputedStyle(el);
+            return {
+              tag: el.tagName,
+              style: style.outlineStyle,
+              width: style.outlineWidth,
+              color: style.outlineColor,
+              offset: style.outlineOffset,
+            };
+          });
+          expect(ring.tag).toBe('A');
+          expect(ring.style).toBe('solid');
+          expect(ring.width).toBe('3px');
+          expect(ring.offset).toBe('2px');
+          expect(ring.color).toBe(hexToRgb(u0Tokens['--focus']![theme]));
+        }
+      });
+
+      test('a stylesheet rule pads for the bottom safe area', async ({ page }) => {
+        const found = await page.evaluate(() =>
+          [...document.styleSheets].some((sheet) =>
+            [...sheet.cssRules].some((rule) => rule.cssText.includes('safe-area-inset-bottom')),
+          ),
+        );
+        expect(found).toBe(true);
+      });
+
+      test('the text is set in self-hosted Plus Jakarta Sans with tabular figures', async ({
+        page,
+      }) => {
+        const font = await page.evaluate(() => {
+          const probe = (text: string) => {
+            const span = document.createElement('span');
+            span.textContent = text;
+            span.style.fontVariantNumeric = 'tabular-nums';
+            span.style.fontSize = '28px';
+            document.body.append(span);
+            const w = span.getBoundingClientRect().width;
+            span.remove();
+            return w;
+          };
+          return {
+            loaded: [...document.fonts].some(
+              (face) =>
+                face.family.includes('Plus Jakarta Sans Variable') && face.status === 'loaded',
+            ),
+            family: getComputedStyle(document.body).fontFamily,
+            ones: probe('1111'),
+            zeros: probe('0000'),
+          };
+        });
+        expect(font.loaded).toBe(true);
+        expect(font.family).toMatch(/^"?Plus Jakarta Sans Variable"?,/);
+        expect(font.ones).toBeCloseTo(font.zeros, 1);
+      });
+
+      test('axe finds no WCAG 2.2 AA violations', async ({ page }) => {
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
+
+      test('screenshot for review', async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'chromium', 'review screenshots come from Chromium');
+        await page.screenshot({ path: `test-results/shots/${width}-${theme}.png` });
+      });
+    });
+  }
+}
