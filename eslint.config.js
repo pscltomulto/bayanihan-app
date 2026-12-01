@@ -5,7 +5,14 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'test-results', 'playwright-report', 'design', 'graphify-out']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'test-results',
+    'playwright-report',
+    'design',
+    'graphify-out',
+  ]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
