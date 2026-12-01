@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-focus: var(--focus);
+  --color-soft: var(--soft);
+  --color-pri: var(--pri);
+  --color-pri-fg: var(--pri-fg);
+  --color-pri-soft: var(--pri-soft);
+  --color-pri-ink: var(--pri-ink);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
+  --color-on-ok: var(--on-ok);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-bad: var(--bad);
+  --color-bad-fg: var(--bad-fg);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-ink: var(--bad-ink);
+  --color-scrim: var(--scrim);
+  --color-map-land: var(--map-land);
+  --color-map-road: var(--map-road);
+  --color-map-sea: var(--map-sea);
+}
+
+@theme {
+  --font-sans:
+    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+
+  --text-*: initial;
+  --text-display: 1.75rem;
+  --text-display--line-height: calc(34 / 28);
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 800;
+  --text-title: 1.375rem;
+  --text-title--line-height: calc(28 / 22);
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 700;
+  --text-section: 1.125rem;
+  --text-section--line-height: calc(24 / 18);
+  --text-section--letter-spacing: -0.01em;
+  --text-section--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-meta: 0.875rem;
+  --text-meta--line-height: calc(20 / 14);
+  --text-meta--font-weight: 500;
+  --text-label: 0.75rem;
+  --text-label--line-height: calc(16 / 12);
+  --text-label--letter-spacing: 0.01em;
+  --text-label--font-weight: 600;
+
+  --radius-*: initial;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-sheet: 1.25rem;
+
+  --shadow-*: initial;
+  --shadow-soft: 0 4px 12px rgb(0 0 0 / 0.2);
+
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
