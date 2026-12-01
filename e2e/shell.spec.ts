@@ -299,3 +299,19 @@ test.describe('a Filipino-length title at 360 px', () => {
     });
   }
 });
+
+test('positioned content in main cannot cover the bell', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/');
+  await page.evaluate(() => {
+    const cover = document.createElement('div');
+    cover.style.cssText = 'position:relative;height:120px;margin-top:-56px;background:red';
+    document.querySelector('main h1')!.after(cover);
+  });
+  const bell = (await page.getByRole('link', { name: 'Notifications' }).boundingBox())!;
+  const onTop = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.getAttribute('aria-label'),
+    [bell.x + bell.width / 2, bell.y + bell.height / 2],
+  );
+  expect(onTop).toBe('Notifications');
+});
