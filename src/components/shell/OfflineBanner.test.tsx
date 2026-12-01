@@ -66,7 +66,7 @@ describe('OfflineBanner', () => {
     setOnline(false);
     renderRoute('/wallet');
     const heading = screen.getByRole('heading', { level: 1, name: 'Wallet' });
-    expect(heading.nextElementSibling).toBe(screen.getByRole('status'));
+    expect(heading.nextElementSibling).toBe(within(screen.getByRole('main')).getByRole('status'));
   });
 
   test('also shows on the error screen', () => {
@@ -74,7 +74,8 @@ describe('OfflineBanner', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderRoute('/broken', [{ path: 'broken', element: <Broken />, handle: { title: 'Broken' } }]);
     const heading = screen.getByRole('heading', { level: 1, name: 'Something went wrong' });
-    expect(heading.nextElementSibling).toBe(screen.getByRole('status'));
-    expect(screen.getByRole('status')).toHaveTextContent(copy);
+    const status = within(screen.getByRole('main')).getByRole('status');
+    expect(heading.nextElementSibling).toBe(status);
+    expect(status).toHaveTextContent(copy);
   });
 });

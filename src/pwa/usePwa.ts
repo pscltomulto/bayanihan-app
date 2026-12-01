@@ -20,5 +20,14 @@ export function usePwa() {
     return () => clearInterval(id);
   }, [registration]);
 
-  return { needRefresh, reload: () => updateServiceWorker(true) };
+  // workbox-window reloads only if a worker already controlled the page when it registered,
+  // so an update found during the very first visit would otherwise take over without a reload.
+  function reload() {
+    navigator.serviceWorker?.addEventListener('controllerchange', () => window.location.reload(), {
+      once: true,
+    });
+    return updateServiceWorker(true);
+  }
+
+  return { needRefresh, reload };
 }

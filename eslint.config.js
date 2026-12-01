@@ -7,6 +7,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 export default defineConfig([
   globalIgnores([
     'dist',
+    'dist-e2e',
     'coverage',
     'test-results',
     'playwright-report',
