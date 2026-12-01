@@ -7,7 +7,12 @@ import { useScreen } from '@/components/shell/useScreen';
 type ScreenHandle = { title: string };
 
 function isScreenHandle(handle: unknown): handle is ScreenHandle {
-  return typeof handle === 'object' && handle !== null && 'title' in handle;
+  return (
+    typeof handle === 'object' &&
+    handle !== null &&
+    'title' in handle &&
+    typeof handle.title === 'string'
+  );
 }
 
 export function AppShell() {
