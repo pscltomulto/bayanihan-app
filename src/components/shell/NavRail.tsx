@@ -32,7 +32,7 @@ export function NavRail() {
         <NavLink
           to={post.to}
           aria-label={post.label}
-          className="mt-2 mb-3 grid size-14 place-items-center rounded-[1rem] bg-pri text-pri-fg shadow-soft"
+          className="mt-2 mb-3 grid size-14 place-items-center rounded-[1rem] bg-pri text-pri-fg shadow-soft aria-[current=page]:ring-3 aria-[current=page]:ring-pri-soft aria-[current=page]:ring-offset-3 aria-[current=page]:ring-offset-card"
         >
           <post.icon size={26} aria-hidden="true" />
         </NavLink>

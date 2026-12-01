@@ -153,6 +153,17 @@ for (const width of widths) {
         expect(bell.y + bell.height).toBeLessThanOrEqual(title.y + title.height);
       });
 
+      if (width >= 1024) {
+        test('on Post a task the rail + shows the u3 current ring', async ({ page }) => {
+          await page.goto('/post');
+          const post = mainNav(page).getByRole('link', { name: 'Post a task' });
+          await expect(post).toHaveAttribute('aria-current', 'page');
+          const shadow = await post.evaluate((el) => getComputedStyle(el).boxShadow);
+          expect(shadow).toContain(`${hexToRgb(u0Tokens['--card']![theme])} 0px 0px 0px 3px`);
+          expect(shadow).toContain(`${hexToRgb(u0Tokens['--pri-soft']![theme])} 0px 0px 0px 6px`);
+        });
+      }
+
       test('the current section is marked and bold; the others are medium', async ({ page }) => {
         const links = await mainNav(page).getByRole('link').all();
         for (const link of links) {
