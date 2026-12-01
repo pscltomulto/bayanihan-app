@@ -97,7 +97,7 @@ The address is public while the tunnel runs (the static shell only, no data); st
 ## Later
 
 - `ignore-scripts=true` in `.npmrc`. Checked at I3 with `npm query ':attr(scripts, [install])'` (and `preinstall`, `postinstall`): no installed package has one.
-- Code-split the routes (I4): the precache is about 489 KB of its 500 KB budget, so the next screens need lazy routes or a new budget.
+- Code-split the routes (I4): the precache is about 492 KB of its 500 KB budget, so the next screens need lazy routes or a new budget.
 - Where the app is hosted (I8): serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache` so an update is never stuck behind a cached service worker, and send a Content-Security-Policy header. Draft, with the API and Reverb origins filled in then: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' <api> <reverb wss>; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. `index.html` has no inline script (tested), so `script-src 'self'` works.
 
 ## Licences
