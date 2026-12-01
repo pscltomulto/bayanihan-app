@@ -15,6 +15,9 @@ test('Back restores the scroll position while focus returns to the heading', asy
   await page.getByTestId('tab-bar').getByRole('link', { name: 'My tasks' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'My tasks' })).toBeFocused();
 
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
+
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Tasks near you' })).toBeFocused();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(1200);
