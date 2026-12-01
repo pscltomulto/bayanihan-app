@@ -20,7 +20,7 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: /screenshots\.spec\.ts/,
+      testIgnore: /(screenshots|icons)\.spec\.ts/,
     },
   ],
   webServer: {

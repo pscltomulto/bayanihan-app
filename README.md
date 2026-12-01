@@ -31,6 +31,7 @@ npm run dev                              # http://localhost:5173
 | `npm run test:watch`   | Vitest in watch mode                                                 |
 | `npm run e2e`          | Builds, serves on port 4173 and runs Playwright with axe             |
 | `npm run check`        | lint, format:check, typecheck and test, the same steps CI runs first |
+| `npm run icons`        | Redraws the app icons and iPhone startup images into `public/icons/` |
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
