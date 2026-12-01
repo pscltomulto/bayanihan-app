@@ -220,6 +220,11 @@ for (const width of widths) {
                 [main, 'padding-left', 'safe-area-inset-left', 1],
                 [main, 'padding-right', 'safe-area-inset-right', 1],
               ];
+        const skip = page.getByRole('link', { name: 'Skip to main content' });
+        expected.push(
+          [skip, 'left', 'safe-area-inset-left', 1],
+          [skip, 'top', 'safe-area-inset-top', 1],
+        );
         for (const [target, property, inset, count] of expected) {
           expect
             .soft(await insetDeclarers(target, property, inset), `${property} ${inset}`)
