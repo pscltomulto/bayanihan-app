@@ -1,0 +1,134 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test } from 'vitest';
+import { renderRoute } from './renderRoute';
+
+const tabNames = ['Browse', 'My tasks', 'Post a task', 'Wallet', 'Me'];
+
+function tabBar() {
+  return screen.getByTestId('tab-bar');
+}
+
+describe('app shell', () => {
+  test('the tab bar lists the five sections in order as links', () => {
+    renderRoute('/');
+    const links = within(tabBar()).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(
+      tabNames,
+    );
+    expect(within(tabBar()).queryByRole('tablist')).toBeNull();
+  });
+
+  test('the rail lists Post a task first, then the four sections', () => {
+    renderRoute('/');
+    const links = within(screen.getByTestId('nav-rail')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual([
+      'Post a task',
+      'Browse',
+      'My tasks',
+      'Wallet',
+      'Me',
+    ]);
+  });
+
+  test('both navs are named Main', () => {
+    renderRoute('/');
+    expect(tabBar()).toHaveAttribute('aria-label', 'Main');
+    expect(screen.getByTestId('nav-rail')).toHaveAttribute('aria-label', 'Main');
+  });
+
+  test('Post a task has that accessible name and no visible text', () => {
+    renderRoute('/');
+    const post = within(tabBar()).getByRole('link', { name: 'Post a task' });
+    expect(post).toHaveAttribute('href', '/post');
+    expect(post.textContent).toBe('');
+  });
+
+  test('only the current section is marked as the current page', () => {
+    renderRoute('/wallet');
+    for (const link of within(tabBar()).getAllByRole('link')) {
+      const isWallet = link.textContent === 'Wallet';
+      if (isWallet) expect(link).toHaveAttribute('aria-current', 'page');
+      else expect(link).not.toHaveAttribute('aria-current');
+    }
+  });
+
+  test('Browse is not current on other sections', () => {
+    renderRoute('/me');
+    expect(within(tabBar()).getByRole('link', { name: 'Browse' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  });
+
+  test('choosing a tab shows its screen, focuses its heading and sets the page title', async () => {
+    const user = userEvent.setup();
+    renderRoute('/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasks near you' })).toBeInTheDocument();
+
+    await user.click(within(tabBar()).getByRole('link', { name: 'My tasks' }));
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'My tasks' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(document.title).toBe('My tasks · Bayanihan');
+  });
+
+  test('the first screen sets the page title without stealing focus', async () => {
+    renderRoute('/');
+    await waitFor(() => expect(document.title).toBe('Tasks near you · Bayanihan'));
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+  });
+
+  test('the bell is a link named Notifications to the notifications screen', async () => {
+    const user = userEvent.setup();
+    renderRoute('/');
+    const bell = screen.getByRole('link', { name: 'Notifications' });
+    expect(bell).toHaveAttribute('href', '/notifications');
+    await user.click(bell);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Notifications' }),
+    ).toBeInTheDocument();
+  });
+
+  test('an unknown address shows Not found with a link back to Browse', () => {
+    renderRoute('/nope');
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Browse' })).toHaveAttribute('href', '/');
+  });
+
+  test('a skip link targets the main landmark', () => {
+    renderRoute('/');
+    const skip = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skip).toHaveAttribute('href', '#main');
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main');
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('the skip link comes first in the page', () => {
+    renderRoute('/');
+    const first = document.body.querySelector('a, button');
+    expect(first).toHaveTextContent('Skip to main content');
+  });
+
+  test('every nav and bell icon is hidden from assistive technology', () => {
+    renderRoute('/');
+    const icons = document.querySelectorAll('nav svg, header svg');
+    expect(icons.length).toBeGreaterThanOrEqual(11);
+    for (const icon of icons) {
+      const brand = icon.getAttribute('role') === 'img';
+      if (!brand) expect(icon).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  test.each([
+    ['/my-tasks', 'My tasks'],
+    ['/post', 'Post a task'],
+    ['/wallet', 'Wallet'],
+    ['/me', 'Me'],
+    ['/notifications', 'Notifications'],
+  ])('%s shows the %s placeholder with no data', (path, title) => {
+    renderRoute(path);
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByText('This screen is being built.')).toBeInTheDocument();
+  });
+});
