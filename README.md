@@ -35,6 +35,8 @@ npm run dev                              # http://localhost:5173
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
+Three specs run in Chromium only (`testIgnore` on the WebKit project in `playwright.config.ts`): `offline.spec.ts` needs a service worker, and Playwright supports service workers only in Chromium-based browsers, so the iPhone offline check is done on a real phone; `icons.spec.ts` checks the pixels of committed PNGs, which do not depend on the engine; `screenshots.spec.ts` writes review images.
+
 ## CI
 
 `.github/workflows/ci.yml` runs the same checks and the Playwright run on every push to any branch and on every pull request, and uploads the report and screenshots as an artifact. Jobs have read-only permissions, a 15-minute timeout and checkouts without persisted credentials.
