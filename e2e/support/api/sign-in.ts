@@ -1,0 +1,40 @@
+import { randomUUID } from 'node:crypto';
+import { expect, request, type APIRequestContext } from '@playwright/test';
+import { apiUrl, appUrl } from './env';
+import { codeSince, logMark } from './otp';
+
+export async function apiContext(origin = appUrl) {
+  return request.newContext({
+    baseURL: `${apiUrl}/api/v1/`,
+    extraHTTPHeaders: { Accept: 'application/json', Origin: origin, Referer: `${origin}/` },
+  });
+}
+
+export async function csrf(api: APIRequestContext) {
+  const response = await api.get('auth/csrf');
+  expect(response.status()).toBe(200);
+  return ((await response.json()) as { data: { csrf_token: string } }).data.csrf_token;
+}
+
+export async function requestCode(api: APIRequestContext, token: string, phone: string) {
+  const mark = logMark();
+  const response = await api.post('auth/otp/request', {
+    headers: { 'X-CSRF-TOKEN': token, 'X-Device-Id': randomUUID() },
+    data: { phone },
+  });
+  expect(response.status(), await response.text()).toBe(202);
+  return codeSince(mark);
+}
+
+export async function signInByRequest(phone: string) {
+  const api = await apiContext();
+  const token = await csrf(api);
+  const code = await requestCode(api, token, phone);
+  const response = await api.post('auth/otp/verify', {
+    headers: { 'X-CSRF-TOKEN': token },
+    data: { phone, code },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+  const body = (await response.json()) as { data: { csrf_token: string; is_new: boolean } };
+  return { api, csrf: body.data.csrf_token, isNew: body.data.is_new };
+}

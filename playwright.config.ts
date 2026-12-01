@@ -1,11 +1,16 @@
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { apiDir, apiEnv, apiUrl } from './e2e/support/api/env';
 
 const port = 4173;
+const withApi = !!process.env.E2E_API;
+const apiSpecs = /[\\/]e2e[\\/]api[\\/]/;
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  globalSetup: withApi ? './e2e/support/api/global-setup.ts' : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
@@ -16,17 +21,46 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL },
+      testIgnore: apiSpecs,
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: /(screenshots|icons|offline|update)\.spec\.ts/,
+      testIgnore: [apiSpecs, /(screenshots|icons|offline|update)\.spec\.ts/],
     },
+    ...(withApi
+      ? [
+          {
+            name: 'api-chromium',
+            testDir: './e2e/api',
+            use: {
+              ...devices['Desktop Chrome'],
+              channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
+            },
+          },
+        ]
+      : []),
   ],
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { VITE_API_URL: apiUrl },
+    },
+    ...(withApi
+      ? [
+          {
+            // artisan serve rebuilds the child environment from .env; Laravel's router script serves from its cwd.
+            command: `php -S localhost:${new URL(apiUrl).port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+            cwd: join(apiDir, 'public'),
+            env: apiEnv,
+            url: `${apiUrl}/api/v1/health`,
+            reuseExistingServer: false,
+            timeout: 60_000,
+          },
+        ]
+      : []),
+  ],
 });

@@ -34,12 +34,23 @@ In `../bayanihan-api`, with MySQL and Redis running: `FRONTEND_URLS=http://local
 | `npm test`             | Vitest unit and component tests                                      |
 | `npm run test:watch`   | Vitest in watch mode                                                 |
 | `npm run e2e`          | Builds, serves on port 4173 and runs Playwright with axe             |
+| `npm run e2e:api`      | Playwright against the real API from `../bayanihan-api` (see below)  |
 | `npm run check`        | lint, format:check, typecheck and test, the same steps CI runs first |
 | `npm run icons`        | Redraws the app icons and iPhone startup images into `public/icons/` |
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
 Four specs run in Chromium only (`testIgnore` on the WebKit project in `playwright.config.ts`): `offline.spec.ts` and `update.spec.ts` need a service worker, and Playwright supports service workers only in Chromium-based browsers, so the iPhone offline and update checks are done on a real phone; `icons.spec.ts` checks the pixels of committed PNGs, which do not depend on the engine; `screenshots.spec.ts` writes review images.
+
+### Testing against the API
+
+`npm run e2e:api` runs the specs in `e2e/api/` in Chromium, one at a time, against the real Laravel API from `../bayanihan-api` (set `BAYANIHAN_API_DIR` to use another checkout). It needs MySQL and Redis running and an empty `bayanihan_e2e` database (`CREATE DATABASE bayanihan_e2e`); port 8000 must be free. Locally on macOS 13: `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e:api`.
+
+- Playwright starts the API with `php -S localhost:8000` from its `public/` folder and passes its settings as environment variables, which Laravel prefers over the API's `.env` (nothing is written into the API repo): database `bayanihan_e2e`, Redis databases 14 (sessions) and 15 (cache and rate limits), `QUEUE_CONNECTION=sync`, `OTP_DRIVER=log`, `FRONTEND_URLS=http://localhost:4173,http://localhost:5173`. The list is in `e2e/support/api/env.ts`.
+- Before the run it calls `migrate:fresh --seed` and flushes both Redis databases; each spec file clears the rate limits again in `beforeAll`. The limits themselves are the API's real ones, so the 429 tests are real. The helpers refuse to run unless the database name ends in `_e2e` and the API is on `localhost`.
+- Sign-in codes come from the API log: the helper notes the size of `storage/logs/laravel.log` before asking for a code and reads `OTP for [redacted]: <code>` from what was written after. Specs use the fake range `+63 900 000 0xxx`, one block of a hundred per spec file.
+- Database changes the API has no endpoint for (expiring a code, closing an account) go through `php artisan tinker` with the same environment (`e2e/support/api/artisan.ts`).
+- CI does not run these yet (no staging API); the verifier runs them locally. CI runs the unit tests and `npm run e2e` with the API answered by Playwright stubs.
 
 ## CI
 
