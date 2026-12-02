@@ -43,6 +43,7 @@ export default function PhoneScreen() {
   const [refusal, setRefusal] = useState<Deadline | null>(null);
   const wait = useCountdown(refusal);
   const [failure, setFailure] = useState<'server' | 'network' | null>(null);
+  const [leftover, setLeftover] = useState<string | null>(null);
 
   const send = useMutation({
     mutationFn: requestCode,
@@ -52,7 +53,7 @@ export default function PhoneScreen() {
       if (error instanceof ApiError && error.status === 429) {
         setRefusal(deadlineIn(error.retryAfter ?? 60));
       } else if (error instanceof ApiError && error.status === 422) {
-        applyApiErrors(form, error, ['phone']);
+        setLeftover(applyApiErrors(form, error, ['phone']));
       } else {
         setFailure(error instanceof ApiError && error.kind === 'network' ? 'network' : 'server');
       }
@@ -70,6 +71,7 @@ export default function PhoneScreen() {
         void form.handleSubmit((values) => {
           if (blocked) return;
           setFailure(null);
+          setLeftover(null);
           send.mutate(phoneDigits(values.phone));
         })(event)
       }
@@ -158,6 +160,7 @@ export default function PhoneScreen() {
           </>
         )}
       </RetryNotice>
+      {leftover && <FormAlert>{leftover}</FormAlert>}
       {failure && (
         <FormAlert>
           <strong>{t('phone.failedLead')}</strong> {t(`errors.${failure}`)}

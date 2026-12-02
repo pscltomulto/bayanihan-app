@@ -136,6 +136,27 @@ describe('Phone', () => {
     expect(field).toHaveFocus();
   });
 
+  test('a 422 about something other than the number is shown in the form alert', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl('/auth/otp/request'), () =>
+        HttpResponse.json(
+          {
+            message: 'The device id field is required.',
+            code: 'VALIDATION_FAILED',
+            errors: { device_id: ['The device id field is required.'] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const { field } = await openPhone();
+    await user.type(field, '9175550123');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The device id field is required.');
+    expect(field).not.toHaveAttribute('aria-invalid');
+  });
+
   test('a 429 shows the wait, counts down and keeps Send code disabled until 0:00', async () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     vi.useFakeTimers({ shouldAdvanceTime: true });
