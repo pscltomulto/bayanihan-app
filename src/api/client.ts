@@ -11,6 +11,7 @@ export type RequestOptions = {
   method?: Method;
   body?: unknown;
   idempotencyKey?: string;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 };
 
@@ -19,7 +20,7 @@ export function isWrite(method: Method) {
 }
 
 async function send(path: string, options: RequestOptions, method: Method) {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
   if (isWrite(method)) headers['X-CSRF-TOKEN'] = await getCsrfToken();

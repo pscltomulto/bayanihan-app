@@ -71,7 +71,7 @@ export function AuthScreen({
       </div>
       <div
         className={cn(
-          'sticky bottom-0 z-10 mt-auto lg:static lg:mt-6',
+          'sticky bottom-0 z-10 mt-auto lg:static lg:mt-0',
           footer &&
             'border-t border-line bg-card px-4 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:border-t-0 md:bg-bg lg:bg-transparent lg:p-0',
         )}
@@ -113,5 +113,14 @@ export function PrimaryButton({
     >
       {children}
     </button>
+  );
+}
+
+export function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+    />
   );
 }

@@ -14,18 +14,18 @@ export function AuthLayout() {
     <div className="min-h-dvh bg-bg text-fg lg:grid lg:grid-cols-2">
       <div
         aria-hidden="true"
-        className="sticky top-0 hidden h-dvh flex-col justify-center bg-[#0F766E] p-16 text-white lg:flex"
+        className="sticky top-0 hidden h-dvh flex-col justify-center bg-[#0F766E] p-16 text-[#FFFFFF] lg:flex"
       >
         <BrandMark inverted width="96" height="96" className="rounded-[21px]" />
         <p className="mt-6 mb-2 text-[2.25rem] leading-[1.15] font-bold tracking-[-0.02em]">
           {t('welcome.title')}
         </p>
-        <p className="m-0 text-[1.125rem] opacity-90">{t('welcome.subtitle')}</p>
+        <p className="m-0 text-[1.125rem] text-[#FFFFFF]/90">{t('welcome.subtitle')}</p>
       </div>
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <div className="hidden justify-end px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:flex">
+        <header className="hidden justify-end px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:flex">
           <LanguageToggle />
-        </div>
+        </header>
         <main
           id="main"
           ref={mainRef}

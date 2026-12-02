@@ -28,6 +28,12 @@ export const routes: RouteObject[] = [
                   Component: async () => (await import('@/screens/auth/PhoneScreen')).default,
                 },
               },
+              {
+                path: 'sign-in/code',
+                lazy: {
+                  Component: async () => (await import('@/screens/auth/CodeScreen')).default,
+                },
+              },
             ],
           },
         ],

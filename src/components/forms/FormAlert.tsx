@@ -28,7 +28,7 @@ export function Alert({
     <div
       role={role}
       className={cn(
-        'flex items-start gap-2.5 rounded-control px-3 py-2.5 text-[0.875rem] leading-[1.4] font-semibold',
+        'flex items-start gap-2.5 rounded-control px-3 py-2.5 text-[0.875rem] leading-[1.4]',
         tones[tone].className,
         className,
       )}

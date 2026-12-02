@@ -24,6 +24,13 @@ export const en = {
     expiredLead: 'You were signed out.',
     expired: 'Sign in again to continue.',
   },
+  code: {
+    title: 'Enter the code',
+    sentTo: 'Sent to {{phone}}.',
+    change: 'Change',
+    changeLabel: 'Change the number',
+    label: 'Code',
+  },
   offline: { lead: 'You are offline.' },
   retry: { done: 'You can try again now.' },
   errors: {
