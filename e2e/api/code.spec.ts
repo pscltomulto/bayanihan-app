@@ -42,7 +42,9 @@ test('an existing account with a finished profile lands on Browse', async ({ pag
   await expect(page.getByRole('heading', { level: 1, name: 'Tasks near you' })).toBeVisible();
 });
 
-test('wrong codes count down the real tries left, then the code locks', async ({ page }) => {
+test('wrong codes count down the real tries left; at none left the field waits for a new code', async ({
+  page,
+}) => {
   const code = await askForCode(page, phone(3, 3));
   const bad = wrong(code);
   for (const left of [4, 3, 2, 1]) {
@@ -54,10 +56,8 @@ test('wrong codes count down the real tries left, then the code locks', async ({
   }
   await codeField(page).fill(bad);
   await expect(page.locator('#code-status')).toHaveText('That code is not right. Send a new one.');
-  await codeField(page).fill(code);
-  await expect(page.getByRole('alert')).toHaveText(
-    'Too many wrong codes. This code no longer works. Send a new one.',
-  );
+  // With no tries left the next check could only be OTP_LOCKED, so the field takes no more entries.
+  await expect(codeField(page)).toHaveAttribute('readonly', '');
   await expect(page.getByRole('button', { name: 'Send a new code' })).toBeVisible();
 });
 
