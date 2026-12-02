@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
@@ -9,9 +10,14 @@ import { PwaRoot } from '@/pwa/PwaRoot';
 export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   useFocusHeadingOnNavigation(mainRef);
+  const { i18n } = useTranslation();
 
   return (
-    <div className="min-h-dvh bg-bg text-fg lg:flex">
+    // The signed-in screens have no Filipino copy until the translator's pass (I8).
+    <div
+      className="min-h-dvh bg-bg text-fg lg:flex"
+      lang={i18n.language === 'fil' ? 'en' : undefined}
+    >
       <a
         href="#main"
         onClick={(event) => {

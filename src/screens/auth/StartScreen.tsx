@@ -6,7 +6,7 @@ import { AuthScreen } from './AuthScreen';
 export default function StartScreen() {
   const { t } = useTranslation();
   return (
-    <AuthScreen title={t('start.title')}>
+    <AuthScreen copy="start" title={t('start.title')}>
       <Placeholder />
     </AuthScreen>
   );

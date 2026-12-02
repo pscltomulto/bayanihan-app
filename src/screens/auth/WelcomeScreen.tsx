@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { BrandMark } from '@/components/shell/BrandMark';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
+import { fallbackLang } from '@/i18n';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { AuthScreen, PrimaryButton } from './AuthScreen';
 import { LanguageToggle } from './LanguageToggle';
@@ -23,8 +24,8 @@ export default function WelcomeScreen() {
       banner={
         <>
           <OfflineBanner
-            lead={t('offline.lead')}
-            message={t('welcome.offline')}
+            lead={<span lang={fallbackLang('offline.lead')}>{t('offline.lead')}</span>}
+            message={<span lang={fallbackLang('welcome.offline')}>{t('welcome.offline')}</span>}
             className="mx-0 mb-4"
           />
           <BrandMark

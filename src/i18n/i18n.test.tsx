@@ -2,12 +2,19 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { useTranslation } from 'react-i18next';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { LanguageToggle } from '@/screens/auth/LanguageToggle';
-import { meExample, newUserExample } from '@/test/msw/fixtures';
+import { errors, meExample, newUserExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
+import { renderRoute } from '@/test/renderRoute';
 import { i18n, setDeviceLanguage, syncLanguageAfterSignIn } from './index';
+
+function signedOut() {
+  server.use(
+    http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+  );
+}
 
 function WelcomeCopy() {
   const { t } = useTranslation();
@@ -110,5 +117,48 @@ describe('after sign-in', () => {
     expect(bodies).toEqual([]);
     expect(i18n.language).toBe('fil');
     expect(document.documentElement.lang).toBe('fil');
+  });
+});
+
+describe('English shown while Filipino is chosen', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function langOf(element: Element) {
+    return element.closest('[lang]')?.getAttribute('lang');
+  }
+
+  test('a screen with no Filipino yet is marked English', async () => {
+    setDeviceLanguage('fil');
+    signedOut();
+    await renderRoute('/sign-in');
+    expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('en');
+    expect(document.documentElement.lang).toBe('fil');
+  });
+
+  test('on Welcome the Filipino stays Filipino and the English fallback is marked English', async () => {
+    setDeviceLanguage('fil');
+    signedOut();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await renderRoute('/welcome');
+    expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('fil');
+    expect(langOf(screen.getByText('Signing in needs a connection.'))).toBe('en');
+    expect(langOf(screen.getByText('You are offline.'))).toBe('en');
+  });
+
+  test('the signed-in app, not translated yet, is marked English', async () => {
+    setDeviceLanguage('fil');
+    await renderRoute('/');
+    expect(langOf(screen.getByRole('heading', { level: 1, name: 'Tasks near you' }))).toBe('en');
+  });
+
+  test('in English nothing is marked', async () => {
+    signedOut();
+    await renderRoute('/sign-in');
+    expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('en');
+    expect(screen.getByRole('heading', { level: 1 }).closest('main')?.closest('[lang]')).toBe(
+      document.documentElement,
+    );
   });
 });

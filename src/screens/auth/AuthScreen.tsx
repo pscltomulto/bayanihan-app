@@ -2,6 +2,7 @@ import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { fallbackLang } from '@/i18n';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +15,7 @@ export function AuthScreen({
   onSubmit,
   welcome = false,
   centered = false,
+  copy,
   children,
 }: {
   title: ReactNode;
@@ -24,6 +26,8 @@ export function AuthScreen({
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   welcome?: boolean;
   centered?: boolean;
+  /** The screen's i18n namespace; a screen not yet in Filipino is marked English. */
+  copy?: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -90,12 +94,15 @@ export function AuthScreen({
     </>
   );
 
+  const lang = copy ? fallbackLang(`${copy}.title`) : undefined;
   return onSubmit ? (
-    <form noValidate onSubmit={onSubmit} className={frame}>
+    <form noValidate onSubmit={onSubmit} className={frame} lang={lang}>
       {content}
     </form>
   ) : (
-    <div className={frame}>{content}</div>
+    <div className={frame} lang={lang}>
+      {content}
+    </div>
   );
 }
 

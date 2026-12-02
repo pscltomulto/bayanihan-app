@@ -65,6 +65,7 @@ export default function PhoneScreen() {
 
   return (
     <AuthScreen
+      copy="phone"
       back="/welcome"
       title={t('phone.title')}
       onSubmit={(event) =>

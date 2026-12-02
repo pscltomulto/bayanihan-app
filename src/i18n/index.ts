@@ -43,6 +43,12 @@ export function currentLanguage(): Language {
   return isLanguage(i18n.language) ? i18n.language : 'en';
 }
 
+// Text that falls back to English while Filipino is chosen is marked lang="en", so it isn't read as Filipino.
+export function fallbackLang(key: string): 'en' | undefined {
+  if (currentLanguage() !== 'fil') return undefined;
+  return i18n.exists(key, { lng: 'fil', fallbackLng: false }) ? undefined : 'en';
+}
+
 export function setDeviceLanguage(language: Language) {
   try {
     localStorage.setItem(storageKey, language);

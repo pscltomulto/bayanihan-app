@@ -142,7 +142,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
 
   if (closed) {
     return (
-      <AuthScreen back="/sign-in" title={t('code.closedTitle')} centered>
+      <AuthScreen copy="code" back="/sign-in" title={t('code.closedTitle')} centered>
         <span className="order-1 mx-auto mb-1 grid size-16 place-items-center rounded-full bg-soft text-fg">
           <UserX size={28} aria-hidden="true" />
         </span>
@@ -169,6 +169,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
 
   return (
     <AuthScreen
+      copy="code"
       back="/sign-in"
       title={t('code.title')}
       banner={
