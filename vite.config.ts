@@ -70,6 +70,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Each worker transforms the lazy screens on first use; under a full parallel run that can pass 5 s.
+    testTimeout: 20_000,
     css: true,
   },
 });

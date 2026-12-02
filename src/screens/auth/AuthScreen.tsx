@@ -13,6 +13,7 @@ export function AuthScreen({
   footer,
   onSubmit,
   welcome = false,
+  centered = false,
   children,
 }: {
   title: ReactNode;
@@ -22,6 +23,7 @@ export function AuthScreen({
   footer?: ReactNode;
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   welcome?: boolean;
+  centered?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -52,7 +54,9 @@ export function AuthScreen({
           'px-4 pb-(--update-prompt-space,0px) lg:px-0',
           welcome
             ? 'flex flex-1 flex-col justify-center px-6 pb-40 lg:flex-none lg:pb-0'
-            : 'flex-1 pt-1 lg:flex-none',
+            : centered
+              ? 'flex flex-1 flex-col justify-center pb-10 text-center lg:flex-none'
+              : 'flex-1 pt-1 lg:flex-none',
         )}
       >
         {banner}
@@ -62,7 +66,9 @@ export function AuthScreen({
             'focus:outline-none',
             welcome
               ? 'mt-2 mb-1.5 text-[1.75rem] leading-[34px] font-bold tracking-[-0.02em] lg:sr-only'
-              : 'mt-2 mb-1.5 text-title',
+              : centered
+                ? 'order-2 mt-3 mb-1 text-section'
+                : 'mt-2 mb-1.5 text-title',
           )}
         >
           {title}

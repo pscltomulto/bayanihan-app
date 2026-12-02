@@ -123,6 +123,56 @@ for (const { width, height } of frames) {
         await shot(page, `phone-500-${tag}`);
       });
 
+      test('Code: waiting to resend, wrong code, locked and closed account', async ({ page }) => {
+        await answerCodeRequest(page, 202, { data: { expires_in: 300, resend_in: 60 } });
+        let verify = {
+          status: 422,
+          body: {
+            message: 'That code is not right.',
+            code: 'OTP_INVALID',
+            errors: { attempts_left: 3 },
+          } as object,
+        };
+        await page.route(`${api}/auth/otp/verify`, (route) =>
+          route.fulfill({ status: verify.status, json: verify.body }),
+        );
+        await sendNumber(page, '9175550123');
+        await expect(page.getByRole('heading', { level: 1, name: 'Enter the code' })).toBeVisible();
+        await expect(page.getByText(/Resend in/)).toBeVisible();
+        await axe(page);
+        await shot(page, `code-${tag}`);
+
+        const field = page.getByRole('textbox', { name: 'Code' });
+        await field.fill('482931');
+        await expect(page.getByText('That code is not right. 3 tries left.')).toBeVisible();
+        await axe(page);
+        await shot(page, `code-wrong-${tag}`);
+
+        verify = {
+          status: 429,
+          body: {
+            message: 'Too many wrong codes. Request a new one.',
+            code: 'OTP_LOCKED',
+            errors: { retry_after: 240 },
+          },
+        };
+        await field.fill('111111');
+        await expect(page.getByRole('alert')).toContainText('Too many wrong codes.');
+        await axe(page);
+        await shot(page, `code-locked-${tag}`);
+
+        verify = {
+          status: 403,
+          body: { message: 'This account is closed.', code: 'ACCOUNT_CLOSED', errors: {} },
+        };
+        await field.fill('222222');
+        await expect(
+          page.getByRole('heading', { level: 1, name: 'This account is closed' }),
+        ).toBeVisible();
+        await axe(page);
+        await shot(page, `code-closed-${tag}`);
+      });
+
       test('Phone offline and signed out', async ({ page, context }) => {
         await page.goto('/sign-in?expired=1');
         await expect(page.getByText('Sign in again to continue.')).toBeVisible();

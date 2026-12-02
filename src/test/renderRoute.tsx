@@ -1,7 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { expect } from 'vitest';
-import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type InitialEntry,
+  type RouteObject,
+} from 'react-router';
 import { routes } from '@/app/router';
 import { createQueryClient } from '@/auth/queryClient';
 
@@ -18,7 +23,7 @@ function fresh(list: RouteObject[], extra: RouteObject[]): RouteObject[] {
   })) as RouteObject[];
 }
 
-export async function renderRoute(path: string, extraScreens: RouteObject[] = []) {
+export async function renderRoute(path: InitialEntry, extraScreens: RouteObject[] = []) {
   const client = createQueryClient();
   const router = createMemoryRouter(fresh(routes, extraScreens), { initialEntries: [path] });
   const view = render(
@@ -26,9 +31,12 @@ export async function renderRoute(path: string, extraScreens: RouteObject[] = []
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await waitFor(() => {
-    expect(router.state.initialized).toBe(true);
-    expect(document.querySelector('main h1')).not.toBeNull();
-  });
+  await waitFor(
+    () => {
+      expect(router.state.initialized).toBe(true);
+      expect(document.querySelector('main h1')).not.toBeNull();
+    },
+    { timeout: 15_000 },
+  );
   return { router, client, ...view };
 }

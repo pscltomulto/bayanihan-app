@@ -42,6 +42,17 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           {
+            element: <AuthLayout />,
+            children: [
+              {
+                path: 'start',
+                lazy: {
+                  Component: async () => (await import('@/screens/auth/StartScreen')).default,
+                },
+              },
+            ],
+          },
+          {
             element: <AppShell />,
             children: [
               {
@@ -55,6 +66,13 @@ export const routes: RouteObject[] = [
                       Component: async () => (await import('@/screens/BrowseScreen')).default,
                     },
                     handle: { title: 'Tasks near you' },
+                  },
+                  {
+                    path: 'first-run',
+                    lazy: {
+                      Component: async () => (await import('@/screens/FirstRunScreen')).default,
+                    },
+                    handle: { title: 'You are signed in' },
                   },
                   {
                     path: 'my-tasks',
