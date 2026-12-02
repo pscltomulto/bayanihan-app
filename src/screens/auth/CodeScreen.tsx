@@ -16,6 +16,7 @@ import {
 } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { cn } from '@/lib/utils';
+import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { AuthScreen, PrimaryButton, Spinner } from './AuthScreen';
 import { formatPhone } from './phone';
 
@@ -40,15 +41,23 @@ function EnterCode({ initial }: { initial: CodeSent }) {
   const [closed, setClosed] = useState(false);
   const [resendRefusal, setResendRefusal] = useState<Deadline | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [held, setHeld] = useState<string | null>(null);
+  const [verifyRefusal, setVerifyRefusal] = useState<Deadline | null>(null);
   const submitted = useRef<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
+  const online = useOnlineStatus();
 
   const resendDeadline = useMemo(() => deadlineIn(sent.resendIn, sent.sentAt), [sent]);
   const resendWait = useCountdown(resendDeadline);
   const refusedWait = useCountdown(resendRefusal);
+  const verifyWait = useCountdown(verifyRefusal);
+  const lifeDeadline = useMemo(() => deadlineIn(sent.expiresIn, sent.sentAt), [sent]);
+  const timedOut = useCountdown(lifeDeadline) === 0;
 
   const verify = useMutation({
     mutationFn: (entered: string) => verifyCode(sent.phone, entered),
+    // Offline codes are held here instead, so one that runs out while waiting is never sent.
+    networkMode: 'always',
     onSuccess: (signedIn) => completeSignIn(client, sent.phone, signedIn),
     onError: (error) => {
       if (!(error instanceof ApiError)) return setProblem({ kind: 'failed', reason: 'server' });
@@ -62,9 +71,28 @@ function EnterCode({ initial }: { initial: CodeSent }) {
         const left = error.errors.attempts_left;
         return setProblem({ kind: 'wrong', left: typeof left === 'number' ? left : null });
       }
+      submitted.current = null;
+      if (error.status === 429) return setVerifyRefusal(deadlineIn(error.retryAfter ?? 60));
       setProblem({ kind: 'failed', reason: error.kind === 'network' ? 'network' : 'server' });
     },
   });
+
+  const latest = useRef({ held, sent });
+  useEffect(() => {
+    latest.current = { held, sent };
+  });
+  const { mutate } = verify;
+  useEffect(() => {
+    const resume = () => {
+      const { held: waiting, sent: current } = latest.current;
+      if (!waiting) return;
+      setHeld(null);
+      if (Date.now() >= current.sentAt + current.expiresIn * 1000) return;
+      mutate(waiting);
+    };
+    window.addEventListener('online', resume);
+    return () => window.removeEventListener('online', resume);
+  }, [mutate]);
 
   useEffect(() => {
     if (problem?.kind === 'wrong' || problem?.kind === 'expired') field.current?.focus();
@@ -78,6 +106,8 @@ function EnterCode({ initial }: { initial: CodeSent }) {
       setCode('');
       setProblem(null);
       setResendRefusal(null);
+      setVerifyRefusal(null);
+      setHeld(null);
       submitted.current = null;
       setNotice(t('code.sentNew'));
       field.current?.focus();
@@ -106,7 +136,8 @@ function EnterCode({ initial }: { initial: CodeSent }) {
     if (submitted.current === digits || verify.isPending) return;
     submitted.current = digits;
     setProblem(null);
-    verify.mutate(digits);
+    if (online) verify.mutate(digits);
+    else setHeld(digits);
   }
 
   if (closed) {
@@ -122,18 +153,18 @@ function EnterCode({ initial }: { initial: CodeSent }) {
     );
   }
 
+  const expired =
+    problem?.kind === 'expired' || (timedOut && !verify.isPending && !verify.isSuccess);
   const fieldError =
     problem?.kind === 'wrong'
       ? problem.left === null
         ? t('code.wrongNoCount')
         : t('code.wrong', { count: problem.left })
-      : problem?.kind === 'expired'
+      : expired
         ? t('code.expired')
         : null;
   const needsNewCode =
-    problem?.kind === 'expired' ||
-    problem?.kind === 'locked' ||
-    (problem?.kind === 'wrong' && problem.left === 0);
+    expired || problem?.kind === 'locked' || (problem?.kind === 'wrong' && problem.left === 0);
   const shown = `0${formatPhone(sent.phone)}`;
 
   return (
@@ -144,7 +175,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
         <OfflineBanner lead={t('offline.lead')} message={t('code.offline')} className="mx-0" />
       }
       footer={
-        needsNewCode && (
+        needsNewCode ? (
           <PrimaryButton
             type="button"
             disabled={resend.isPending || refusedWait > 0}
@@ -153,6 +184,20 @@ function EnterCode({ initial }: { initial: CodeSent }) {
             {resend.isPending && <Spinner />}
             {t('code.sendNew')}
           </PrimaryButton>
+        ) : (
+          problem?.kind === 'failed' && (
+            <PrimaryButton
+              type="button"
+              disabled={!online || verify.isPending}
+              onClick={() => {
+                setProblem(null);
+                submitted.current = code;
+                verify.mutate(code);
+              }}
+            >
+              {t('common.tryAgain')}
+            </PrimaryButton>
+          )
         )
       }
     >
@@ -180,7 +225,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
         maxLength={12}
         placeholder={t('code.placeholder')}
         value={code}
-        readOnly={verify.isPending}
+        readOnly={verify.isPending || held !== null || needsNewCode || verifyWait > 0}
         onChange={(event) => enter(event.target.value)}
         aria-invalid={fieldError ? true : undefined}
         aria-describedby="code-status"
@@ -190,9 +235,9 @@ function EnterCode({ initial }: { initial: CodeSent }) {
         )}
       />
       <div id="code-status" aria-live="polite">
-        {verify.isPending || verify.isPaused ? (
+        {verify.isPending || (held !== null && !expired) ? (
           <p className="mt-1.5 mb-0 flex items-center gap-2 text-[0.875rem] text-muted">
-            {!verify.isPaused && <Spinner />}
+            {verify.isPending && <Spinner />}
             {t('code.checking')}
           </p>
         ) : fieldError ? (
@@ -212,6 +257,14 @@ function EnterCode({ initial }: { initial: CodeSent }) {
       {problem?.kind === 'failed' && (
         <FormAlert className="mt-3">{t(`errors.${problem.reason}`)}</FormAlert>
       )}
+      <RetryNotice seconds={verifyWait} deadline={verifyRefusal} className="mt-3">
+        {(time) => (
+          <>
+            <strong>{t('code.tooManyLead')}</strong>{' '}
+            <Trans i18nKey="code.tooManyRetry" components={{ time: <>{time}</> }} />
+          </>
+        )}
+      </RetryNotice>
       <RetryNotice seconds={refusedWait} deadline={resendRefusal} className="mt-3">
         {(time) => (
           <>

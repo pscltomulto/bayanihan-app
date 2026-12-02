@@ -270,6 +270,114 @@ describe('Code', () => {
     );
   });
 
+  test('too many tries for the number waits out the retry time with the field locked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    answerVerify(() =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { retry_after: 120 } },
+        { status: 429, headers: { 'Retry-After': '120' } },
+      ),
+    );
+    const { field } = await openCode();
+    await user.type(field(), '482913');
+    const notice = await screen.findByText(/Too many tries for this number\./, {
+      selector: '[data-countdown] *',
+    });
+    expect(notice.closest('[data-countdown]')).toHaveTextContent(
+      'Too many tries for this number. You can try again in 2:00.',
+    );
+    expect(field()).toHaveAttribute('readonly');
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    await waitFor(() => expect(field()).not.toHaveAttribute('readonly'));
+  });
+
+  test('after a failed check, Try again sends the same code again', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const codes: string[] = [];
+    server.use(
+      http.post(apiUrl('/auth/otp/verify'), async ({ request }) => {
+        calls++;
+        codes.push(((await request.json()) as { code: string }).code);
+        return calls === 1
+          ? new HttpResponse('Bad gateway', { status: 502 })
+          : signedIn(meExample)();
+      }),
+    );
+    const { field, router } = await openCode();
+    await user.type(field(), '482913');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong on our side. Please try again.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(codes).toEqual(['482913', '482913']);
+  });
+
+  test('the code runs out on the phone at expires_in and the field locks until a new one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openCode();
+    expect(screen.queryByText('That code has expired. Send a new one.')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(300_000);
+    });
+    expect(await screen.findByText('That code has expired. Send a new one.')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Code' })).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeEnabled();
+  });
+
+  test('a code held offline past its life is not sent when the connection returns', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const calls = answerVerify(signedIn(meExample));
+    const { field } = await openCode();
+    await user.type(field(), '482913');
+    act(() => {
+      vi.advanceTimersByTime(300_000);
+    });
+    expect(await screen.findByText('That code has expired. Send a new one.')).toBeVisible();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    ['locked', () => HttpResponse.json(errors.otpLocked, { status: 429 })],
+    ['expired', () => HttpResponse.json(errors.otpExpired, { status: 422 })],
+    [
+      'out of tries',
+      () =>
+        HttpResponse.json({ ...errors.otpInvalid, errors: { attempts_left: 0 } }, { status: 422 }),
+    ],
+  ])(
+    'when %s, the field takes no more entries until a new code arrives',
+    async (_state, answer) => {
+      const user = userEvent.setup();
+      answerVerify(answer);
+      server.use(
+        http.post(apiUrl('/auth/otp/request'), () =>
+          HttpResponse.json({ data: { expires_in: 300, resend_in: 60 } }, { status: 202 }),
+        ),
+      );
+      const { field } = await openCode();
+      await user.type(field(), '482913');
+      await screen.findByRole('button', { name: 'Send a new code' });
+      expect(field()).toHaveAttribute('readonly');
+      await user.click(screen.getByRole('button', { name: 'Send a new code' }));
+      await waitFor(() => expect(field()).not.toHaveAttribute('readonly'));
+      expect(field()).toHaveValue('');
+    },
+  );
+
   test('a closed account cannot sign in', async () => {
     const user = userEvent.setup();
     answerVerify(() => HttpResponse.json(errors.accountClosed, { status: 403 }));

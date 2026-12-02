@@ -43,6 +43,8 @@ export const en = {
     didntGet: "Didn't get it?",
     resendIn: 'Resend in <time/>',
     resend: 'Resend code',
+    tooManyLead: 'Too many tries for this number.',
+    tooManyRetry: 'You can try again in <time/>.',
     resendTooManyRetry:
       'You can ask for a new one in <time/>. The last code still works until it expires.',
     offline: 'Your code will be checked when you are back online.',

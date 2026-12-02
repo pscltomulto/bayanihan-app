@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { listen, server, takeUnhandledRequests } from './msw/server';
 import '@/i18n';
+import { resetCsrfToken } from '@/api/csrf';
 
 // jsdom has no scrolling; ScrollRestoration calls scrollTo on every navigation.
 window.scrollTo = () => {};
@@ -19,6 +20,7 @@ beforeAll(listen);
 
 afterEach(() => {
   cleanup();
+  resetCsrfToken();
   server.resetHandlers();
   const missed = takeUnhandledRequests();
   if (missed.length > 0) throw new Error(`Requests with no API stand-in: ${missed.join(', ')}`);
