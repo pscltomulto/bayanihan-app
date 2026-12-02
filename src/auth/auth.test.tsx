@@ -3,6 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '@/api/client';
+import { resetCsrfToken } from '@/api/csrf';
 import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -21,6 +22,7 @@ function setOnline(online: boolean) {
 
 beforeEach(() => {
   localStorage.clear();
+  resetCsrfToken();
 });
 
 afterEach(() => {
@@ -51,6 +53,22 @@ describe('signed out', () => {
     expect(screen.getByText('A new version is ready')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
     vi.mocked(useRegisterSW).mockReset();
+  });
+
+  test('finding no session at start is an answer: no token renewal and no recheck on focus', async () => {
+    signedOut();
+    const calls: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      calls.push(`${request.method} ${new URL(request.url).pathname}`);
+    });
+    await renderRoute('/welcome');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    server.events.removeAllListeners();
+    expect(calls).toEqual(['GET /api/v1/auth/csrf', 'GET /api/v1/me']);
   });
 
   test('the sign-in screens are open to a guest', async () => {

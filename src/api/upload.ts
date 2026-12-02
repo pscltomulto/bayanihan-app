@@ -13,7 +13,13 @@ type Answer = { status: number; body: unknown; retryAfter: string | null };
 
 function sendOnce(path: string, form: FormData, token: string, options: UploadOptions) {
   return new Promise<Answer>((resolve, reject) => {
+    if (options.signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
     const request = new XMLHttpRequest();
+    const cancel = () => request.abort();
+    const stopListening = () => options.signal?.removeEventListener('abort', cancel);
     request.open(options.method ?? 'POST', `${apiBase()}${path}`);
     request.withCredentials = true;
     request.setRequestHeader('Accept', 'application/json');
@@ -23,6 +29,7 @@ function sendOnce(path: string, form: FormData, token: string, options: UploadOp
         options.onProgress?.(event.loaded / event.total);
     });
     request.addEventListener('load', () => {
+      stopListening();
       let body: unknown = null;
       try {
         body = request.responseText ? JSON.parse(request.responseText) : null;
@@ -35,9 +42,15 @@ function sendOnce(path: string, form: FormData, token: string, options: UploadOp
         retryAfter: request.getResponseHeader('Retry-After'),
       });
     });
-    request.addEventListener('error', () => reject(networkError()));
-    request.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-    options.signal?.addEventListener('abort', () => request.abort(), { once: true });
+    request.addEventListener('error', () => {
+      stopListening();
+      reject(networkError());
+    });
+    request.addEventListener('abort', () => {
+      stopListening();
+      reject(new DOMException('Aborted', 'AbortError'));
+    });
+    options.signal?.addEventListener('abort', cancel, { once: true });
     request.send(form);
   });
 }

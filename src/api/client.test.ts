@@ -1,10 +1,11 @@
+import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { csrfToken, errors, meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { api, onUnauthenticated } from './client';
-import { resetCsrfToken, setCsrfToken } from './csrf';
+import { getCsrfToken, renewCsrfToken, resetCsrfToken, setCsrfToken } from './csrf';
 import { ApiError } from './errors';
 import { deviceId } from './device';
 import { upload } from './upload';
@@ -157,6 +158,27 @@ describe('api()', () => {
       }).catch((e: unknown) => e);
       expect(error).toMatchObject({ status: 419 });
       expect(posts).toBe(1);
+      expect(csrfFetches()).toBe(2);
+
+      await api('/me', { method: 'PATCH', body: {} });
+      expect(csrfFetches()).toBe(2);
+    });
+
+    test('a token request that was overtaken cannot overwrite the newer token', async () => {
+      let served = 0;
+      server.use(
+        http.get(apiUrl('/auth/csrf'), async () => {
+          const mine = ++served;
+          if (mine === 1) await delay(50);
+          return HttpResponse.json({ data: { csrf_token: `token-${mine}` } });
+        }),
+      );
+      const first = getCsrfToken();
+      const second = renewCsrfToken();
+      expect(await second).toBe('token-2');
+      await first;
+      expect(await getCsrfToken()).toBe('token-2');
+      expect(served).toBe(2);
     });
   });
 
@@ -321,6 +343,24 @@ describe('upload()', () => {
       status: 422,
       errors: errors.photoType.errors,
     });
+  });
+
+  test('an already cancelled upload is refused without sending anything', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(upload('/me/photo', photo(), { signal: controller.signal })).rejects.toMatchObject(
+      {
+        name: 'AbortError',
+      },
+    );
+    expect(seen.filter((request) => request.method === 'POST')).toEqual([]);
+  });
+
+  test('a finished upload stops listening to its cancel signal', async () => {
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, 'removeEventListener');
+    await upload('/me/photo', photo(), { signal: controller.signal });
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
   });
 
   test('a dropped connection is a network error', async () => {

@@ -2,20 +2,25 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { getCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
+import { sessionEnded } from '@/api/session';
 import type { Me } from '@/api/types';
 import { wasSignedIn } from './keep';
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
-  queryFn: async (): Promise<Me | null> => {
+  queryFn: async ({ client, queryKey }): Promise<Me | null> => {
     await getCsrfToken();
     try {
-      return (await api<{ data: Me }>('/me')).data;
+      return (await api<{ data: Me }>('/me', { signedOutIsAnswer: true })).data;
     } catch (error) {
-      if (isApiError(error) && error.status === 401) return null;
-      throw error;
+      if (!isApiError(error) || error.status !== 401) throw error;
+      if (client.getQueryData(queryKey)) await sessionEnded();
+      return null;
     }
   },
+  // Every guard reads the session; only the first one fetches it.
+  refetchOnMount: false,
+  refetchOnWindowFocus: (query) => query.state.data != null,
 });
 
 export type Session =

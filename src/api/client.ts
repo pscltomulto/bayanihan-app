@@ -13,6 +13,8 @@ export type RequestOptions = {
   idempotencyKey?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  // A 401 here means "not signed in", not "the session just ended".
+  signedOutIsAnswer?: boolean;
 };
 
 export function isWrite(method: Method) {
@@ -43,15 +45,15 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
   let response = await send(path, options, method);
 
   // A 419 is refused before any work is done, so one retry is safe; money calls are retried by hand only.
-  if (response.status === 419 && isWrite(method) && !options.idempotencyKey) {
+  if (response.status === 419 && isWrite(method)) {
     await renewCsrfToken();
-    response = await send(path, options, method);
+    if (!options.idempotencyKey) response = await send(path, options, method);
   }
 
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
   if (response.ok) return body as T;
 
-  if (response.status === 401) await sessionEnded();
+  if (response.status === 401 && !options.signedOutIsAnswer) await sessionEnded();
   throw errorFromResponse(response.status, body, response.headers.get('Retry-After'));
 }
