@@ -208,7 +208,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
           to="/sign-in"
           state={{ phone: sent.phone }}
           aria-label={t('code.changeLabel')}
-          className="font-bold text-pri-ink"
+          className="inline-flex min-h-11 items-center align-middle font-bold text-pri-ink"
         >
           {t('code.change')}
         </Link>

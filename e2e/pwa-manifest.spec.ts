@@ -136,7 +136,7 @@ test('the precache stays under 300 KB as downloaded, gzip-compressed', async ({ 
   expect(compressed).toBeLessThan(300 * 1024);
 });
 
-test('the first page needs under 200 KB of script, gzip-compressed, with screens in their own files', async ({
+test('the entry scripts stay under 200 KB gzip-compressed, with screens in their own files', async ({
   request,
 }) => {
   const html = await (await request.get('/')).text();
@@ -154,7 +154,7 @@ test('the first page needs under 200 KB of script, gzip-compressed, with screens
     compressed += gzipSync(body, { level: 9 }).length;
   }
   console.log(
-    `first page scripts: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
+    `entry scripts: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
   );
   expect(compressed).toBeLessThan(200 * 1024);
 

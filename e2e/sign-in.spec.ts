@@ -134,7 +134,14 @@ for (const { width, height } of frames) {
           } as object,
         };
         await page.route(`${api}/auth/otp/verify`, (route) =>
-          route.fulfill({ status: verify.status, json: verify.body }),
+          route.fulfill({
+            status: verify.status,
+            json: verify.body,
+            headers: {
+              'Access-Control-Allow-Origin': 'http://localhost:4173',
+              'Access-Control-Allow-Credentials': 'true',
+            },
+          }),
         );
         await sendNumber(page, '9175550123');
         await expect(page.getByRole('heading', { level: 1, name: 'Enter the code' })).toBeVisible();
@@ -165,6 +172,8 @@ for (const { width, height } of frames) {
           status: 403,
           body: { message: 'This account is closed.', code: 'ACCOUNT_CLOSED', errors: {} },
         };
+        await page.getByRole('button', { name: 'Send a new code' }).click();
+        await expect(page.getByText('We sent a new code.')).toBeVisible();
         await field.fill('222222');
         await expect(
           page.getByRole('heading', { level: 1, name: 'This account is closed' }),
@@ -193,13 +202,20 @@ for (const { width, height } of frames) {
 
 test('every target on the sign-in screens is at least 44 by 44', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
-  for (const path of ['/welcome', '/sign-in']) {
-    await page.goto(path);
+  await answerCodeRequest(page, 202, { data: { expires_in: 300, resend_in: 60 } });
+  const screens: [string, () => Promise<unknown>][] = [
+    ['/welcome', () => page.goto('/welcome')],
+    ['/sign-in', () => page.goto('/sign-in')],
+    ['/sign-in/code', () => sendNumber(page, '9175550123')],
+  ];
+  for (const [path, open] of screens) {
+    await open();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.locator('main h1')).toBeAttached();
     for (const target of await page.locator('main a, main button, main [role="radio"]').all()) {
       if (!(await target.isVisible())) continue;
       const box = (await target.boundingBox())!;
-      expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${path}: ${await target.innerText()}`).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
   }
