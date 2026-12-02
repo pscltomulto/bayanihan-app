@@ -115,7 +115,8 @@ describe('Code', () => {
     const { field, router } = await openCode();
     await user.type(field(), '482913');
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tasks near you' })).toBeVisible();
+    const browse = await screen.findByRole('heading', { level: 1, name: 'Tasks near you' });
+    await waitFor(() => expect(browse).toHaveFocus());
     expect(wasSignedIn()).toBe(true);
     expect(keptPhone()).toBe('9175550123');
     await waitFor(() =>
@@ -129,9 +130,8 @@ describe('Code', () => {
     const { field, router } = await openCode();
     await user.type(field(), '482913');
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Before you start' }),
-    ).toBeVisible();
+    const start = await screen.findByRole('heading', { level: 1, name: 'Before you start' });
+    await waitFor(() => expect(start).toHaveFocus());
   });
 
   test('an existing account with fields still missing goes to the first run', async () => {

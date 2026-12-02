@@ -36,7 +36,7 @@ describe('signed out', () => {
     expect(router.state.location.pathname).toBe('/welcome');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Neighbors helping neighbors in Dumaguete' }),
-    ).toBeInTheDocument();
+    ).not.toHaveFocus();
     expect(screen.queryByTestId('tab-bar')).toBeNull();
     expect(screen.queryByTestId('nav-rail')).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
@@ -107,6 +107,11 @@ describe('signed in', () => {
     const notice = (await screen.findByText('You were signed out.')).closest('[role="status"]');
     expect(notice).toHaveTextContent('You were signed out. Sign in again to continue.');
     expect(screen.getByRole('textbox', { name: 'Mobile number' })).toHaveValue('917 555 0123');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'What is your mobile number?' }),
+      ).toHaveFocus(),
+    );
     expect(screen.queryByTestId('tab-bar')).toBeNull();
   });
 
