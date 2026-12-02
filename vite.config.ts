@@ -1,77 +1,85 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 process.env.VITE_BUILD_ID ||= 'dev';
-process.env.VITE_API_URL ||= 'http://localhost:8000';
 
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    VitePWA({
-      registerType: 'prompt',
-      injectRegister: false,
-      devOptions: { enabled: false },
-      manifest: {
-        name: 'Bayanihan',
-        short_name: 'Bayanihan',
-        id: '/',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#0F766E',
-        theme_color: '#FAFAF9',
-        lang: 'en',
-        dir: 'ltr',
-        icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          {
-            src: '/icons/icon-maskable-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
+export default defineConfig(({ command, mode }) => {
+  if (!loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL) {
+    // A phone build that quietly calls localhost would fail for every user, so it must name its API.
+    if (command === 'build' && mode === 'production') {
+      throw new Error('Set VITE_API_URL (the API origin) for a production build.');
+    }
+    process.env.VITE_API_URL = 'http://localhost:8000';
+  }
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'prompt',
+        injectRegister: false,
+        devOptions: { enabled: false },
+        manifest: {
+          name: 'Bayanihan',
+          short_name: 'Bayanihan',
+          id: '/',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0F766E',
+          theme_color: '#FAFAF9',
+          lang: 'en',
+          dir: 'ltr',
+          icons: [
+            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            {
+              src: '/icons/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        // The browser fetches manifest icons itself at install; the app never shows them offline.
+        includeManifestIcons: false,
+        workbox: {
+          globPatterns: [
+            '**/*.{js,css,html}',
+            'favicon.svg',
+            'assets/plus-jakarta-sans-latin-wght-normal-*.woff2',
+            'assets/plus-jakarta-sans-latin-ext-wght-normal-*.woff2',
+          ],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/sanctum\//,
+            /^\/broadcasting\//,
+            /^[^?]*\/[^/?]+\.[^/?]+(?:\?.*)?$/,
+          ],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: false,
+        },
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
-      // The browser fetches manifest icons itself at install; the app never shows them offline.
-      includeManifestIcons: false,
-      workbox: {
-        globPatterns: [
-          '**/*.{js,css,html}',
-          'favicon.svg',
-          'assets/plus-jakarta-sans-latin-wght-normal-*.woff2',
-          'assets/plus-jakarta-sans-latin-ext-wght-normal-*.woff2',
-        ],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [
-          /^\/api\//,
-          /^\/sanctum\//,
-          /^\/broadcasting\//,
-          /^[^?]*\/[^/?]+\.[^/?]+(?:\?.*)?$/,
-        ],
-        cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: false,
-      },
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
-    // Each worker transforms the lazy screens on first use; under a full parallel run that can pass 5 s.
-    testTimeout: 20_000,
-    css: true,
-  },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
+      // Each worker transforms the lazy screens on first use; under a full parallel run that can pass 5 s.
+      testTimeout: 20_000,
+      css: true,
+    },
+  };
 });

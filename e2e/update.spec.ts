@@ -15,7 +15,7 @@ function build(id: string, outDir: string) {
     'npx',
     ['vite', 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'warn'],
     {
-      env: { ...process.env, VITE_BUILD_ID: id },
+      env: { ...process.env, VITE_API_URL: 'http://localhost:8000', VITE_BUILD_ID: id },
       stdio: 'inherit',
     },
   );

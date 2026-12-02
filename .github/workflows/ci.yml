@@ -9,6 +9,8 @@ permissions:
 
 env:
   VITE_BUILD_ID: ${{ github.sha }}
+  # No API is deployed yet; the e2e run stubs this origin.
+  VITE_API_URL: http://localhost:8000
 
 concurrency:
   group: ci-${{ github.ref }}

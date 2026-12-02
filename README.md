@@ -14,7 +14,7 @@ cp .env.example .env.local
 npm run dev                              # http://localhost:5173
 ```
 
-`VITE_API_URL` in `.env.local` is the API's origin (the app adds `/api/v1`); it defaults to `http://localhost:8000`. `localhost:5173` and `localhost:8000` are the same site, so the API's session cookie travels with `credentials: 'include'`. Ports don't count, but the scheme and host do: the Herd site `https://bayanihan-api.test` is a different site from `localhost`, and the cookie silently stays behind. If you serve the app as `app.bayanihan.test`, the API must be on an `http://*.bayanihan.test` host too.
+`VITE_API_URL` in `.env.local` is the API's origin (the app adds `/api/v1`). The dev server and tests default it to `http://localhost:8000`; `npm run build` refuses to run without it, so a phone build never quietly calls localhost (CI sets it to the stubbed `http://localhost:8000`). `localhost:5173` and `localhost:8000` are the same site, so the API's session cookie travels with `credentials: 'include'`. Ports don't count, but the scheme and host do: the Herd site `https://bayanihan-api.test` is a different site from `localhost`, and the cookie silently stays behind. If you serve the app as `app.bayanihan.test`, the API must be on an `http://*.bayanihan.test` host too.
 
 ### Running the API locally
 
