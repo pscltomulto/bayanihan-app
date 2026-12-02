@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from '../support/api/artisan';
-import { logMark } from '../support/api/otp';
+import { codesSince, logMark } from '../support/api/otp';
 import { phone } from '../support/api/phones';
 
 test.beforeAll(() => resetRateLimits());
@@ -53,7 +53,7 @@ test('offline, nothing is sent', async ({ page, context }) => {
   await context.setOffline(false);
   await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled();
   expect(requests).toBe(0);
-  expect(logMark()).toBe(mark);
+  expect(codesSince(mark)).toEqual([]);
 });
 
 test('a server error (simulated: the API cannot be made to fail) offers Try again', async ({

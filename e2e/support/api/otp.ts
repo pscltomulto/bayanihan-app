@@ -1,8 +1,5 @@
 import { openSync, readSync, closeSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { apiDir } from './env';
-
-const logFile = join(apiDir, 'storage/logs/laravel.log');
+import { e2eLog as logFile } from './env';
 
 export function logMark() {
   try {
@@ -12,11 +9,9 @@ export function logMark() {
   }
 }
 
-// The log driver writes "OTP for <phone>: <code>" with the phone redacted, inside the request (sync queue).
-export function codeSince(mark: number) {
-  const size = logMark();
-  const length = size - mark;
-  if (length <= 0) throw new Error('No sign-in code was logged by the API since the mark.');
+function textSince(mark: number) {
+  const length = logMark() - mark;
+  if (length <= 0) return '';
   const buffer = Buffer.alloc(length);
   const file = openSync(logFile, 'r');
   try {
@@ -24,8 +19,16 @@ export function codeSince(mark: number) {
   } finally {
     closeSync(file);
   }
-  const codes = [...buffer.toString('utf8').matchAll(/OTP for \[redacted\]: (\d{6})/g)];
-  const code = codes.at(-1)?.[1];
+  return buffer.toString('utf8');
+}
+
+// The log driver writes "OTP for <phone>: <code>" with the phone redacted, inside the request (sync queue).
+export function codesSince(mark: number) {
+  return [...textSince(mark).matchAll(/OTP for \[redacted\]: (\d{6})/g)].map((match) => match[1]!);
+}
+
+export function codeSince(mark: number) {
+  const code = codesSince(mark).at(-1);
   if (!code) throw new Error('The API logged no "OTP for [redacted]: <code>" line since the mark.');
   return code;
 }

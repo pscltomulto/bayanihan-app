@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { artisan, resetRateLimits } from '../support/api/artisan';
+import {
+  artisan,
+  assertReportedTarget,
+  resetRateLimits,
+  reportedTarget,
+} from '../support/api/artisan';
 import { apiEnv, assertSafeTarget } from '../support/api/env';
 import { codeSince, logMark } from '../support/api/otp';
 import { phone } from '../support/api/phones';
@@ -14,6 +19,16 @@ test('the fixture helpers refuse any database that is not an _e2e one, or a remo
     /must end in _e2e/,
   );
   expect(() => assertSafeTarget('bayanihan_e2e', 'https://api.example.ph')).toThrow(/localhost/);
+});
+
+test('the reset trusts what Laravel reports, not the variables it was given', () => {
+  const safe = { database: 'bayanihan_e2e', redis: '14', cache: '15', configCached: false };
+  expect(() => assertReportedTarget(safe)).not.toThrow();
+  expect(() => assertReportedTarget({ ...safe, database: 'bayanihan' })).toThrow(/bayanihan/);
+  expect(() => assertReportedTarget({ ...safe, redis: '0' })).toThrow(/Redis/);
+  expect(() => assertReportedTarget({ ...safe, cache: '1' })).toThrow(/cache/);
+  expect(() => assertReportedTarget({ ...safe, configCached: true })).toThrow(/cached/);
+  expect(reportedTarget()).toEqual(safe);
 });
 
 test('a web app session: token, code from the log, sign-in by cookie, 419 and a readable 429', async () => {

@@ -1,8 +1,26 @@
 import { spawnSync } from 'node:child_process';
 import { apiDir, apiEnv, assertSafeTarget } from './env';
 
-export function artisan(args: string[], env: Record<string, string> = apiEnv) {
-  assertSafeTarget(env.DB_DATABASE);
+export type ReportedTarget = {
+  database: string;
+  redis: string;
+  cache: string;
+  configCached: boolean;
+};
+
+export function assertReportedTarget(target: ReportedTarget) {
+  const problems = [
+    !target.database.endsWith('_e2e') && `database "${target.database}" does not end in _e2e`,
+    target.redis !== '14' && `Redis database ${target.redis} is not 14`,
+    target.cache !== '15' && `Redis cache database ${target.cache} is not 15`,
+    target.configCached && 'the configuration is cached',
+  ].filter(Boolean);
+  if (problems.length > 0) {
+    throw new Error(`Refusing to reset the API: Laravel reports ${problems.join('; ')}.`);
+  }
+}
+
+function run(args: string[], env: Record<string, string>) {
   const result = spawnSync('php', ['artisan', ...args, '--no-interaction'], {
     cwd: apiDir,
     env: { ...process.env, ...env },
@@ -12,6 +30,36 @@ export function artisan(args: string[], env: Record<string, string> = apiEnv) {
     throw new Error(`php artisan ${args[0]} failed:\n${result.stdout}\n${result.stderr}`);
   }
   return result.stdout;
+}
+
+export function reportedTarget(env: Record<string, string> = apiEnv): ReportedTarget {
+  const out = run(
+    [
+      'tinker',
+      '--execute',
+      "echo PHP_EOL.json_encode([DB::connection()->getDatabaseName(), (string) config('database.redis.default.database'), (string) config('database.redis.cache.database'), app()->configurationIsCached()]);",
+    ],
+    env,
+  );
+  const [database, redis, cache, configCached] = JSON.parse(out.trim().split('\n').at(-1)!) as [
+    string,
+    string,
+    string,
+    boolean,
+  ];
+  return { database, redis, cache, configCached };
+}
+
+let verified = false;
+
+// Asks Laravel itself which database and Redis databases it would touch, once per process.
+export function artisan(args: string[], env: Record<string, string> = apiEnv) {
+  assertSafeTarget(env.DB_DATABASE);
+  if (!verified || env !== apiEnv) {
+    assertReportedTarget(reportedTarget(env));
+    if (env === apiEnv) verified = true;
+  }
+  return run(args, env);
 }
 
 export function tinker(php: string) {

@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { apiDir, apiEnv, apiUrl } from './e2e/support/api/env';
+import { apiDir, apiEnv, apiUrl, assertSafeTarget, e2eLog } from './e2e/support/api/env';
 
 const port = 4173;
 const withApi = !!process.env.E2E_API;
+if (withApi) assertSafeTarget();
 const apiSpecs = /[\\/]e2e[\\/]api[\\/]/;
 
 export default defineConfig({
@@ -45,7 +46,8 @@ export default defineConfig({
     {
       command: `npm run build && npm run preview -- --port ${port} --strictPort`,
       url: `http://localhost:${port}`,
-      reuseExistingServer: !process.env.CI,
+      // An already running preview may have been built for another API, so the API run always builds its own.
+      reuseExistingServer: !process.env.CI && !withApi,
       timeout: 120_000,
       env: { VITE_API_URL: apiUrl },
     },
@@ -53,7 +55,8 @@ export default defineConfig({
       ? [
           {
             // artisan serve rebuilds the child environment from .env; Laravel's router script serves from its cwd.
-            command: `php -S localhost:${new URL(apiUrl).port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+            // The app logs to stderr (LOG_CHANNEL=stderr), which goes to the e2e log only this process writes.
+            command: `php -S localhost:${new URL(apiUrl).port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php 2>> '${e2eLog}'`,
             cwd: join(apiDir, 'public'),
             env: apiEnv,
             url: `${apiUrl}/api/v1/health`,
