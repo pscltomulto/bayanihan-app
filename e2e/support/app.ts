@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './test';
 
 export async function openApp(page: Page, path = '/') {
   await page.goto(path);

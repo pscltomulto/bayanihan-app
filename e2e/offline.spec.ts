@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/test';
 
 async function openControlled(page: Page, path = '/') {
   await page.goto(path);

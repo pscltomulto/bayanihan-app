@@ -1,0 +1,123 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { api } from '@/api/client';
+import { errors } from '@/test/msw/fixtures';
+import { apiUrl } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
+import { renderRoute } from '@/test/renderRoute';
+import { keepPhone, rememberSignedIn, wasSignedIn } from './keep';
+
+function signedOut() {
+  server.use(
+    http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+  );
+}
+
+function setOnline(online: boolean) {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('signed out', () => {
+  test('any app address goes to Welcome, with no tab bar or rail', async () => {
+    signedOut();
+    const { router } = await renderRoute('/wallet');
+    expect(router.state.location.pathname).toBe('/welcome');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Neighbors helping neighbors in Dumaguete' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+    expect(screen.queryByTestId('nav-rail')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+  });
+
+  test('Welcome shows the update prompt when a new version is ready', async () => {
+    signedOut();
+    vi.mocked(useRegisterSW).mockReturnValue({
+      needRefresh: [true, vi.fn()],
+      offlineReady: [false, vi.fn()],
+      updateServiceWorker: vi.fn(() => Promise.resolve()),
+    });
+    await renderRoute('/welcome');
+    expect(screen.getByText('A new version is ready')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    vi.mocked(useRegisterSW).mockReset();
+  });
+
+  test('the sign-in screens are open to a guest', async () => {
+    signedOut();
+    const { router } = await renderRoute('/sign-in');
+    expect(router.state.location.pathname).toBe('/sign-in');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'What is your mobile number?' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('signed in', () => {
+  test('opening Welcome goes to Browse', async () => {
+    const { router } = await renderRoute('/welcome');
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Tasks near you' })).toBeInTheDocument();
+    expect(wasSignedIn()).toBe(true);
+  });
+
+  test('a 401 from any request ends the session: Phone with the notice and the kept number', async () => {
+    keepPhone('9175550123');
+    const { router } = await renderRoute('/wallet');
+    expect(screen.getByRole('heading', { level: 1, name: 'Wallet' })).toBeInTheDocument();
+
+    server.use(
+      http.patch(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    await act(async () => {
+      await api('/me', { method: 'PATCH', body: {} }).catch(() => undefined);
+    });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?expired=1');
+    const notice = (await screen.findByText('You were signed out.')).closest('[role="status"]');
+    expect(notice).toHaveTextContent('You were signed out. Sign in again to continue.');
+    expect(screen.getByRole('textbox', { name: 'Mobile number' })).toHaveValue('917 555 0123');
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+  });
+
+  test('a device that was signed in and finds its session gone opens the signed-out notice', async () => {
+    rememberSignedIn();
+    signedOut();
+    const { router } = await renderRoute('/');
+    expect(router.state.location.pathname).toBe('/sign-in');
+    expect(screen.getByText(/You were signed out\./)).toBeInTheDocument();
+  });
+});
+
+describe('opened offline', () => {
+  test('a device that was signed in opens the shell with the offline banner', async () => {
+    rememberSignedIn();
+    setOnline(false);
+    const { router } = await renderRoute('/wallet');
+    expect(router.state.location.pathname).toBe('/wallet');
+    expect(screen.getByRole('heading', { level: 1, name: 'Wallet' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'You are offline.',
+    );
+  });
+
+  test('a device that was never signed in opens Welcome, which says signing in needs a connection', async () => {
+    setOnline(false);
+    const { router } = await renderRoute('/');
+    expect(router.state.location.pathname).toBe('/welcome');
+    expect(screen.getByText(/Signing in needs a connection\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue with phone number' })).toBeDisabled();
+  });
+});

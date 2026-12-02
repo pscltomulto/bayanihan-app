@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test';
 import { openApp } from './support/app';
 
 test.use({ viewport: { width: 360, height: 760 } });

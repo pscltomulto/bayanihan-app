@@ -1,31 +1,34 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, waitFor } from '@testing-library/react';
 import { expect } from 'vitest';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { routes } from '@/app/router';
+import { createQueryClient } from '@/auth/queryClient';
 
 // The router empties a route's lazy object once it has loaded, so each test router gets copies.
-function fresh(list: RouteObject[]): RouteObject[] {
+function fresh(list: RouteObject[], extra: RouteObject[]): RouteObject[] {
   return list.map((route) => ({
     ...route,
     lazy: route.lazy && typeof route.lazy === 'object' ? { ...route.lazy } : route.lazy,
-    children: route.children && fresh(route.children),
-  })) as RouteObject[];
-}
-
-function withExtraScreens(extra: RouteObject[]): RouteObject[] {
-  return fresh(routes).map((shell) => ({
-    ...shell,
-    children: shell.children?.map((frame) => ({
-      ...frame,
-      children: [...extra, ...(frame.children ?? [])],
-    })),
+    children:
+      route.children &&
+      (route.id === 'screens'
+        ? [...extra, ...fresh(route.children, [])]
+        : fresh(route.children, extra)),
   })) as RouteObject[];
 }
 
 export async function renderRoute(path: string, extraScreens: RouteObject[] = []) {
-  const router = createMemoryRouter(withExtraScreens(extraScreens), { initialEntries: [path] });
-  const view = render(<RouterProvider router={router} />);
-  await waitFor(() => expect(router.state.initialized).toBe(true));
-  await act(() => Promise.resolve());
-  return { router, ...view };
+  const client = createQueryClient();
+  const router = createMemoryRouter(fresh(routes, extraScreens), { initialEntries: [path] });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await waitFor(() => {
+    expect(router.state.initialized).toBe(true);
+    expect(document.querySelector('main h1')).not.toBeNull();
+  });
+  return { router, client, ...view };
 }

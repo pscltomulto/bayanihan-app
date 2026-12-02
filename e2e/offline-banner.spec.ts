@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test';
 import { u0Tokens } from './fixtures/u0-tokens';
 import { openApp } from './support/app';
 

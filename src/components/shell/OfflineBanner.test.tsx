@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { rememberSignedIn } from '@/auth/keep';
 import { renderRoute } from '@/test/renderRoute';
 import { OfflineBanner } from './OfflineBanner';
 
@@ -63,6 +64,7 @@ describe('OfflineBanner', () => {
   });
 
   test('sits right under the screen title', async () => {
+    rememberSignedIn();
     setOnline(false);
     await renderRoute('/wallet');
     const heading = screen.getByRole('heading', { level: 1, name: 'Wallet' });
@@ -70,6 +72,7 @@ describe('OfflineBanner', () => {
   });
 
   test('also shows on the error screen', async () => {
+    rememberSignedIn();
     setOnline(false);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await renderRoute('/broken', [

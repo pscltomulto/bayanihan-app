@@ -1,4 +1,6 @@
 export const en = {
+  boot: { loading: 'Opening Bayanihan…' },
+  common: { back: 'Back', tryAgain: 'Try again' },
   language: { label: 'Language', en: 'English', fil: 'Filipino' },
   welcome: {
     title: 'Neighbors helping neighbors in Dumaguete',
@@ -8,6 +10,19 @@ export const en = {
   },
   phone: {
     title: 'What is your mobile number?',
+    label: 'Mobile number',
+    prefix: '+63',
+    hint: 'We will text you a 6-digit code.',
+    privacy: 'We use your number only to sign you in and about your tasks.',
+    send: 'Send code',
+    sending: 'Sending code…',
+    offline: 'Connect to mobile data or Wi-Fi to get your code.',
+    invalid: 'Enter a Philippine mobile number, e.g. 09XXXXXXXXX.',
+    tooManyLead: 'Too many codes for this number.',
+    tooManyRetry: 'You can ask again in <time/>.',
+    failedLead: 'We could not send the code.',
+    expiredLead: 'You were signed out.',
+    expired: 'Sign in again to continue.',
   },
   offline: { lead: 'You are offline.' },
   retry: { done: 'You can try again now.' },

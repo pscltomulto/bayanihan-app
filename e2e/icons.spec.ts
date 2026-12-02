@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/test';
 import { splashScreens } from './fixtures/splash';
 
 const teal = [15, 118, 110] as const;
