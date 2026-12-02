@@ -7,7 +7,7 @@ import { ApiError } from '@/api/errors';
 import { applyApiErrors } from './applyApiErrors';
 import { FormAlert } from './FormAlert';
 import { RetryNotice } from './RetryNotice';
-import { formatCountdown, useCountdown } from './useCountdown';
+import { deadlineIn, formatCountdown, useCountdown, type Deadline } from './useCountdown';
 
 type Values = { display_name: string; bio: string };
 
@@ -117,11 +117,11 @@ describe('formatCountdown', () => {
   });
 });
 
-function Countdown({ seconds }: { seconds: number }) {
-  const left = useCountdown(seconds);
+function Countdown({ event }: { event: Deadline }) {
+  const left = useCountdown(event);
   return (
     <>
-      <RetryNotice seconds={left} startedWith={seconds}>
+      <RetryNotice seconds={left} deadline={event}>
         {(time) => <>You can ask again in {time}.</>}
       </RetryNotice>
       <button type="button" disabled={left > 0}>
@@ -138,7 +138,7 @@ describe('RetryNotice and useCountdown', () => {
 
   test('counts 42:10 down to 0:00 and keeps the action disabled until then', () => {
     vi.useFakeTimers();
-    render(<Countdown seconds={2530} />);
+    render(<Countdown event={deadlineIn(2530)} />);
     const button = screen.getByRole('button', { name: 'Send code' });
     expect(
       screen.getByText(/You can ask again in/, { selector: '[data-countdown]' }),
@@ -162,23 +162,54 @@ describe('RetryNotice and useCountdown', () => {
 
   test('announces once at the start and once at the end, never every second', () => {
     vi.useFakeTimers();
-    render(<Countdown seconds={5} />);
+    render(<Countdown event={deadlineIn(5)} />);
     const live = screen.getByTestId('retry-live');
     expect(live).toHaveAttribute('aria-live', 'polite');
     const heard = [live.textContent];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       act(() => {
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(500);
       });
       if (live.textContent !== heard.at(-1)) heard.push(live.textContent);
     }
 
-    expect(heard).toEqual(['You can ask again in 0:05.', 'You can try again now.']);
+    expect(heard).toEqual(['', 'You can ask again in 0:05.', 'You can try again now.']);
+  });
+
+  test('a second refusal with the same wait restarts the countdown', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Countdown event={deadlineIn(5)} />);
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    const visible = () =>
+      screen.getByText(/You can ask again in/, { selector: '[data-countdown]' });
+    expect(visible()).toHaveTextContent('0:02');
+    rerender(<Countdown event={deadlineIn(5)} />);
+    expect(visible()).toHaveTextContent('0:05');
+  });
+
+  test('two refusals with the same wait are both announced', () => {
+    vi.useFakeTimers();
+    const first = deadlineIn(60);
+    const { rerender } = render(<Countdown event={first} />);
+    const live = screen.getByTestId('retry-live');
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(live).toHaveTextContent('You can ask again in 1:00.');
+
+    rerender(<Countdown event={{ ...first }} />);
+    expect(live).toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(live).toHaveTextContent('You can ask again in 1:00.');
   });
 
   test('the visible countdown is not itself a live region', () => {
     vi.useFakeTimers();
-    render(<Countdown seconds={30} />);
+    render(<Countdown event={deadlineIn(30)} />);
     const visible = screen.getByText(/You can ask again in/, { selector: '[data-countdown]' });
     expect(visible.closest('[aria-live]')).toBeNull();
     expect(visible.closest('[role="status"], [role="alert"]')).toBeNull();

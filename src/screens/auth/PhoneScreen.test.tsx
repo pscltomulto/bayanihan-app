@@ -165,6 +165,29 @@ describe('Phone', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send code' })).toBeEnabled());
   });
 
+  test('two refusals with the same wait are both shown and announced', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(apiUrl('/auth/otp/request'), () =>
+        HttpResponse.json(
+          { ...errors.tooMany, errors: { retry_after: 1 } },
+          { status: 429, headers: { 'Retry-After': '1' } },
+        ),
+      ),
+    );
+    const { field } = await openPhone();
+    await user.type(field, '9175550123');
+    const live = screen.getByTestId('retry-live');
+    for (let round = 0; round < 2; round++) {
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Send code' })).toBeEnabled());
+      await user.click(screen.getByRole('button', { name: 'Send code' }));
+      expect(
+        await screen.findByText(/Too many codes/, { selector: '[data-countdown] *' }),
+      ).toBeVisible();
+      await waitFor(() => expect(live).toHaveTextContent('You can ask again in 0:01.'));
+    }
+  });
+
   test('offline: the banner says why, Send code is disabled and nothing is sent', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const sent = recordRequests();

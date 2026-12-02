@@ -12,7 +12,7 @@ import { requestCode } from '@/auth/otp';
 import { applyApiErrors } from '@/components/forms/applyApiErrors';
 import { Alert, FormAlert } from '@/components/forms/FormAlert';
 import { RetryNotice } from '@/components/forms/RetryNotice';
-import { useCountdown } from '@/components/forms/useCountdown';
+import { deadlineIn, useCountdown, type Deadline } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
@@ -40,8 +40,8 @@ export default function PhoneScreen() {
   });
   const fieldError = form.formState.errors.phone?.message;
 
-  const [refusal, setRefusal] = useState<{ seconds: number } | null>(null);
-  const wait = useCountdown(refusal?.seconds ?? null);
+  const [refusal, setRefusal] = useState<Deadline | null>(null);
+  const wait = useCountdown(refusal);
   const [failure, setFailure] = useState<'server' | 'network' | null>(null);
 
   const send = useMutation({
@@ -50,7 +50,7 @@ export default function PhoneScreen() {
     onSuccess: (sent) => void navigate('/sign-in/code', { state: sent }),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 429) {
-        setRefusal({ seconds: error.retryAfter ?? 60 });
+        setRefusal(deadlineIn(error.retryAfter ?? 60));
       } else if (error instanceof ApiError && error.status === 422) {
         applyApiErrors(form, error, ['phone']);
       } else {
@@ -150,7 +150,7 @@ export default function PhoneScreen() {
           </p>
         )}
       </div>
-      <RetryNotice seconds={wait} startedWith={refusal?.seconds ?? 0}>
+      <RetryNotice seconds={wait} deadline={refusal}>
         {(time) => (
           <>
             <strong>{t('phone.tooManyLead')}</strong>{' '}

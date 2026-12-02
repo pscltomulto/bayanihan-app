@@ -8,7 +8,12 @@ import { requestCode, type CodeSent } from '@/auth/otp';
 import { completeSignIn, verifyCode } from '@/auth/signIn';
 import { FormAlert } from '@/components/forms/FormAlert';
 import { RetryNotice } from '@/components/forms/RetryNotice';
-import { formatCountdown, useCountdown } from '@/components/forms/useCountdown';
+import {
+  deadlineIn,
+  formatCountdown,
+  useCountdown,
+  type Deadline,
+} from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { cn } from '@/lib/utils';
 import { AuthScreen, PrimaryButton, Spinner } from './AuthScreen';
@@ -19,10 +24,6 @@ type Problem =
   | { kind: 'expired' }
   | { kind: 'locked' }
   | { kind: 'failed'; reason: 'server' | 'network' };
-
-function secondsLeft(sent: CodeSent) {
-  return Math.max(0, Math.ceil(sent.resendIn - (Date.now() - sent.sentAt) / 1000));
-}
 
 export default function CodeScreen() {
   const initial = useLocation().state as CodeSent | null;
@@ -37,14 +38,14 @@ function EnterCode({ initial }: { initial: CodeSent }) {
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [closed, setClosed] = useState(false);
-  const [resendRefusal, setResendRefusal] = useState<{ seconds: number } | null>(null);
+  const [resendRefusal, setResendRefusal] = useState<Deadline | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const submitted = useRef<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
 
-  const resendStart = useMemo(() => secondsLeft(sent), [sent]);
-  const resendWait = useCountdown(resendStart);
-  const refusedWait = useCountdown(resendRefusal?.seconds ?? null);
+  const resendDeadline = useMemo(() => deadlineIn(sent.resendIn, sent.sentAt), [sent]);
+  const resendWait = useCountdown(resendDeadline);
+  const refusedWait = useCountdown(resendRefusal);
 
   const verify = useMutation({
     mutationFn: (entered: string) => verifyCode(sent.phone, entered),
@@ -83,7 +84,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 429) {
-        setResendRefusal({ seconds: error.retryAfter ?? 60 });
+        setResendRefusal(deadlineIn(error.retryAfter ?? 60));
       } else {
         setProblem({
           kind: 'failed',
@@ -211,7 +212,7 @@ function EnterCode({ initial }: { initial: CodeSent }) {
       {problem?.kind === 'failed' && (
         <FormAlert className="mt-3">{t(`errors.${problem.reason}`)}</FormAlert>
       )}
-      <RetryNotice seconds={refusedWait} startedWith={resendRefusal?.seconds ?? 0} className="mt-3">
+      <RetryNotice seconds={refusedWait} deadline={resendRefusal} className="mt-3">
         {(time) => (
           <>
             <strong>{t('phone.tooManyLead')}</strong>{' '}

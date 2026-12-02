@@ -232,6 +232,24 @@ describe('Code', () => {
     expect(await screen.findByText(/Resend in/)).toHaveTextContent('Resend in 1:00');
   });
 
+  test('a second resend with the same resend_in starts the timer again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    server.use(
+      http.post(apiUrl('/auth/otp/request'), () =>
+        HttpResponse.json({ data: { expires_in: 300, resend_in: 60 } }, { status: 202 }),
+      ),
+    );
+    await openCode({ ...sentNow(), sentAt: Date.now() - 61_000 });
+    await user.click(screen.getByRole('button', { name: 'Resend code' }));
+    expect(await screen.findByText(/Resend in/)).toHaveTextContent('Resend in 1:00');
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    await user.click(await screen.findByRole('button', { name: 'Resend code' }));
+    expect(await screen.findByText(/Resend in/)).toHaveTextContent('Resend in 1:00');
+  });
+
   test('a refused resend shows the wait and that the last code still works', async () => {
     const user = userEvent.setup();
     server.use(
