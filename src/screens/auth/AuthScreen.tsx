@@ -16,6 +16,7 @@ export function AuthScreen({
   welcome = false,
   centered = false,
   copy,
+  barTitle = false,
   children,
 }: {
   title: ReactNode;
@@ -28,6 +29,8 @@ export function AuthScreen({
   centered?: boolean;
   /** The screen's i18n namespace; a screen not yet in Filipino is marked English. */
   copy?: string;
+  /** The title sits in the bar next to Back, as on the profile screens. */
+  barTitle?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -42,7 +45,12 @@ export function AuthScreen({
   const content = (
     <>
       {back && (
-        <div className="flex min-h-14 items-center pt-[calc(0.5rem+env(safe-area-inset-top))] pr-2 pb-1 pl-2 lg:hidden">
+        <div
+          className={cn(
+            'flex min-h-14 items-center pt-[calc(0.5rem+env(safe-area-inset-top))] pr-2 pb-1 pl-2',
+            !barTitle && 'lg:hidden',
+          )}
+        >
           <Link
             to={back}
             aria-label={t('common.back')}
@@ -50,6 +58,14 @@ export function AuthScreen({
           >
             <ChevronLeft size={24} aria-hidden="true" />
           </Link>
+          {barTitle && (
+            <h1
+              tabIndex={-1}
+              className="m-0 ml-1 text-[1.25rem] leading-tight font-bold focus:outline-none"
+            >
+              {title}
+            </h1>
+          )}
         </div>
       )}
       {top}
@@ -66,19 +82,21 @@ export function AuthScreen({
         )}
       >
         {banner}
-        <h1
-          tabIndex={-1}
-          className={cn(
-            'focus:outline-none',
-            welcome
-              ? 'mt-2 mb-1.5 text-[1.75rem] leading-[34px] font-bold tracking-[-0.02em] lg:sr-only'
-              : centered
-                ? 'order-2 mt-3 mb-1 text-section'
-                : 'mt-2 mb-1.5 text-title',
-          )}
-        >
-          {title}
-        </h1>
+        {!(barTitle && back) && (
+          <h1
+            tabIndex={-1}
+            className={cn(
+              'focus:outline-none',
+              welcome
+                ? 'mt-2 mb-1.5 text-[1.75rem] leading-[34px] font-bold tracking-[-0.02em] lg:sr-only'
+                : centered
+                  ? 'order-2 mt-3 mb-1 text-section'
+                  : 'mt-2 mb-1.5 text-title',
+            )}
+          >
+            {title}
+          </h1>
+        )}
         {children}
       </div>
       <div
@@ -113,15 +131,18 @@ export function PrimaryButton({
   disabled,
   type = 'submit',
   onClick,
+  form,
 }: {
   children: ReactNode;
   disabled?: boolean;
   type?: 'submit' | 'button';
   onClick?: () => void;
+  form?: string;
 }) {
   return (
     <button
       type={type}
+      form={form}
       disabled={disabled}
       onClick={onClick}
       className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-pri px-4 text-[0.9375rem] font-bold text-pri-fg disabled:opacity-50"

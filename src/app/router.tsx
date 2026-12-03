@@ -65,6 +65,12 @@ export const routes: RouteObject[] = [
                 ],
               },
               {
+                path: 'profile',
+                lazy: {
+                  Component: async () => (await import('@/screens/profile/ProfileScreen')).default,
+                },
+              },
+              {
                 path: 'first-run',
                 lazy: {
                   Component: async () => (await import('@/screens/auth/FirstRunScreen')).default,

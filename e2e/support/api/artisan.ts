@@ -97,3 +97,13 @@ export function closeAccount(local: string) {
 export function e164Of(local: string) {
   return e164(local);
 }
+
+// A staff member with confirmed two-factor, as the admin services require.
+const staff =
+  "($staff = App\\Models\\AdminUser::query()->where('email', 'e2e-staff@example.test')->first() ?? App\\Models\\AdminUser::factory()->create(['role' => 'owner', 'email' => 'e2e-staff@example.test']))";
+
+export function suspendUser(local: string, reason: string) {
+  tinker(
+    `${staff}; app(App\\Services\\Admin\\UserAdminService::class)->suspend($staff, App\\Models\\User::query()->where('phone', '${e164(local)}')->firstOrFail(), ${JSON.stringify(reason)});`,
+  );
+}
