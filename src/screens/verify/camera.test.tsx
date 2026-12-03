@@ -129,6 +129,19 @@ describe('ID and selfie camera', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/verify/photos'));
   });
 
+  test('a blocked front camera offers the selfie upload', async () => {
+    const { user, router } = await start();
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Take photo' }));
+    getUserMedia.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    await user.click(await screen.findByRole('button', { name: 'Use this photo' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'The camera is blocked' }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Upload a selfie' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify/photos'));
+  });
+
   test('after a blurry rejection the camera shows the matching tip', async () => {
     server.use(
       http.get(apiUrl('/me'), () =>

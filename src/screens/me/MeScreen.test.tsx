@@ -44,7 +44,7 @@ const tier1: Partial<Me> = {
 };
 
 describe('Me', () => {
-  test('while the profile loads, the app says it is opening', async () => {
+  test('has no skeleton of its own: the account loads at start-up, so the boot state shows until it arrives', async () => {
     server.use(
       http.get(apiUrl('/me'), async () => {
         await delay(300);
@@ -213,5 +213,35 @@ describe('What tiers mean', () => {
     await renderRoute('/tiers');
     expect(screen.getByText('You have every tier. Thank you for verifying.')).toBeVisible();
     expect(screen.getByText('Post up to 5,000 pts · ₱5,000 a task')).toBeVisible();
+  });
+});
+
+describe('Tier and standing', () => {
+  const label = /Tier \d ·|Standing \d+ ·|You are here/;
+
+  test('appear on Me and the tiers explainer', async () => {
+    as(tier1);
+    const me = await renderRoute('/me');
+    expect(screen.getByText(/Tier 1 · Profile complete/)).toBeVisible();
+    expect(screen.getByText(/Standing \d+ ·/)).toBeVisible();
+    me.unmount();
+    await renderRoute('/tiers');
+    expect(screen.getByText('You are here')).toBeVisible();
+  });
+
+  test.each([
+    '/',
+    '/my-tasks',
+    '/post',
+    '/wallet',
+    '/notifications',
+    '/profile',
+    '/verify',
+    '/verify/status',
+    '/first-run',
+  ])('do not appear on %s', async (path) => {
+    as(tier1);
+    await renderRoute(path);
+    expect(document.body.textContent).not.toMatch(label);
   });
 });
