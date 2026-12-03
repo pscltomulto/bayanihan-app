@@ -9,7 +9,6 @@ const tones = {
   bad: 'bg-bad-soft text-bad-ink',
 };
 
-// The centred icon, title and text used by empty, blocked and result states (u0 "bstate").
 export function StateBlock({
   icon,
   tone,
