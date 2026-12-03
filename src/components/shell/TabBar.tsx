@@ -31,7 +31,7 @@ export function TabBar() {
                 {({ isActive }) => (
                   <>
                     <span
-                      className={`grid h-[30px] w-14 place-items-center rounded-full ${isActive ? 'bg-pri-soft' : ''}`}
+                      className={`grid h-[30px] w-full max-w-14 place-items-center rounded-full ${isActive ? 'bg-pri-soft' : ''}`}
                     >
                       <Icon size={24} aria-hidden="true" />
                     </span>
