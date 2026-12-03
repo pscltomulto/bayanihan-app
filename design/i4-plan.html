@@ -40,6 +40,7 @@ th{color:var(--muted);font-weight:600}
 .tag.real{background:var(--ok-soft);color:var(--ok-ink)}
 .tag.sim{background:var(--warn-soft);color:var(--warn-ink)}
 .tag.unit{background:var(--pri-soft);color:var(--pri-ink)}
+.tag.req{background:var(--soft,#F5F5F4);color:inherit;border:1px solid var(--ok-ink)}
 .tag.gap{background:var(--bad-soft);color:var(--bad-ink)}
 .qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
 .qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
@@ -62,6 +63,7 @@ th{color:var(--muted);font-weight:600}
 <li><a href="#tests">How tests reach the API</a></li>
 <li><a href="#tasks">Tasks</a></li>
 <li><a href="#coverage">Every U1 state</a></li>
+<li><a href="#deviations">Differences from the mockup</a></li>
 <li><a href="#packages">Packages</a></li>
 <li><a href="#offline">Offline and install</a></li>
 <li><a href="#risks">Risks</a></li>
@@ -146,30 +148,39 @@ th{color:var(--muted);font-weight:600}
 </ol>
 
 <h2 id="coverage">Every U1 state and how it is tested</h2>
-<p><span class="tag real">real API</span> produced by the real API in the browser test · <span class="tag sim">simulated</span> imitated in the browser · <span class="tag unit">screen test</span> recorded answers only (no API call involved) · <span class="tag gap">API gap</span> the API can't do it yet. Every state also has a screen test.</p>
+<p><span class="tag real">real API</span> produced by the real API and shown on the real screens in the browser test · <span class="tag req">real API: request only</span> the real API's answer is checked by a direct request, because the screens refuse it first; the screen state itself is covered by a stubbed test · <span class="tag sim">simulated</span> imitated in the browser · <span class="tag unit">screen test</span> recorded answers only (no API call involved) · <span class="tag gap">API gap</span> the API can't do it yet. <code>e2e/u1-coverage.spec.ts</code> reads the States column and fails if a state has no declared test.</p>
 <div class="tablewrap"><table>
 <thead><tr><th scope="col">Screen</th><th scope="col">States</th><th scope="col">Tested by</th></tr></thead>
 <tbody>
-<tr><td>Welcome</td><td>default; Filipino; offline; update ready</td><td><span class="tag unit">screen test</span> <span class="tag sim">offline</span></td></tr>
-<tr><td>Phone number</td><td>empty, typing; invalid number (422); sending; too many codes with countdown (429); offline; server error</td><td><span class="tag real">422, 429, sending</span> <span class="tag sim">offline, server error</span></td></tr>
-<tr><td>Code</td><td>empty with autofill; typing; checking; wrong code with tries left (422); expired (422); locked after 5 (429); resend countdown; resend ready; resend refused (429); account closed (403); offline, sent when back</td><td><span class="tag real">all API answers</span> <span class="tag sim">offline</span></td></tr>
-<tr><td>Before you start</td><td>default; Terms and Privacy open; "Not now" signs out; saving; save failed</td><td><span class="tag real">sign-out</span> <span class="tag real">consent recorded</span> <span class="tag">saving / failed</span></td></tr>
-<tr><td>First run</td><td>tier 0 checklist; "Look around first"</td><td><span class="tag real">from real profile</span></td></tr>
-<tr><td>Browse setup card</td><td>tier 0 only; "N of 5 done"; hidden for the visit</td><td><span class="tag real">real</span></td></tr>
-<tr><td>Profile setup</td><td>empty; partly done; photo source; uploading with %; photo refused (422); field errors (422); saving; offline, entries kept; suspended (403); too many (429); signed out (401)</td><td><span class="tag real">422, 403, 401, upload</span> <span class="tag sim">offline</span> <span class="tag sim">429 if the limit is too high to reach</span></td></tr>
-<tr><td>Barangay picker</td><td>loading; list; search; no match; chosen; could not load</td><td><span class="tag real">GET /barangays</span> <span class="tag real">saving the choice</span></td></tr>
-<tr><td>You can now post + skills</td><td>success; up to 5 chosen; 6th blocked; saving; failed (422); skipped</td><td><span class="tag real">GET /categories</span> <span class="tag real">saving</span></td></tr>
-<tr><td>Me cards</td><td>loading; tier 0; tier 1; tier 2; ID pending; rejected; approved; re-verify needed; account review; offline</td><td><span class="tag real">each from a real account</span> <span class="tag sim">offline</span></td></tr>
-<tr><td>What tiers mean</td><td>you are at tier 0, 1, 2</td><td><span class="tag real">real</span> (limits quoted from the spec: gap L5)</td></tr>
-<tr><td>Verify your ID: intro</td><td>default; ID type list; consent ticked / not; re-verification wording; finish profile first (403); already waiting (409); already verified (409)</td><td><span class="tag real">403, 409</span> <span class="tag real">ID consent stored</span></td></tr>
+<tr><td>Welcome</td><td>default; Filipino; offline; update ready</td><td><span class="tag unit">screen test: all</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Phone number</td><td>empty, typing; invalid number (422); sending; too many codes with countdown (429); offline; server error</td><td><span class="tag real">422, 429</span> <span class="tag unit">screen test: typing, sending</span> <span class="tag sim">offline, server error</span></td></tr>
+<tr><td>Code</td><td>empty with autofill; typing; checking; wrong code with tries left (422); expired (422); locked after 5 (429); resend countdown; resend ready; resend refused (429); account closed (403); offline, sent when back</td><td><span class="tag real">wrong code, expired, resend refused, account closed, sent when back</span> <span class="tag unit">screen test: autofill, typing, checking, locked after 5, resend countdown and ready</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Before you start</td><td>default; Terms and Privacy open; "Not now" signs out; saving; save failed</td><td><span class="tag real">default, "Not now" signs out, consent recorded</span> <span class="tag unit">screen test: Terms and Privacy open, saving, save failed, sign-out after the session ended</span></td></tr>
+<tr><td>First run</td><td>tier 0 checklist; "Look around first"</td><td><span class="tag real">checklist from the real profile</span> <span class="tag unit">screen test: "Look around first"</span></td></tr>
+<tr><td>Browse setup card</td><td>tier 0 only; "N of 5 done"; hidden for the visit</td><td><span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Profile setup</td><td>empty; partly done; photo source; uploading with %; photo refused (422); field errors (422); saving; offline, entries kept; suspended (403); too many (429); signed out (401)</td><td><span class="tag real">partly done, upload, suspended (403)</span> <span class="tag req">422 name and photo: request only; UI: stubbed</span> <span class="tag unit">screen test: empty, photo source, saving, offline, 401</span> <span class="tag sim">429 (the limit is too high to reach)</span></td></tr>
+<tr><td>Barangay picker</td><td>loading; list; search; no match; chosen; could not load</td><td><span class="tag real">GET /barangays, chosen</span> <span class="tag unit">screen test: loading, search, no match, could not load</span></td></tr>
+<tr><td>You can now post + skills</td><td>success; up to 5 chosen; 6th blocked; saving; failed (422); skipped</td><td><span class="tag real">GET /categories, success, up to 5, 6th blocked</span> <span class="tag unit">screen test: saving, failed, skipped</span></td></tr>
+<tr><td>Me cards</td><td>loading; tier 0; tier 1; tier 2; ID pending; rejected; approved; re-verify needed; account review; offline</td><td><span class="tag real">tier 0, 1, 2, pending, rejected, approved, re-verify, review</span> <span class="tag unit">screen test: loading (the boot state), offline</span></td></tr>
+<tr><td>What tiers mean</td><td>you are at tier 0, 1, 2</td><td><span class="tag unit">screen test: all</span> (limits quoted from the spec: gap L5)</td></tr>
+<tr><td>Verify your ID: intro</td><td>default; ID type list; consent ticked / not; re-verification wording; finish profile first (403); already waiting (409); already verified (409)</td><td><span class="tag real">ID consent stored with the send</span> <span class="tag req">403, 409: request only; UI: stubbed</span> <span class="tag unit">screen test: default, ID types, consent, re-verification, finish profile first, already waiting, already verified</span></td></tr>
 <tr><td>ID camera</td><td>before the camera; browser asks; live with frame; check photo; camera blocked; desktop upload; tip after a blurry rejection</td><td><span class="tag unit">screen test</span> <span class="tag sim">test camera (Chrome)</span></td></tr>
 <tr><td>Selfie camera</td><td>live with oval and tips; check selfie; camera blocked; desktop upload</td><td><span class="tag unit">screen test</span> <span class="tag sim">test camera (Chrome)</span></td></tr>
-<tr><td>Check and send</td><td>ready; sending with %; failed, photos kept; offline; file refused (422); suspended (403); too many (429); sent</td><td><span class="tag real">sent, 422, 403, 409</span> <span class="tag sim">failed, offline, 429</span></td></tr>
-<tr><td>ID check details</td><td>loading; pending; approved; rejected: blurry, name mismatch, expired, other; under 18 (no resend); never sent; could not load</td><td><span class="tag real">each reason</span> <span class="tag sim">could not load</span></td></tr>
-<tr><td>Welcome-back notices</td><td>verify again (once); account review (once)</td><td><span class="tag real">real</span></td></tr>
-<tr><td>Blocked "Post a task"</td><td>profile not finished; verify again; under review; suspended; closed</td><td><span class="tag real">real</span></td></tr>
+<tr><td>Check and send</td><td>ready; sending with %; failed, photos kept; offline; file refused (422); suspended (403); too many (429); sent</td><td><span class="tag real">ready, sent</span> <span class="tag req">422 GIF and consent, 409: request only; UI: stubbed</span> <span class="tag unit">screen test: sending, failed, offline, 422, 403</span> <span class="tag sim">429</span></td></tr>
+<tr><td>ID check details</td><td>loading; pending; approved; rejected: blurry, name mismatch, expired, other; under 18 (no resend); never sent; could not load</td><td><span class="tag real">each rejection reason, under 18</span> <span class="tag unit">screen test: loading, pending, approved, never sent, could not load</span></td></tr>
+<tr><td>Welcome-back notices</td><td>verify again (once); account review (once)</td><td><span class="tag real">verify again and account review, each once across a reload</span> <span class="tag unit">screen test: tier 1 gets none, shown again after the reason ends, per account</span></td></tr>
+<tr><td>Blocked "Post a task"</td><td>profile not finished; verify again; under review; suspended; closed</td><td><span class="tag real">profile not finished</span> <span class="tag unit">screen test: verify again, under review, suspended, closed</span></td></tr>
 <tr><td>You were signed out</td><td>any 401: sign-in screen, number kept</td><td><span class="tag real">real "Sign out everywhere"</span></td></tr>
 </tbody></table></div>
+
+<h2 id="deviations">Where the build differs from the mockup</h2>
+<ul>
+<li><b>Me loading:</b> no skeleton. The account is loaded at start-up, before any screen shows, so Me opens with the app's "Opening Bayanihan…" boot state instead; a skeleton could never be reached.</li>
+<li><b>Type of ID:</b> the phone's own list (a native select) instead of a bottom sheet.</li>
+<li><b>Upload path:</b> "Continue" leads to Check and send instead of sending from the upload page.</li>
+<li><b>"Contact support":</b> left out until the spec names a support channel.</li>
+<li><b>Terms and Privacy:</b> placeholder pages until the documents are ready.</li>
+</ul>
 
 <h2 id="packages">Packages and versions</h2>
 <p>All were on your approved list (decision 0012). Versions checked on the npm registry today; two are one small fix newer than the approved table, which the rules allow.</p>
