@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IdCard, Phone, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
-import { landingFor } from '@/auth/guards';
+import { landingFor, returnPath } from '@/auth/guards';
 import { meQuery, useMe } from '@/auth/session';
 import { signOut } from '@/auth/signOut';
 import { FormAlert } from '@/components/forms/FormAlert';
@@ -19,6 +19,7 @@ export default function StartScreen() {
   const me = useMe();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const from = returnPath((useLocation().state as { from?: unknown } | null)?.from);
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const accept = useMutation({
@@ -33,9 +34,11 @@ export default function StartScreen() {
         })
       ).data,
     networkMode: 'always',
-    onSuccess: (user) => {
+    onSuccess: async (user) => {
+      // A GET /me sent before the answer would put the old consent back.
+      await client.cancelQueries(meQuery);
       client.setQueryData(meQuery.queryKey, user);
-      void navigate(landingFor(user), { replace: true });
+      void navigate(from ?? landingFor(user), { replace: true });
     },
     onError: (error) =>
       setProblem(error instanceof ApiError && error.status === 422 ? 'outdated' : 'failed'),

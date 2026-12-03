@@ -25,21 +25,30 @@ function Landing() {
 
 export function RequireAuth() {
   const session = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (session.kind === 'signed-out') {
     return <Navigate to={session.expired ? '/sign-in?expired=1' : '/welcome'} replace />;
   }
   // Every write is refused until the Terms and Privacy notice are accepted.
   if (session.kind === 'signed-in' && session.me?.consent.required && pathname !== '/start') {
-    return <Navigate to="/start" replace />;
+    return <Navigate to="/start" replace state={{ from: pathname + search }} />;
   }
   return <Outlet />;
 }
 
+// Only a path inside the app: browsers read '//host' and '/\host' as another site.
+export function returnPath(from: unknown) {
+  return typeof from === 'string' && /^\/(?![/\\])/.test(from) && !from.startsWith('/start')
+    ? from
+    : null;
+}
+
 export function RequireConsentPending() {
   const session = useSession();
+  const location = useLocation();
   if (session.kind === 'signed-in' && session.me && !session.me.consent.required) {
-    return <Navigate to={landingFor(session.me)} replace />;
+    const from = returnPath((location.state as { from?: unknown } | null)?.from);
+    return <Navigate to={from ?? landingFor(session.me)} replace />;
   }
   return <Outlet />;
 }

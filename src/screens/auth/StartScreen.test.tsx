@@ -10,7 +10,8 @@ import { consentedNewUser, errors, meExample, newUserExample } from '@/test/msw/
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
-import { showSetupCardAgain } from '@/screens/BrowseScreen';
+import { forgetVisit } from '@/auth/visit';
+import { signOut } from '@/auth/signOut';
 
 function signedInAs(user: Me) {
   server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: user })));
@@ -29,7 +30,8 @@ function accepting(answer: () => Response | Promise<Response>) {
 
 beforeEach(() => {
   localStorage.clear();
-  showSetupCardAgain();
+  sessionStorage.clear();
+  forgetVisit();
 });
 
 afterEach(() => {
@@ -130,6 +132,92 @@ describe('Before you start', () => {
     expect(keptPhone()).toBeNull();
   });
 
+  test('Not now after the session already ended still forgets this device and opens Welcome', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    rememberSignedIn();
+    keepPhone('9175550123');
+    sessionStorage.setItem(`bayanihan.profile-draft.${newUserExample.ulid}`, '{"bio":"x"}');
+    server.use(
+      http.delete(apiUrl('/auth/token'), () =>
+        HttpResponse.json(errors.unauthenticated, { status: 401 }),
+      ),
+    );
+    const { router } = await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'Not now, sign out' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+    expect(screen.queryByText(/Could not sign you out/)).toBeNull();
+    expect(wasSignedIn()).toBe(false);
+    expect(keptPhone()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  test('Not now that cannot reach the server says so and stays', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    rememberSignedIn();
+    server.use(http.delete(apiUrl('/auth/token'), () => HttpResponse.error()));
+    const { router } = await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'Not now, sign out' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not sign you out. Check your connection and try again.',
+    );
+    expect(router.state.location.pathname).toBe('/start');
+    expect(wasSignedIn()).toBe(true);
+  });
+
+  test('a GET /me still on its way when I agree lands does not bring the screen back', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    let stale = false;
+    server.use(
+      http.get(apiUrl('/me'), async () => {
+        if (stale) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        return HttpResponse.json({ data: newUserExample });
+      }),
+    );
+    accepting(() => HttpResponse.json({ data: consentedNewUser }));
+    const { router, client } = await renderRoute('/start');
+    stale = true;
+    void client.invalidateQueries({ queryKey: ['me'] });
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/first-run'));
+    act(() => release());
+    await act(() => delay(50));
+    expect(router.state.location.pathname).toBe('/first-run');
+    expect(client.getQueryData<Me>(['me'])?.consent.required).toBe(false);
+  });
+
+  test('after agreeing it returns to the page that was opened', async () => {
+    const user = userEvent.setup();
+    const pending = { ...meExample, consent: { ...meExample.consent, required: true } };
+    signedInAs(pending);
+    accepting(() => HttpResponse.json({ data: meExample }));
+    const { router } = await renderRoute('/wallet?tab=history');
+    expect(router.state.location.pathname).toBe('/start');
+    signedInAs(meExample);
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/wallet'));
+    expect(router.state.location.search).toBe('?tab=history');
+  });
+
+  test.each(['//evil.example/x', '/\\evil.example', 'https://evil.example/'])(
+    'a return address of %s that leaves the app is ignored',
+    async (from) => {
+      const user = userEvent.setup();
+      signedInAs({ ...meExample, consent: { ...meExample.consent, required: true } });
+      accepting(() => HttpResponse.json({ data: meExample }));
+      const { router } = await renderRoute({ pathname: '/start', state: { from } });
+      signedInAs(meExample);
+      await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    },
+  );
+
   test('a CONSENT_REQUIRED refusal from any write opens Before you start', async () => {
     const { router } = await renderRoute('/wallet');
     server.use(
@@ -187,6 +275,18 @@ describe('Browse setup card', () => {
     await act(() => router.navigate('/wallet'));
     await act(() => router.navigate('/'));
     expect(screen.queryByRole('region', { name: 'Finish your profile' })).toBeNull();
+  });
+
+  test('the hidden card comes back after signing out and in again', async () => {
+    const user = userEvent.setup();
+    signedInAs(consentedNewUser);
+    server.use(http.delete(apiUrl('/auth/token'), () => new HttpResponse(null, { status: 204 })));
+    const first = await renderRoute('/');
+    await user.click(screen.getByRole('button', { name: 'Hide for now' }));
+    await act(() => signOut(first.client));
+    first.unmount();
+    await renderRoute('/');
+    expect(screen.getByRole('region', { name: 'Finish your profile' })).toBeVisible();
   });
 
   test('a tier 1 account sees no card', async () => {
