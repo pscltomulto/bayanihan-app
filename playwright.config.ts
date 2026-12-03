@@ -26,7 +26,9 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      // Playwright cannot route requests from a WebKit page the service worker controls (clientsClaim),
+      // so after the first reload the stubbed API calls would reach the real network. The worker's own specs run in Chromium.
+      use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
       testIgnore: [apiSpecs, /(screenshots|icons|offline|update|image|camera)\.spec\.ts/],
     },
     ...(withApi
