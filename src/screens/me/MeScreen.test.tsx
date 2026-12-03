@@ -23,7 +23,14 @@ function as(user: Partial<Me>, verification: unknown = null) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
 });
+
+// The welcome-back sheet has its own tests; here it has already been seen.
+function sheetsSeen() {
+  localStorage.setItem(`bayanihan.sheet.${meExample.ulid}.reverify_required`, '1');
+  localStorage.setItem(`bayanihan.sheet.${meExample.ulid}.dormant_review`, '1');
+}
 
 const tier1: Partial<Me> = {
   tier: 1,
@@ -120,6 +127,7 @@ describe('Me', () => {
   });
 
   test('re-verification needed', async () => {
+    sheetsSeen();
     as({
       tier: 2,
       verification: { status: 'approved' },
@@ -137,6 +145,7 @@ describe('Me', () => {
   });
 
   test('account review', async () => {
+    sheetsSeen();
     as({
       tier: 2,
       verification: { status: 'approved' },

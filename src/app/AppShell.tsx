@@ -6,6 +6,7 @@ import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
 import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
 import { PwaRoot } from '@/pwa/PwaRoot';
+import { WelcomeBackSheet } from '@/components/WelcomeBackSheet';
 
 export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
@@ -46,6 +47,7 @@ export function AppShell() {
           <TabBar />
         </div>
       </div>
+      <WelcomeBackSheet />
       <ScrollRestoration />
     </div>
   );

@@ -102,9 +102,11 @@ export function ProfileForm({
   me,
   onSaved,
   onOpenBarangay,
+  focusField,
   children,
 }: {
   me: Me;
+  focusField?: 'display_name' | 'bio';
   onSaved?: (user: Me) => void;
   onOpenBarangay?: () => void;
   children: (parts: { fields: ReactNode; save: ReactNode }) => ReactNode;
@@ -132,6 +134,9 @@ export function ProfileForm({
     },
   });
   const values = useWatch({ control: form.control });
+  useEffect(() => {
+    if (focusField) form.setFocus(focusField);
+  }, [focusField, form]);
   useEffect(() => {
     if (!online) writeDraft({ display_name: values.display_name ?? '', bio: values.bio ?? '' });
   }, [online, values]);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useMe } from '@/auth/session';
 import { AuthScreen } from '@/screens/auth/AuthScreen';
 import { BarangaySheet } from './BarangaySheet';
@@ -11,6 +11,7 @@ export default function ProfileScreen() {
   const me = useMe();
   const navigate = useNavigate();
   const [picking, setPicking] = useState(false);
+  const field = useSearchParams()[0].get('field');
   const wasMissing = useRef(me?.missing.length ?? 0);
 
   // Any field can be the last one (the barangay and photo save on their own), so completion is watched here.
@@ -31,7 +32,11 @@ export default function ProfileScreen() {
   if (!me) return <AuthScreen copy="profile" back="/" barTitle title={t('profile.title')} />;
 
   return (
-    <ProfileForm me={me} onOpenBarangay={() => setPicking(true)}>
+    <ProfileForm
+      me={me}
+      onOpenBarangay={() => setPicking(true)}
+      focusField={field === 'display_name' || field === 'bio' ? field : undefined}
+    >
       {({ fields, save }) => (
         <AuthScreen copy="profile" back="/" barTitle title={t('profile.title')} footer={save}>
           {fields}

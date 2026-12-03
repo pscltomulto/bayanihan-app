@@ -69,9 +69,19 @@ test('a real approval makes tier 2; the 90-day stamps change the card', async ({
 
   stampReverify(phone(7, 5));
   await page.reload();
+  const welcomeBack = page.getByRole('dialog', { name: /^Welcome back, / });
+  await expect(welcomeBack).toBeVisible();
+  await welcomeBack.getByRole('button', { name: 'Later' }).click();
   await expect(card(page, 'Verify your ID again')).toContainText('Needed');
+  await page.reload();
+  await expect(card(page, 'Verify your ID again')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   stampDormantReview(phone(7, 5));
   await page.reload();
+  await page
+    .getByRole('dialog', { name: 'Your account is being reviewed' })
+    .getByRole('button', { name: 'OK' })
+    .click();
   await expect(card(page, 'Account review')).toContainText('In progress');
 });
