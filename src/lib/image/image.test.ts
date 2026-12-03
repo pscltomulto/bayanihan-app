@@ -1,6 +1,11 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ImageError, checkType, limits } from './checks';
 import { pickQuality, prepareImage, scaledSize } from './compress';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function blobOf(size: number) {
   return new Blob([new Uint8Array(size)], { type: 'image/jpeg' });
@@ -74,7 +79,7 @@ describe('checks', () => {
     await expect(prepareImage(new File(['x'], 'a', { type: '' }), 'photo')).rejects.toMatchObject({
       reason: 'unreadable',
     });
-    vi.unstubAllGlobals();
+    expect(vi.mocked(URL).revokeObjectURL).toHaveBeenCalledWith('blob:x');
   });
 
   test('prepareImage refuses a GIF before reading it', async () => {
@@ -95,10 +100,8 @@ function stubImage(size: { width: number; height: number } | null) {
     }
   }
   vi.stubGlobal('Image', FakeImage);
-  vi.stubGlobal(
-    'URL',
-    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
-  );
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+  vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
 }
 
 describe('prepareImage on a browser without createImageBitmap options', () => {
@@ -120,7 +123,6 @@ describe('prepareImage on a browser without createImageBitmap options', () => {
     expect(file.type).toBe('image/jpeg');
     expect(file.name).toBe('IMG_1.jpg');
     expect(drawImage.mock.calls[0]!.slice(1)).toEqual([0, 0, 1600, 1200]);
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
+    expect(vi.mocked(URL).revokeObjectURL).toHaveBeenCalledWith('blob:x');
   });
 });
