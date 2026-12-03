@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { listen, server, takeUnhandledRequests } from './msw/server';
 import '@/i18n';
 import { resetCsrfToken } from '@/api/csrf';
+
+// Lazy screens load on first use; under a full parallel run that can pass the default 1 s.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no scrolling; ScrollRestoration calls scrollTo on every navigation.
 window.scrollTo = () => {};
