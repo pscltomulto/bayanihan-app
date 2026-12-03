@@ -40,13 +40,17 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
       setProgress(0);
     },
     onSuccess: (user) => client.setQueryData(meQuery.queryKey, user),
-    onError: (error) =>
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'ACCOUNT_SUSPENDED') {
+        return void client.invalidateQueries({ queryKey: meQuery.queryKey });
+      }
       setProblem(
         (error instanceof ApiError && error.status === 422) ||
           (error instanceof Error && error.name === 'ImageError')
           ? 'refused'
           : 'failed',
-      ),
+      );
+    },
   });
 
   function picked(files: FileList | null) {

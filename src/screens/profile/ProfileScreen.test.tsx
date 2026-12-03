@@ -326,6 +326,33 @@ describe('Your profile', () => {
     ).toBeVisible();
   });
 
+  test('a photo refused as suspended shows the suspended screen', async () => {
+    const user = userEvent.setup();
+    let suspended = false;
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json({
+          data: suspended ? { ...fresh, status: 'suspended', suspended_reason: 'Spam.' } : fresh,
+        }),
+      ),
+      http.post(apiUrl('/me/photo'), ({ request }) => {
+        suspended = true;
+        return HttpResponse.json(errors.accountSuspended, { status: 403, headers: cors(request) });
+      }),
+    );
+    await renderRoute('/profile');
+    await user.click(screen.getByRole('button', { name: 'Add photo' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Profile photo' });
+    await user.upload(
+      within(sheet).getByLabelText('Choose from gallery'),
+      new File(['x'], 'me.png', { type: 'image/png' }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your account is suspended' }),
+    ).toBeVisible();
+    expect(screen.getByText('Spam.')).toBeVisible();
+  });
+
   test('a save answered 401 ends the session on the sign-in screen', async () => {
     const user = userEvent.setup();
     server.use(
