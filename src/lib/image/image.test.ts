@@ -56,13 +56,71 @@ describe('checks', () => {
     expect(() => checkType(new File(['x'], 'a', { type }))).not.toThrow();
   });
 
-  test.each(['image/gif', 'image/heic', 'application/pdf', ''])('%s is refused', (type) => {
+  // The browser decides: an iPhone may hand over HEIC or no type at all, and the upload is always JPEG.
+  test.each(['image/heic', 'image/heif', ''])('%s is left to decoding', (type) => {
+    expect(() => checkType(new File(['x'], 'a', { type }))).not.toThrow();
+  });
+
+  test.each(['image/gif', 'application/pdf', 'video/mp4'])('%s is refused', (type) => {
     expect(() => checkType(new File(['x'], 'a', { type }))).toThrow(ImageError);
+  });
+
+  test('a file with no type that will not decode is refused as unreadable', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => Promise.reject(new DOMException('bad', 'InvalidStateError'))),
+    );
+    stubImage(null);
+    await expect(prepareImage(new File(['x'], 'a', { type: '' }), 'photo')).rejects.toMatchObject({
+      reason: 'unreadable',
+    });
+    vi.unstubAllGlobals();
   });
 
   test('prepareImage refuses a GIF before reading it', async () => {
     await expect(
       prepareImage(new File(['GIF89a'], 'a.gif', { type: 'image/gif' }), 'photo'),
     ).rejects.toMatchObject({ reason: 'type' });
+  });
+});
+
+function stubImage(size: { width: number; height: number } | null) {
+  class FakeImage {
+    naturalWidth = size?.width ?? 0;
+    naturalHeight = size?.height ?? 0;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(_value: string) {
+      setTimeout(() => (size ? this.onload?.() : this.onerror?.()), 0);
+    }
+  }
+  vi.stubGlobal('Image', FakeImage);
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
+  );
+}
+
+describe('prepareImage on a browser without createImageBitmap options', () => {
+  test('falls back to an image element and still scales to the limit', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => Promise.reject(new TypeError('options not supported'))),
+    );
+    stubImage({ width: 4000, height: 3000 });
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect: vi.fn(),
+      drawImage,
+    } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback) {
+      callback(new Blob([new Uint8Array(1000)], { type: 'image/jpeg' }));
+    });
+    const file = await prepareImage(new File(['x'], 'IMG_1.HEIC', { type: 'image/heic' }), 'photo');
+    expect(file.type).toBe('image/jpeg');
+    expect(file.name).toBe('IMG_1.jpg');
+    expect(drawImage.mock.calls[0]!.slice(1)).toEqual([0, 0, 1600, 1200]);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

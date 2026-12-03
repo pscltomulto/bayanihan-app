@@ -21,27 +21,61 @@ export async function pickQuality(
   return blob;
 }
 
+type Decoded = { source: CanvasImageSource; width: number; height: number; release: () => void };
+
+function decodeWithElement(file: File) {
+  return new Promise<Decoded>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () =>
+      resolve({
+        source: image,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        release: () => URL.revokeObjectURL(url),
+      });
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new ImageError('unreadable'));
+    };
+    image.src = url;
+  });
+}
+
+// Older iOS has no createImageBitmap options; an image element there still follows the EXIF orientation.
+async function decode(file: File): Promise<Decoded> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    return {
+      source: bitmap,
+      width: bitmap.width,
+      height: bitmap.height,
+      release: () => bitmap.close(),
+    };
+  } catch {
+    return decodeWithElement(file);
+  }
+}
+
 // Phones send 4000 px photos of several MB; ours go out at most 1600 px (2000 for IDs, so text stays legible).
 export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
   checkType(file);
   const { maxEdge, maxBytes, targetBytes } = limits[kind];
 
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new ImageError('unreadable');
-  }
-  const { width, height } = scaledSize(bitmap.width, bitmap.height, maxEdge);
+  const image = await decode(file);
+  const { width, height } = scaledSize(image.width, image.height, maxEdge);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
-  if (!context) throw new ImageError('unreadable');
+  if (!context) {
+    image.release();
+    throw new ImageError('unreadable');
+  }
   context.fillStyle = '#FFFFFF';
   context.fillRect(0, 0, width, height);
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
+  context.drawImage(image.source, 0, 0, width, height);
+  image.release();
 
   const encode = (quality: number) =>
     new Promise<Blob>((resolve, reject) =>

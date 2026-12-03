@@ -20,6 +20,9 @@ export class ImageError extends Error {
   }
 }
 
+// iPhones may hand over HEIC or a file with no type; decoding decides, and the upload is always JPEG.
+const leftToDecoding = ['', 'image/heic', 'image/heif'];
+
 export function checkType(file: Blob) {
-  if (!(acceptedTypes as readonly string[]).includes(file.type)) throw new ImageError('type');
+  if (![...acceptedTypes, ...leftToDecoding].includes(file.type)) throw new ImageError('type');
 }
