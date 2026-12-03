@@ -9,6 +9,7 @@ import { api } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
 import { meQuery } from '@/auth/session';
+import { readDraft, writeDraft } from '@/auth/visit';
 import { applyApiErrors } from '@/components/forms/applyApiErrors';
 import { FormAlert } from '@/components/forms/FormAlert';
 import { RetryNotice } from '@/components/forms/RetryNotice';
@@ -20,26 +21,6 @@ import { PrimaryButton, Spinner } from '@/screens/auth/AuthScreen';
 import { PhotoField } from './PhotoField';
 
 type Values = { display_name: string; bio: string };
-
-const draftKey = 'bayanihan.profile-draft';
-
-function readDraft(): Partial<Values> | null {
-  try {
-    const raw = sessionStorage.getItem(draftKey);
-    return raw ? (JSON.parse(raw) as Partial<Values>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(values: Values | null) {
-  try {
-    if (values) sessionStorage.setItem(draftKey, JSON.stringify(values));
-    else sessionStorage.removeItem(draftKey);
-  } catch {
-    // The typed entries still live in the form for this visit.
-  }
-}
 
 const field =
   'block w-full rounded-control border bg-card px-3 text-base text-fg outline-none placeholder:text-muted focus:border-2 focus:border-pri focus:px-[11px]';
@@ -125,7 +106,7 @@ export function ProfileForm({
     ),
     bio: z.string().check(z.maxLength(300)),
   });
-  const draft = readDraft();
+  const draft = readDraft(me.ulid);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -138,8 +119,13 @@ export function ProfileForm({
     if (focusField) form.setFocus(focusField);
   }, [focusField, form]);
   useEffect(() => {
-    if (!online) writeDraft({ display_name: values.display_name ?? '', bio: values.bio ?? '' });
-  }, [online, values]);
+    const typed = { display_name: values.display_name ?? '', bio: values.bio ?? '' };
+    if (typed.display_name === (me.display_name ?? '') && typed.bio === (me.bio ?? '')) {
+      writeDraft(me.ulid, null);
+    } else if (!online) {
+      writeDraft(me.ulid, typed);
+    }
+  }, [online, values, me.ulid, me.display_name, me.bio]);
 
   const save = useMutation({
     networkMode: 'always',
@@ -147,7 +133,7 @@ export function ProfileForm({
       (await api<{ data: Me }>('/me', { method: 'PATCH', body })).data,
     onMutate: () => setAlert(null),
     onSuccess: (user) => {
-      writeDraft(null);
+      writeDraft(me.ulid, null);
       client.setQueryData(meQuery.queryKey, user);
       onSaved?.(user);
     },

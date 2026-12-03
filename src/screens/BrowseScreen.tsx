@@ -3,18 +3,12 @@ import { UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/auth/session';
+import { hideSetupCard, isSetupCardHidden } from '@/auth/visit';
 import { Placeholder } from './Placeholder';
-
-// Hidden for this visit only (decision 0003 #1): the card comes back on the next visit until tier 1.
-let hiddenThisVisit = false;
-
-export function showSetupCardAgain() {
-  hiddenThisVisit = false;
-}
 
 function SetupCard({ missing }: { missing: number }) {
   const { t } = useTranslation();
-  const [hidden, setHidden] = useState(hiddenThisVisit);
+  const [hidden, setHidden] = useState(isSetupCardHidden);
   if (hidden) return null;
   return (
     <section
@@ -42,7 +36,7 @@ function SetupCard({ missing }: { missing: number }) {
         type="button"
         aria-label={t('setupCard.hide')}
         onClick={() => {
-          hiddenThisVisit = true;
+          hideSetupCard();
           setHidden(true);
         }}
         className="grid size-11 flex-none place-items-center rounded-full text-fg"

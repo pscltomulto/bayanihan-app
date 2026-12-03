@@ -8,6 +8,8 @@ import { consentedNewUser, errors, meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
+import { sessionEnded } from '@/api/session';
+import { signOut } from '@/auth/signOut';
 
 vi.mock('@/lib/image/compress', async (original) => ({
   ...(await original<typeof import('@/lib/image/compress')>()),
@@ -30,6 +32,10 @@ const fresh: Me = { ...consentedNewUser, language: 'en' };
 async function openProfile(user: Me = fresh) {
   signedInAs(user);
   return renderRoute('/profile');
+}
+
+function draftKeys() {
+  return Object.keys(sessionStorage).filter((key) => key.startsWith('bayanihan.profile-draft'));
 }
 
 function nameField() {
@@ -207,6 +213,60 @@ describe('Your profile', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await openProfile();
     expect(nameField()).toHaveValue('Lea Mendoza');
+  });
+
+  test("one account's kept entries never show for the next one after sign-out", async () => {
+    const user = userEvent.setup();
+    server.use(http.delete(apiUrl('/auth/token'), () => new HttpResponse(null, { status: 204 })));
+    const { unmount, client } = await openProfile();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    await user.type(nameField(), 'Lea Mendoza');
+    expect(draftKeys()).toHaveLength(1);
+    await act(() => signOut(client));
+    unmount();
+    expect(draftKeys()).toEqual([]);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    await openProfile({ ...fresh, ulid: '01JB3X5V8Y2K4M6N8P0Q2R4ZZZ', display_name: 'Ana' });
+    expect(nameField()).toHaveValue('Ana');
+  });
+
+  test('entries kept for one account are not shown to another on the same phone', async () => {
+    sessionStorage.setItem(
+      `bayanihan.profile-draft.${fresh.ulid}`,
+      JSON.stringify({ display_name: 'Lea Mendoza', bio: '' }),
+    );
+    await openProfile({ ...fresh, ulid: '01JB3X5V8Y2K4M6N8P0Q2R4ZZZ', display_name: 'Ana' });
+    expect(nameField()).toHaveValue('Ana');
+  });
+
+  test('kept entries are dropped once they match the saved profile', async () => {
+    sessionStorage.setItem(
+      `bayanihan.profile-draft.${fresh.ulid}`,
+      JSON.stringify({ display_name: fresh.display_name ?? '', bio: fresh.bio ?? '' }),
+    );
+    await openProfile();
+    await waitFor(() => expect(draftKeys()).toEqual([]));
+  });
+
+  test('a session that ends forgets the kept entries', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('bayanihan.signed-in', '1');
+    await openProfile();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    await user.type(nameField(), 'Lea Mendoza');
+    expect(draftKeys()).toHaveLength(1);
+    server.use(
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    await act(() => sessionEnded());
+    expect(draftKeys()).toEqual([]);
+    localStorage.clear();
   });
 
   test('too many saves: the wait is shown and Save waits for it', async () => {

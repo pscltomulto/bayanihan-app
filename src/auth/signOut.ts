@@ -1,13 +1,20 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { renewCsrfToken } from '@/api/csrf';
+import { isApiError } from '@/api/errors';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
+import { forgetVisit } from './visit';
 
-// A deliberate sign-out: the device forgets it was signed in and the kept number.
 export async function signOut(client: QueryClient) {
-  await api('/auth/token', { method: 'DELETE' });
+  try {
+    await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
+  } catch (error) {
+    // A session that already ended is as signed out as one ended here.
+    if (!isApiError(error) || error.status !== 401) throw error;
+  }
   forgetDevice();
+  forgetVisit();
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
   client.setQueryData(meQuery.queryKey, null);

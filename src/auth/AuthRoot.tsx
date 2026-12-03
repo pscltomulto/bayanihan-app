@@ -7,6 +7,7 @@ import type { Me } from '@/api/types';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
 import { rememberSignedIn } from './keep';
 import { meQuery, useSession } from './session';
+import { forgetVisit } from './visit';
 
 export function AuthRoot() {
   const client = useQueryClient();
@@ -17,6 +18,7 @@ export function AuthRoot() {
   useEffect(
     () =>
       onUnauthenticated(() => {
+        forgetVisit();
         if (!client.getQueryData(meQuery.queryKey)) return;
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
         client.setQueryData(meQuery.queryKey, null);
