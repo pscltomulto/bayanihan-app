@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
@@ -159,6 +159,7 @@ describe('welcome-back sheets', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     first.unmount();
     await renderRoute('/');
+    await act(() => delay(100));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -175,6 +176,46 @@ describe('welcome-back sheets', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Your account is being reviewed' });
     await user.click(within(sheet).getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+    await renderRoute('/');
+    await act(() => delay(100));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('a reason that ended is forgotten, so the next time it starts the sheet shows again', async () => {
+    localStorage.setItem(`bayanihan.sheet.${meExample.ulid}.dormant_review`, '1');
+    as({ tier: 2, post_blocked_reason: null });
+    const first = await renderRoute('/');
+    await waitFor(() =>
+      expect(localStorage.getItem(`bayanihan.sheet.${meExample.ulid}.dormant_review`)).toBeNull(),
+    );
+    first.unmount();
+    as({ tier: 2, post_blocked_reason: 'dormant_review' });
+    await renderRoute('/');
+    expect(
+      await screen.findByRole('dialog', { name: 'Your account is being reviewed' }),
+    ).toBeVisible();
+  });
+
+  test('another account signing in on the same screen gets its own sheet', async () => {
+    const user = userEvent.setup();
+    as({ tier: 2, post_blocked_reason: 'dormant_review' });
+    const { client } = await renderRoute('/');
+    const sheet = await screen.findByRole('dialog', { name: 'Your account is being reviewed' });
+    await user.click(within(sheet).getByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    act(() => {
+      client.setQueryData(['me'], {
+        ...meExample,
+        language: 'en',
+        ulid: '01JB3X5V8Y2K4M6N8P0Q2R4ZZZ',
+        tier: 2,
+        post_blocked_reason: 'dormant_review',
+      });
+    });
+    expect(
+      await screen.findByRole('dialog', { name: 'Your account is being reviewed' }),
+    ).toBeVisible();
   });
 });
 

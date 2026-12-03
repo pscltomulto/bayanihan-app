@@ -1,12 +1,13 @@
 import { CircleAlert, IdCard } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMe } from '@/auth/session';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { stateButton, stateGhost } from './StateBlock';
 
-type Reason = 'reverify_required' | 'dormant_review';
+const reasons = ['reverify_required', 'dormant_review'] as const;
+type Reason = (typeof reasons)[number];
 
 function seenKey(ulid: string, reason: Reason) {
   return `bayanihan.sheet.${ulid}.${reason}`;
@@ -17,6 +18,14 @@ function seen(ulid: string, reason: Reason) {
     return localStorage.getItem(seenKey(ulid, reason)) === '1';
   } catch {
     return false;
+  }
+}
+
+function forgetSeen(ulid: string, reason: Reason) {
+  try {
+    localStorage.removeItem(seenKey(ulid, reason));
+  } catch {
+    // Nothing was kept to forget.
   }
 }
 
@@ -32,14 +41,17 @@ function markSeen(ulid: string, reason: Reason) {
 export function WelcomeBackSheet() {
   const { t } = useTranslation();
   const me = useMe();
-  const [closed, setClosed] = useState<Reason | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
 
-  const reason: Reason | null =
-    me?.post_blocked_reason === 'dormant_review'
-      ? 'dormant_review'
-      : me?.tier === 2 && me.reverify_required
-        ? 'reverify_required'
-        : null;
+  const active: Record<Reason, boolean> = {
+    dormant_review: me?.post_blocked_reason === 'dormant_review',
+    reverify_required: me?.tier === 2 && me.reverify_required,
+  };
+  const reason: Reason | null = active.dormant_review
+    ? 'dormant_review'
+    : active.reverify_required
+      ? 'reverify_required'
+      : null;
   // Decided once per account and reason, so marking it seen on opening doesn't close it again.
   const key = me && reason ? `${me.ulid}.${reason}` : null;
   const [first, setFirst] = useState<{ key: string | null; seen: boolean }>({
@@ -47,12 +59,21 @@ export function WelcomeBackSheet() {
     seen: true,
   });
   if (key !== first.key) setFirst({ key, seen: me && reason ? seen(me.ulid, reason) : true });
-  const open = key !== null && key === first.key && !first.seen && closed !== reason;
-  if (!me || !reason) return null;
+  const open = key !== null && key === first.key && !first.seen && closed !== key;
+
+  // A reason that has ended is forgotten, so the sheet shows again if it ever starts again.
+  const ulid = me?.ulid;
+  const ended = reasons.filter((each) => !active[each]).join();
+  useEffect(() => {
+    if (!ulid) return;
+    for (const each of reasons) if (ended.includes(each)) forgetSeen(ulid, each);
+  }, [ulid, ended]);
+
+  if (!me || !reason || !key) return null;
 
   const close = () => {
     markSeen(me.ulid, reason);
-    setClosed(reason);
+    setClosed(key);
   };
   const firstName = me.display_name?.trim().split(/\s+/)[0];
 

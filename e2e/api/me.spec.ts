@@ -84,4 +84,7 @@ test('a real approval makes tier 2; the 90-day stamps change the card', async ({
     .getByRole('button', { name: 'OK' })
     .click();
   await expect(card(page, 'Account review')).toContainText('In progress');
+  await page.reload();
+  await expect(card(page, 'Account review')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
