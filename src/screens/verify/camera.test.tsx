@@ -106,7 +106,7 @@ describe('ID and selfie camera', () => {
     await user.click(screen.getByRole('button', { name: 'Take photo' }));
     await user.click(await screen.findByRole('button', { name: 'Use this photo' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/verify/send'));
-    expect(screen.getByRole('button', { name: 'Send for review' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Send for review' })).toBeEnabled();
   });
 
   test('Retake opens the camera again', async () => {
