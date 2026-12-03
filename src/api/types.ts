@@ -3,7 +3,12 @@ export type Language = 'en' | 'fil';
 export type MissingField = 'display_name' | 'photo' | 'barangay' | 'bio';
 
 export type PostBlockedReason =
-  'tier_too_low' | 'reverify_required' | 'dormant_review' | 'suspended' | 'closed';
+  | 'consent_required'
+  | 'tier_too_low'
+  | 'reverify_required'
+  | 'dormant_review'
+  | 'suspended'
+  | 'closed';
 
 export type Me = {
   ulid: string;
@@ -23,6 +28,12 @@ export type Me = {
   can_post: boolean;
   post_blocked_reason: PostBlockedReason | null;
   verification: { status: 'pending' | 'approved' | 'rejected' } | null;
+  consent: {
+    required: boolean;
+    terms_version: string;
+    privacy_version: string;
+    accepted_at: string | null;
+  };
   stats: {
     rating_avg: string;
     rating_count: number;
@@ -36,3 +47,7 @@ export type Me = {
 export type OtpRequested = { expires_in: number; resend_in: number };
 
 export type SignedIn = { is_new: boolean; csrf_token: string; user: Me };
+
+export type Barangay = { key: string; name: string };
+
+export type Category = { key: string; label: string; icon: string };

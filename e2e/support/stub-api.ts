@@ -9,7 +9,7 @@ export const stubUser = {
   photo_url: null,
   bio: 'Laundry and house cleaning, Poblacion area.',
   language: 'en',
-  barangay: { key: 'poblacion', name: 'Poblacion' },
+  barangay: { key: 'poblacion-1', name: 'Poblacion 1' },
   tier: 1,
   status: 'active',
   suspended_reason: null,
@@ -21,6 +21,12 @@ export const stubUser = {
   post_blocked_reason: null,
   verification: null,
   stats: { rating_avg: '0.0', rating_count: 0, tasks_done: 0, tasks_posted: 0, standing: 100 },
+  consent: {
+    required: false,
+    terms_version: '2026-12-01',
+    privacy_version: '2026-12-01',
+    accepted_at: '2026-10-23T05:13:00Z',
+  },
   created_at: '2026-10-23T05:12:00Z',
 };
 

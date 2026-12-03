@@ -35,6 +35,21 @@ export async function signInByRequest(phone: string) {
     data: { phone, code },
   });
   expect(response.status(), await response.text()).toBe(200);
-  const body = (await response.json()) as { data: { csrf_token: string; is_new: boolean } };
+  const body = (await response.json()) as {
+    data: {
+      csrf_token: string;
+      is_new: boolean;
+      user: { consent: { required: boolean; terms_version: string; privacy_version: string } };
+    };
+  };
+  const { consent } = body.data.user;
+  // Every write is refused until the Terms and Privacy notice are accepted, so fixtures accept first.
+  if (consent.required) {
+    const accepted = await api.post('me/consents', {
+      headers: { 'X-CSRF-TOKEN': body.data.csrf_token },
+      data: { terms_version: consent.terms_version, privacy_version: consent.privacy_version },
+    });
+    expect(accepted.status(), await accepted.text()).toBe(200);
+  }
   return { api, csrf: body.data.csrf_token, isNew: body.data.is_new };
 }

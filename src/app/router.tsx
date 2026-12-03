@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AuthRoot } from '@/auth/AuthRoot';
-import { RequireAuth, RequireGuest } from '@/auth/guards';
+import { RequireAuth, RequireConsentPending, RequireGuest } from '@/auth/guards';
 import { AppShell } from './AppShell';
 import { AuthLayout } from './AuthLayout';
 import { ScreenError } from './ScreenError';
@@ -10,6 +10,15 @@ export const routes: RouteObject[] = [
   {
     element: <AuthRoot />,
     children: [
+      {
+        element: <AuthLayout />,
+        children: ['terms', 'privacy'].map((path) => ({
+          path,
+          lazy: {
+            Component: async () => (await import('@/screens/auth/LegalScreen')).default,
+          },
+        })),
+      },
       {
         element: <RequireGuest />,
         children: [
@@ -45,9 +54,20 @@ export const routes: RouteObject[] = [
             element: <AuthLayout />,
             children: [
               {
-                path: 'start',
+                element: <RequireConsentPending />,
+                children: [
+                  {
+                    path: 'start',
+                    lazy: {
+                      Component: async () => (await import('@/screens/auth/StartScreen')).default,
+                    },
+                  },
+                ],
+              },
+              {
+                path: 'first-run',
                 lazy: {
-                  Component: async () => (await import('@/screens/auth/StartScreen')).default,
+                  Component: async () => (await import('@/screens/auth/FirstRunScreen')).default,
                 },
               },
             ],
@@ -66,13 +86,6 @@ export const routes: RouteObject[] = [
                       Component: async () => (await import('@/screens/BrowseScreen')).default,
                     },
                     handle: { title: 'Tasks near you' },
-                  },
-                  {
-                    path: 'first-run',
-                    lazy: {
-                      Component: async () => (await import('@/screens/FirstRunScreen')).default,
-                    },
-                    handle: { title: 'You are signed in' },
                   },
                   {
                     path: 'my-tasks',

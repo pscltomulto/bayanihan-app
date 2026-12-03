@@ -1,7 +1,7 @@
 import { apiBase } from './config';
 import { getCsrfToken, renewCsrfToken } from './csrf';
 import { errorFromResponse, networkError } from './errors';
-import { sessionEnded } from './session';
+import { consentRequired, sessionEnded } from './session';
 
 export type UploadOptions = {
   method?: 'POST' | 'PUT';
@@ -68,5 +68,7 @@ export async function upload<T = unknown>(
     return answer.body as T;
   }
   if (answer.status === 401) await sessionEnded();
-  throw errorFromResponse(answer.status, answer.body, answer.retryAfter);
+  const error = errorFromResponse(answer.status, answer.body, answer.retryAfter);
+  if (error.code === 'CONSENT_REQUIRED') consentRequired();
+  throw error;
 }

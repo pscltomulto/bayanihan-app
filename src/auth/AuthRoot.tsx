@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
-import { onUnauthenticated } from '@/api/client';
+import { onConsentRequired, onUnauthenticated } from '@/api/client';
+import type { Me } from '@/api/types';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
 import { rememberSignedIn } from './keep';
 import { meQuery, useSession } from './session';
@@ -19,6 +20,17 @@ export function AuthRoot() {
         if (!client.getQueryData(meQuery.queryKey)) return;
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
         client.setQueryData(meQuery.queryKey, null);
+      }),
+    [client],
+  );
+
+  useEffect(
+    () =>
+      onConsentRequired(() => {
+        client.setQueryData<Me | null>(meQuery.queryKey, (me) =>
+          me ? { ...me, consent: { ...me.consent, required: true } } : me,
+        );
+        void client.invalidateQueries({ queryKey: meQuery.queryKey });
       }),
     [client],
   );

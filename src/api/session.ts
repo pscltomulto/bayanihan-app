@@ -15,3 +15,16 @@ export async function sessionEnded() {
   await renewCsrfToken().catch(() => undefined);
   for (const listener of listeners) listener();
 }
+
+const consentListeners = new Set<Listener>();
+
+export function onConsentRequired(listener: Listener) {
+  consentListeners.add(listener);
+  return () => {
+    consentListeners.delete(listener);
+  };
+}
+
+export function consentRequired() {
+  for (const listener of consentListeners) listener();
+}

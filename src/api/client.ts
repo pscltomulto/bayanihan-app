@@ -1,9 +1,9 @@
 import { apiBase } from './config';
 import { getCsrfToken, renewCsrfToken } from './csrf';
 import { errorFromResponse, networkError } from './errors';
-import { sessionEnded } from './session';
+import { consentRequired, sessionEnded } from './session';
 
-export { onUnauthenticated } from './session';
+export { onConsentRequired, onUnauthenticated } from './session';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -55,5 +55,7 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
   if (response.ok) return body as T;
 
   if (response.status === 401 && !options.signedOutIsAnswer) await sessionEnded();
-  throw errorFromResponse(response.status, body, response.headers.get('Retry-After'));
+  const error = errorFromResponse(response.status, body, response.headers.get('Retry-After'));
+  if (error.code === 'CONSENT_REQUIRED') consentRequired();
+  throw error;
 }

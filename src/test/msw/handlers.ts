@@ -1,5 +1,14 @@
 import { http, HttpResponse } from 'msw/http';
-import { csrfToken, meExample, otpRequested, skillsExample, verificationPending } from './fixtures';
+import {
+  barangaysExample,
+  categoriesExample,
+  consentedNewUser,
+  csrfToken,
+  meExample,
+  otpRequested,
+  skillsExample,
+  verificationPending,
+} from './fixtures';
 
 export function apiUrl(path: string) {
   return `${import.meta.env.VITE_API_URL}/api/v1${path}`;
@@ -36,6 +45,9 @@ export const handlers = [
     HttpResponse.json({ data: meExample }, { headers: cors(request) }),
   ),
   http.put(apiUrl('/me/skills'), () => HttpResponse.json({ data: skillsExample })),
+  http.post(apiUrl('/me/consents'), () => HttpResponse.json({ data: consentedNewUser })),
+  http.get(apiUrl('/barangays'), () => HttpResponse.json({ data: barangaysExample })),
+  http.get(apiUrl('/categories'), () => HttpResponse.json({ data: categoriesExample })),
   http.get(apiUrl('/me/verification'), () => HttpResponse.json({ data: verificationPending })),
   http.post(apiUrl('/me/verification'), ({ request }) =>
     HttpResponse.json({ data: verificationPending }, { status: 201, headers: cors(request) }),

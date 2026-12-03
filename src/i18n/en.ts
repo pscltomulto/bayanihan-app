@@ -52,8 +52,50 @@ export const en = {
     closed:
       'This number belongs to a closed account, so it cannot sign in. If you think this is a mistake, contact support.',
   },
-  start: { title: 'Before you start' },
-  firstRun: { title: 'You are signed in' },
+  consent: {
+    title: 'Before you start',
+    intro: 'A short summary of how Bayanihan uses your information.',
+    phone:
+      'Your number signs you in and lets us reach you about your tasks. Other users never see it.',
+    profile:
+      'Your name, photo, barangay and bio are shown to neighbors so they know who they are dealing with.',
+    id: 'If you verify your ID later, only our review team sees the photos, and they are deleted 90 days after the review.',
+    read: 'Read the full <terms>Terms of Service</terms> and <privacy>Privacy notice</privacy>.',
+    agree: 'I agree and continue',
+    saving: 'Saving…',
+    decline: 'Not now, sign out',
+    failedLead: 'Could not save your answer.',
+    failed: 'Check your connection and try again.',
+    outdated: 'These terms have been updated. Reload and read them again.',
+    reload: 'Reload',
+    signOutFailed: 'Could not sign you out. Check your connection and try again.',
+  },
+  firstRun: {
+    title: 'You are signed in',
+    intro:
+      'You can look around now. To post a task or apply, finish your profile. It takes about 2 minutes.',
+    list: 'Your profile',
+    phone: 'Phone verified',
+    display_name: 'Your name',
+    photo: 'Profile photo',
+    barangay: 'Barangay',
+    bio: 'Short bio',
+    done: ', done',
+    todo: ', to do',
+    setUp: 'Set up my profile',
+    lookAround: 'Look around first',
+  },
+  setupCard: {
+    title: 'Finish your profile',
+    progress: 'To post and apply · {{done}} of 5 done',
+    continue: 'Continue',
+    hide: 'Hide for now',
+  },
+  legal: {
+    terms: 'Terms of Service',
+    privacy: 'Privacy notice',
+    pending: 'The full text is being finalised and will be here before launch.',
+  },
   offline: { lead: 'You are offline.' },
   retry: { done: 'You can try again now.' },
   errors: {

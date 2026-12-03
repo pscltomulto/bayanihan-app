@@ -1,0 +1,196 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { delay } from 'msw';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { api } from '@/api/client';
+import type { Me } from '@/api/types';
+import { keepPhone, keptPhone, rememberSignedIn, wasSignedIn } from '@/auth/keep';
+import { consentedNewUser, errors, meExample, newUserExample } from '@/test/msw/fixtures';
+import { apiUrl } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
+import { renderRoute } from '@/test/renderRoute';
+import { showSetupCardAgain } from '@/screens/BrowseScreen';
+
+function signedInAs(user: Me) {
+  server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: user })));
+}
+
+function accepting(answer: () => Response | Promise<Response>) {
+  const sent: { body: unknown; csrf: string | null }[] = [];
+  server.use(
+    http.post(apiUrl('/me/consents'), async ({ request }) => {
+      sent.push({ body: await request.json(), csrf: request.headers.get('X-CSRF-TOKEN') });
+      return answer();
+    }),
+  );
+  return sent;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  showSetupCardAgain();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Before you start', () => {
+  test('is shown whenever the account still needs to accept, whatever address was opened', async () => {
+    signedInAs({
+      ...meExample,
+      consent: { ...meExample.consent, required: true, accepted_at: null },
+    });
+    const { router } = await renderRoute('/wallet');
+    expect(router.state.location.pathname).toBe('/start');
+    expect(screen.getByRole('heading', { level: 1, name: 'Before you start' })).toBeVisible();
+    expect(screen.getByText(/Your number signs you in/)).toBeVisible();
+    expect(screen.getByText(/deleted 90 days after the review/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
+    expect(screen.getByRole('link', { name: 'Privacy notice' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+  });
+
+  test('an account that has accepted is sent on from it', async () => {
+    const { router } = await renderRoute('/start');
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  test('I agree sends the versions shown with the token, then opens the first run', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    const sent = accepting(() => HttpResponse.json({ data: consentedNewUser }));
+    const { router } = await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/first-run'));
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).toEqual({ terms_version: '2026-12-01', privacy_version: '2026-12-01' });
+    expect(sent[0]!.csrf).toBeTruthy();
+  });
+
+  test('while saving the button says so and nothing else can be pressed twice', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    accepting(async () => {
+      await delay('infinite');
+      return new HttpResponse(null);
+    });
+    await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled();
+  });
+
+  test('a failed save says so and keeps the button', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    accepting(() => HttpResponse.error());
+    await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save your answer. Check your connection and try again.',
+    );
+    expect(screen.getByRole('button', { name: 'I agree and continue' })).toBeEnabled();
+  });
+
+  test('terms changed since the page opened: asks to reload and read them again', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    accepting(() => HttpResponse.json(errors.termsOutdated, { status: 422 }));
+    await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('These terms have been updated. Reload and read them again.');
+    expect(within(alert).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+  });
+
+  test('Not now signs out on the server, forgets this device and opens Welcome', async () => {
+    const user = userEvent.setup();
+    signedInAs(newUserExample);
+    rememberSignedIn();
+    keepPhone('9175550123');
+    let signOuts = 0;
+    server.use(
+      http.delete(apiUrl('/auth/token'), () => {
+        signOuts++;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'Not now, sign out' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+    expect(signOuts).toBe(1);
+    expect(wasSignedIn()).toBe(false);
+    expect(keptPhone()).toBeNull();
+  });
+
+  test('a CONSENT_REQUIRED refusal from any write opens Before you start', async () => {
+    const { router } = await renderRoute('/wallet');
+    server.use(
+      http.get(apiUrl('/me'), () => HttpResponse.json({ data: newUserExample })),
+      http.patch(apiUrl('/me'), () => HttpResponse.json(errors.consentRequired, { status: 403 })),
+    );
+    await act(async () => {
+      await api('/me', { method: 'PATCH', body: {} }).catch(() => undefined);
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
+  });
+});
+
+describe('First run', () => {
+  test('lists what is done and what is left, with set up and look around', async () => {
+    const user = userEvent.setup();
+    signedInAs({ ...consentedNewUser, missing: ['photo', 'barangay', 'bio'], display_name: 'Lea' });
+    const { router } = await renderRoute('/first-run');
+    expect(screen.getByRole('heading', { level: 1, name: 'You are signed in' })).toBeVisible();
+    const list = screen.getByRole('list', { name: 'Your profile' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Phone verified, done',
+      'Your name, done',
+      'Profile photo, to do',
+      'Barangay, to do',
+      'Short bio, to do',
+    ]);
+    expect(screen.getByRole('link', { name: 'Set up my profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Look around first' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+});
+
+describe('Browse setup card', () => {
+  test('a tier 0 account sees how far its profile is, and × hides it for this visit', async () => {
+    const user = userEvent.setup();
+    signedInAs(consentedNewUser);
+    const { router } = await renderRoute('/');
+    const card = screen.getByRole('region', { name: 'Finish your profile' });
+    expect(card).toHaveTextContent('To post and apply · 1 of 5 done');
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Hide for now' }));
+    expect(screen.queryByRole('region', { name: 'Finish your profile' })).toBeNull();
+    await act(() => router.navigate('/wallet'));
+    await act(() => router.navigate('/'));
+    expect(screen.queryByRole('region', { name: 'Finish your profile' })).toBeNull();
+  });
+
+  test('a tier 1 account sees no card', async () => {
+    await renderRoute('/');
+    expect(screen.queryByRole('region', { name: 'Finish your profile' })).toBeNull();
+  });
+});

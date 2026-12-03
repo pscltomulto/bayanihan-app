@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
 import { keptPhone, wasSignedIn } from '@/auth/keep';
-import { errors, meExample, newUserExample } from '@/test/msw/fixtures';
+import { consentedNewUser, errors, meExample, newUserExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
@@ -124,9 +124,9 @@ describe('Code', () => {
     );
   });
 
-  test('a new account goes to Before you start', async () => {
+  test('an account that still has to accept goes to Before you start, new or not', async () => {
     const user = userEvent.setup();
-    answerVerify(signedIn(newUserExample, true));
+    answerVerify(signedIn(newUserExample, false));
     const { field, router } = await openCode();
     await user.type(field(), '482913');
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
@@ -134,9 +134,9 @@ describe('Code', () => {
     await waitFor(() => expect(start).toHaveFocus());
   });
 
-  test('an existing account with fields still missing goes to the first run', async () => {
+  test('an account that has accepted but has fields missing goes to the first run', async () => {
     const user = userEvent.setup();
-    answerVerify(signedIn({ ...newUserExample, language: 'en' }));
+    answerVerify(signedIn({ ...consentedNewUser, language: 'en' }));
     const { field, router } = await openCode();
     await user.type(field(), '482913');
     await waitFor(() => expect(router.state.location.pathname).toBe('/first-run'));

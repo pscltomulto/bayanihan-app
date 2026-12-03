@@ -60,7 +60,9 @@ export function AuthScreen({
             ? 'flex flex-1 flex-col justify-center px-6 pb-40 lg:flex-none lg:pb-0'
             : centered
               ? 'flex flex-1 flex-col justify-center pb-10 text-center lg:flex-none'
-              : 'flex-1 pt-1 lg:flex-none',
+              : back || top
+                ? 'flex-1 pt-1 lg:flex-none'
+                : 'flex-1 pt-[calc(4rem+env(safe-area-inset-top))] lg:flex-none lg:pt-1',
         )}
       >
         {banner}
@@ -137,3 +139,9 @@ export function Spinner() {
     />
   );
 }
+
+export const secondaryButton =
+  'flex min-h-12 w-full items-center justify-center rounded-control px-4 text-[0.9375rem] font-bold text-fg';
+
+export const primaryButton =
+  'mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-pri px-4 text-[0.9375rem] font-bold text-pri-fg disabled:opacity-50';
