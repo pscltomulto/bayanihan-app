@@ -90,10 +90,17 @@ export default function SendScreen() {
       void client.invalidateQueries({ queryKey: verificationQuery.queryKey });
       setDone(true);
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (!(error instanceof ApiError)) return setProblem('failed');
-      if (error.status === 409) return void navigate('/verify/status', { replace: true });
-      if (error.code === 'TIER_TOO_LOW') return void navigate('/verify', { replace: true });
+      if (error.status === 409 || error.code === 'TIER_TOO_LOW') {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: meQuery.queryKey }),
+          client.invalidateQueries({ queryKey: verificationQuery.queryKey }),
+        ]);
+        return void navigate(error.status === 409 ? '/verify/status' : '/verify', {
+          replace: true,
+        });
+      }
       if (error.code === 'ACCOUNT_SUSPENDED') return setProblem('suspended');
       if (error.status === 429) return setRefusal(deadlineIn(error.retryAfter ?? 60));
       if (error.status === 422) {
@@ -209,9 +216,14 @@ export default function SendScreen() {
       )}
       {problem === 'consent' && (
         <FormAlert className="mb-3">
-          <Link to="/verify" className="underline">
-            {t('verify.consentChanged')}
-          </Link>
+          {t('verify.consentChanged')}{' '}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex min-h-11 items-center font-bold underline"
+          >
+            {t('consent.reload')}
+          </button>
         </FormAlert>
       )}
       {problem === 'suspended' && (

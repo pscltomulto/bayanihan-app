@@ -337,7 +337,7 @@ export const en = {
     idRefusedLead: 'The ID photo could not be used.',
     selfieRefusedLead: 'The selfie could not be used.',
     refused: 'Use a JPG, PNG or WebP photo up to 8 MB. Retake it and send again.',
-    consentChanged: 'The ID consent has changed. Go back, read it and tick it again.',
+    consentChanged: 'The ID consent has changed. Reload, read it and tick it again.',
     suspendedLead: 'Your account is suspended.',
     suspended: 'You cannot send an ID check while the suspension lasts.',
     tooManyLead: 'Too many tries.',

@@ -64,7 +64,7 @@ async function start(user = userEvent.setup()) {
   phoneLike(true);
   const view = await renderRoute('/verify');
   await user.click(
-    screen.getByRole('checkbox', { name: /I agree that Bayanihan uses my ID photo/ }),
+    await screen.findByRole('checkbox', { name: /I agree that Bayanihan uses my ID photo/ }),
   );
   await user.click(screen.getByRole('button', { name: 'Take ID photo' }));
   return { ...view, user };

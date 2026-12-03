@@ -21,10 +21,16 @@ export default function IntroScreen() {
   const navigate = useNavigate();
   const { draft, update } = useVerifyFlow();
   const pending = me?.verification?.status === 'pending';
-  const check = useQuery({ ...verificationQuery, enabled: pending });
+  const rejected = me?.verification?.status === 'rejected';
+  const check = useQuery({ ...verificationQuery, enabled: pending || rejected });
 
-  if (!me) return <AuthScreen copy="verify" back="/me" barTitle title={t('verify.title')} />;
+  if (!me || (rejected && check.isPending)) {
+    return <AuthScreen copy="verify" back="/me" barTitle title={t('verify.title')} />;
+  }
   if (me.tier === 2 && !me.reverify_required) return <Navigate to="/verify/status" replace />;
+  if (rejected && check.data?.reject_reason === 'underage') {
+    return <Navigate to="/verify/status" replace />;
+  }
 
   if (me.tier === 0) {
     return (

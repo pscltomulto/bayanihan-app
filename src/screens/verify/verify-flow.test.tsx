@@ -4,7 +4,13 @@ import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
-import { consentedNewUser, errors, meExample, verificationPending } from '@/test/msw/fixtures';
+import {
+  consentedNewUser,
+  errors,
+  meExample,
+  verificationPending,
+  verificationRejected,
+} from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
@@ -146,6 +152,22 @@ describe('Verify your ID: intro', () => {
     ).toBeVisible();
   });
 
+  test('an account refused as under 18 sees that state, not the form', async () => {
+    as({ ...tier1, verification: { status: 'rejected' } });
+    server.use(
+      http.get(apiUrl('/me/verification'), () =>
+        HttpResponse.json({ data: { ...verificationRejected, reject_reason: 'underage' } }),
+      ),
+    );
+    const { router } = await renderRoute('/verify');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify/status'));
+    expect(
+      await screen.findByText('You can keep using Bayanihan within your current tier.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Take ID photo' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Send/ })).toBeNull();
+  });
+
   test('Check and send without the consent goes back to the intro', async () => {
     as(tier1);
     const { router } = await renderRoute('/verify/send');
@@ -229,11 +251,6 @@ describe('Check and send', () => {
       'The selfie could not be used. Use a JPG, PNG or WebP photo up to 8 MB. Retake it and send again.',
     ],
     [
-      errors.idConsentMissing,
-      422,
-      'The ID consent has changed. Go back, read it and tick it again.',
-    ],
-    [
       errors.accountSuspended,
       403,
       'Your account is suspended. You cannot send an ID check while the suspension lasts.',
@@ -259,6 +276,66 @@ describe('Check and send', () => {
       'Too many tries. You can send again in 0:50.',
     );
     expect(screen.getByRole('button', { name: 'Send for review' })).toBeDisabled();
+  });
+
+  test('a changed ID consent asks to reload so the new text loads', async () => {
+    answerSubmit((request) =>
+      HttpResponse.json(errors.idConsentMissing, { status: 422, headers: cors(request) }),
+    );
+    const { user } = await toCheckAndSend();
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'The ID consent has changed. Reload, read it and tick it again.',
+    );
+    expect(within(alert).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+  });
+
+  test('a check already waiting refreshes the account before opening its status', async () => {
+    answerSubmit((request) =>
+      HttpResponse.json(errors.verificationPending, { status: 409, headers: cors(request) }),
+    );
+    let checks = 0;
+    server.use(
+      http.get(apiUrl('/me/verification'), () => {
+        checks++;
+        return HttpResponse.json({ data: verificationPending });
+      }),
+    );
+    const { user, router, client } = await toCheckAndSend();
+    let meLoads = 0;
+    server.use(
+      http.get(apiUrl('/me'), () => {
+        meLoads++;
+        return HttpResponse.json({ data: { ...tier1, verification: { status: 'pending' } } });
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify/status'));
+    await waitFor(() => expect(meLoads).toBeGreaterThan(0));
+    expect(checks).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(client.getQueryData<Me>(['me'])?.verification).toEqual({ status: 'pending' }),
+    );
+  });
+
+  test('refused as below tier 1, the intro asks to finish the profile first', async () => {
+    answerSubmit((request) =>
+      HttpResponse.json(errors.tierTooLow, { status: 403, headers: cors(request) }),
+    );
+    const { user, router } = await toCheckAndSend();
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json({
+          data: { ...tier1, tier: 0, missing: ['bio'], bio: null },
+        }),
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify'));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Finish your profile first' }),
+    ).toBeVisible();
   });
 
   test('a check already waiting opens its status', async () => {
