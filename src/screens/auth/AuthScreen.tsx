@@ -132,20 +132,23 @@ export function PrimaryButton({
   type = 'submit',
   onClick,
   form,
+  ariaDisabled,
 }: {
   children: ReactNode;
   disabled?: boolean;
   type?: 'submit' | 'button';
   onClick?: () => void;
   form?: string;
+  ariaDisabled?: boolean;
 }) {
   return (
     <button
       type={type}
       form={form}
+      aria-disabled={ariaDisabled ? true : undefined}
       disabled={disabled}
       onClick={onClick}
-      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-pri px-4 text-[0.9375rem] font-bold text-pri-fg disabled:opacity-50"
+      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-pri px-4 text-[0.9375rem] font-bold text-pri-fg disabled:opacity-50 aria-disabled:opacity-50"
     >
       {children}
     </button>

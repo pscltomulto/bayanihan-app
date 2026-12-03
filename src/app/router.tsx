@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { AuthRoot } from '@/auth/AuthRoot';
 import { RequireAuth, RequireConsentPending, RequireGuest } from '@/auth/guards';
+import { VerifyFlow } from '@/screens/verify/flow';
 import { AppShell } from './AppShell';
 import { AuthLayout } from './AuthLayout';
 import { ScreenError } from './ScreenError';
@@ -87,6 +88,31 @@ export const routes: RouteObject[] = [
                 lazy: {
                   Component: async () => (await import('@/screens/verify/StatusScreen')).default,
                 },
+              },
+              {
+                path: 'verify',
+                element: <VerifyFlow />,
+                children: [
+                  {
+                    index: true,
+                    lazy: {
+                      Component: async () => (await import('@/screens/verify/IntroScreen')).default,
+                    },
+                  },
+                  {
+                    path: 'photos',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/verify/PhotosScreen')).default,
+                    },
+                  },
+                  {
+                    path: 'send',
+                    lazy: {
+                      Component: async () => (await import('@/screens/verify/SendScreen')).default,
+                    },
+                  },
+                ],
               },
               {
                 path: 'first-run',
