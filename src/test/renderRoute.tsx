@@ -23,6 +23,10 @@ function fresh(list: RouteObject[], extra: RouteObject[]): RouteObject[] {
   })) as RouteObject[];
 }
 
+export function freshRoutes() {
+  return fresh(routes, []);
+}
+
 export async function renderRoute(path: InitialEntry, extraScreens: RouteObject[] = []) {
   const client = createQueryClient();
   const router = createMemoryRouter(fresh(routes, extraScreens), { initialEntries: [path] });

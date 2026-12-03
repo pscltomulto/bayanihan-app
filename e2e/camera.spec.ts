@@ -46,18 +46,24 @@ test('the fake camera captures the ID and the selfie into Check and send', async
   expect(live).toBe(0);
 });
 
-test('a refused camera falls back to the upload path', async ({ page }) => {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = () =>
-      Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(theme, () => {
+    test.use({ colorScheme: theme });
+
+    test('a refused camera falls back to the upload path', async ({ page }) => {
+      await page.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = () =>
+          Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+      });
+      await openCamera(page);
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'The camera is blocked' }),
+      ).toBeVisible();
+      await axe(page);
+      await shot(page, `camera-blocked-360-${theme}`);
+      await page.getByRole('link', { name: 'Upload a photo of my ID' }).click();
+      await expect(page).toHaveURL(/\/verify\/photos$/);
+      await expect(page.getByLabel('Selfie')).toHaveAttribute('capture', 'user');
+    });
   });
-  await openCamera(page);
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'The camera is blocked' }),
-  ).toBeVisible();
-  await axe(page);
-  await shot(page, 'camera-blocked-360-light');
-  await page.getByRole('link', { name: 'Upload a photo of my ID' }).click();
-  await expect(page).toHaveURL(/\/verify\/photos$/);
-  await expect(page.getByLabel('Selfie')).toHaveAttribute('capture', 'user');
-});
+}

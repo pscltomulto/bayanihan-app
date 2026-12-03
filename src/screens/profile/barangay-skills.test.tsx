@@ -206,6 +206,23 @@ describe('Tier 1 reached, skills', () => {
     expect(bodies).toEqual([{ categories: ['laundry', 'tutoring'] }]);
   });
 
+  test('while saving the button shows it is busy and cannot be pressed again', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.put(apiUrl('/me/skills'), async () => {
+        await delay('infinite');
+        return new HttpResponse(null);
+      }),
+    );
+    signedInAs(tier1);
+    await renderRoute('/profile/done');
+    await user.click(await screen.findByRole('button', { name: 'Laundry' }));
+    await user.click(screen.getByRole('button', { name: 'Save and start browsing' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save and start browsing' })).toBeDisabled(),
+    );
+  });
+
   test('a failed save says so; Skip still leaves', async () => {
     const user = userEvent.setup();
     server.use(

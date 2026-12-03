@@ -80,6 +80,15 @@ design/                 Approved HTML mockups (u0–u9); design/u0-foundation.ht
 docs/                   Build plan and owner decisions
 ```
 
+## Sign-in and verification (U1)
+
+- **Session:** the app signs in with the API's session cookie (decision 0012 #4). `src/api/client.ts` keeps the CSRF token in memory only, renews it after any 419 (and resends once unless the request carries an `Idempotency-Key`), and on a 401 renews it and tells the app the session ended. At start the app asks `GET /auth/csrf` then `GET /me`; a 401 there just means "signed out". The device keeps only whether it was signed in and the person's own number (`src/auth/keep.ts`), both cleared by "Not now, sign out".
+- **Guards** (`src/auth/guards.tsx`): guests see Welcome, Phone and Code; everyone else the app. An account that still has to accept the Terms and Privacy notice (`consent.required`) always lands on Before you start, and any `403 CONSENT_REQUIRED` sends it back there. After sign-in the app goes to Before you start, the first run (fields still missing) or Browse.
+- **Screens:** `src/screens/auth/` (Welcome, Phone, Code, Before you start, first run), `src/screens/profile/` (profile page reused later as Edit profile, barangay sheet, tier 1 and skills from `GET /categories`), `src/screens/me/` (Me cards, What tiers mean), `src/screens/verify/` (intro, camera, upload path, check and send, ID check detail). Photos are made smaller on the phone (`src/lib/image/`, no package): profile photos at most 1600 px and about 300 KB, ID photos 2000 px.
+- **Copy:** all sign-in copy is in `src/i18n/en.ts`; `fil.ts` has only the Welcome strings, and English shown while Filipino is chosen is marked `lang="en"`. An ESLint rule refuses English written straight into `src/screens/auth/`.
+- **Consent wording:** Before you start and the ID step say ID photos are "deleted 90 days after the review" (the spec's retention); the lawyer still has to approve all consent text and the Terms and Privacy documents (`/terms` and `/privacy` hold a placeholder until then).
+- **Tests:** component tests with MSW for every state, `npm run e2e` (screens at 360, 768 and 1280 px, light and dark, with axe; keyboard-only and 200 % text in `e2e/u1-sweep.spec.ts`), and `npm run e2e:api` against the real API. `e2e/u1-coverage.spec.ts` fails if a state in the U1 coverage table loses its test.
+
 ## Design tokens
 
 Colours live in `src/styles/tokens.css` as the U0 names (`--bg`, `--card`, `--fg`, `--pri`, …), with dark values under `prefers-color-scheme: dark`; the app follows the phone's theme. `src/styles/app.css` maps them into Tailwind (`bg-bg`, `text-fg`, `bg-pri`, …) and defines the type scale in rem (`text-display`, `text-title`, `text-section`, `text-body`, `text-meta`, `text-label`). Values come from the Tokens table in `design/u0-foundation.html`.

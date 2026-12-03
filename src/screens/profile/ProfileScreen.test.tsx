@@ -266,6 +266,23 @@ describe('Your profile', () => {
     ).toBeVisible();
   });
 
+  test('a save answered 401 ends the session on the sign-in screen', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.patch(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    localStorage.setItem('bayanihan.signed-in', '1');
+    const { router } = await openProfile();
+    server.use(
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    await user.type(nameField(), 'Lea');
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?expired=1');
+    localStorage.clear();
+  });
+
   test('a finished profile moves on', async () => {
     const user = userEvent.setup();
     server.use(

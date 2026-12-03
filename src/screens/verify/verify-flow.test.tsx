@@ -125,6 +125,27 @@ describe('Verify your ID: intro', () => {
     localStorage.clear();
   });
 
+  test('an account already verified is shown its ID check instead', async () => {
+    as({ ...tier1, tier: 2, verification: { status: 'approved' } });
+    server.use(
+      http.get(apiUrl('/me/verification'), () =>
+        HttpResponse.json({
+          data: {
+            status: 'approved',
+            submitted_at: '2026-11-25T01:12:00Z',
+            reject_reason: null,
+            reviewed_at: '2026-11-26T02:00:00Z',
+          },
+        }),
+      ),
+    );
+    const { router } = await renderRoute('/verify');
+    expect(router.state.location.pathname).toBe('/verify/status');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'You are ID verified' }),
+    ).toBeVisible();
+  });
+
   test('Check and send without the consent goes back to the intro', async () => {
     as(tier1);
     const { router } = await renderRoute('/verify/send');

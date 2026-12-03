@@ -1,4 +1,8 @@
-import { act, screen, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, within } from '@testing-library/react';
+import { delay } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createQueryClient } from '@/auth/queryClient';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
@@ -10,7 +14,7 @@ import {
 } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { renderRoute } from '@/test/renderRoute';
+import { freshRoutes, renderRoute } from '@/test/renderRoute';
 
 function as(user: Partial<Me>, verification: unknown = null) {
   server.use(
@@ -40,6 +44,22 @@ const tier1: Partial<Me> = {
 };
 
 describe('Me', () => {
+  test('while the profile loads, the app says it is opening', async () => {
+    server.use(
+      http.get(apiUrl('/me'), async () => {
+        await delay(300);
+        return HttpResponse.json({ data: { ...meExample, language: 'en' } });
+      }),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={createMemoryRouter(freshRoutes(), { initialEntries: ['/me'] })} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Opening Bayanihan…');
+    expect(await screen.findByText('Maria Santos')).toBeVisible();
+  });
+
   test('tier 0: finish your profile, with its progress and the tiers link', async () => {
     as({ ...consentedNewUser, language: 'en', phone: '+639175550123' });
     await renderRoute('/me');
