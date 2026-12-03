@@ -62,8 +62,15 @@ export function WelcomeBackSheet() {
   const open = key !== null && key === first.key && !first.seen && closed !== key;
 
   // A reason that has ended is forgotten, so the sheet shows again if it ever starts again.
+  // post_blocked_reason names only the first failing rule; a higher one may hide a review still going on.
+  const blocked = me?.post_blocked_reason;
+  const ended = [
+    !active.dormant_review && (blocked === null || blocked === 'reverify_required')
+      ? 'dormant_review'
+      : '',
+    !active.reverify_required ? 'reverify_required' : '',
+  ].join();
   const ulid = me?.ulid;
-  const ended = reasons.filter((each) => !active[each]).join();
   useEffect(() => {
     if (!ulid) return;
     for (const each of reasons) if (ended.includes(each)) forgetSeen(ulid, each);

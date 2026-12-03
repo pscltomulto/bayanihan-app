@@ -197,6 +197,25 @@ describe('welcome-back sheets', () => {
     ).toBeVisible();
   });
 
+  test('a reason hidden behind a higher one is kept: review, then consent needed, then review again shows no second sheet', async () => {
+    const user = userEvent.setup();
+    as({ tier: 2, post_blocked_reason: 'dormant_review' });
+    const first = await renderRoute('/');
+    const sheet = await screen.findByRole('dialog', { name: 'Your account is being reviewed' });
+    await user.click(within(sheet).getByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    first.unmount();
+    as({ tier: 2, post_blocked_reason: 'consent_required' });
+    const second = await renderRoute('/me');
+    await act(() => delay(100));
+    expect(localStorage.getItem(`bayanihan.sheet.${meExample.ulid}.dormant_review`)).toBe('1');
+    second.unmount();
+    as({ tier: 2, post_blocked_reason: 'dormant_review' });
+    await renderRoute('/');
+    await act(() => delay(100));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   test('another account signing in on the same screen gets its own sheet', async () => {
     const user = userEvent.setup();
     as({ tier: 2, post_blocked_reason: 'dormant_review' });
