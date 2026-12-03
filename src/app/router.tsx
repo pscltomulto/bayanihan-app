@@ -107,6 +107,13 @@ export const routes: RouteObject[] = [
                     },
                   },
                   {
+                    path: 'camera/:shot',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/verify/CameraScreen')).default,
+                    },
+                  },
+                  {
                     path: 'send',
                     lazy: {
                       Component: async () => (await import('@/screens/verify/SendScreen')).default,

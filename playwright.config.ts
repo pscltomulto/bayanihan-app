@@ -27,7 +27,7 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: [apiSpecs, /(screenshots|icons|offline|update|image)\.spec\.ts/],
+      testIgnore: [apiSpecs, /(screenshots|icons|offline|update|image|camera)\.spec\.ts/],
     },
     ...(withApi
       ? [

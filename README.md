@@ -109,6 +109,8 @@ The address is public while the tunnel runs (the static shell only, no data); st
 - **Android, Chrome:** Me → Install app → Install → icon on the home screen (maskable shape, no white ring) → opening it shows the teal splash and no browser bar → airplane mode, open → shell and offline banner → back online, serve a new build, open → "A new version is ready" → Reload.
 - **iPhone, Safari (iOS 16.4 or later):** Me → Install app shows the steps → Share → Add to Home Screen → icon → teal startup image → opens without Safari's bars → airplane mode, open → shell and offline banner → back online, serve a new build, close the app fully and reopen → "A new version is ready" → Reload.
 
+- **ID and selfie camera (both phones):** Me → Verify my ID → tick the consent → Take ID photo → the rear camera opens with the frame → Use this photo → the front camera opens with the oval and tips → Check and send. Also in the installed (standalone) iPhone app, where Safari has had camera quirks; deny the camera once and check the upload fallback; on iPhone check that a HEIC library photo is refused or converted and that a selfie upload offers only the camera.
+
 ## Later
 
 - `ignore-scripts=true` in `.npmrc`. Checked at I3 with `npm query ':attr(scripts, [install])'` (and `preinstall`, `postinstall`): no installed package has one.

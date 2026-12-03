@@ -10,6 +10,7 @@ import { sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AuthScreen, PrimaryButton } from '@/screens/auth/AuthScreen';
 import { verificationQuery } from '@/screens/me/verification';
+import { canUseCamera } from './device';
 import { idTypes, useVerifyFlow, type IdType } from './flow';
 
 const fields: MissingField[] = ['display_name', 'photo', 'barangay', 'bio'];
@@ -108,7 +109,7 @@ export default function IntroScreen() {
           <PrimaryButton
             type="button"
             disabled={!draft.agreed}
-            onClick={() => void navigate('/verify/photos')}
+            onClick={() => void navigate(canUseCamera() ? '/verify/camera/id' : '/verify/photos')}
           >
             {t('verify.takeId')}
           </PrimaryButton>

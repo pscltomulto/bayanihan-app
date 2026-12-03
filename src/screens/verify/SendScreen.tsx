@@ -14,6 +14,7 @@ import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { AuthScreen, PrimaryButton, primaryButton, Spinner } from '@/screens/auth/AuthScreen';
 import { verificationQuery } from '@/screens/me/verification';
+import { canUseCamera } from './device';
 import { ID_CONSENT_VERSION, useVerifyFlow } from './flow';
 
 type Problem = 'failed' | 'id' | 'selfie' | 'consent' | 'suspended';
@@ -137,9 +138,9 @@ export default function SendScreen() {
     value >= 1
       ? t('verify.sent')
       : t('verify.sendingPercent', { percent: Math.round(value * 100) });
-  const retake = (what: string) => (
+  const retake = (what: string, shot: 'id' | 'selfie') => (
     <Link
-      to="/verify/photos"
+      to={canUseCamera() ? `/verify/camera/${shot}` : '/verify/photos'}
       aria-label={t('verify.retakeLabel', { what })}
       className="inline-flex min-h-11 items-center text-[0.875rem] font-bold text-pri-ink"
     >
@@ -227,14 +228,14 @@ export default function SendScreen() {
         }
         progress={sending ? idProgress : null}
         status={status(idProgress)}
-        retake={retake(t('verify.idPhoto'))}
+        retake={retake(t('verify.idPhoto'), 'id')}
       />
       <Row
         icon={<Smile size={18} aria-hidden="true" />}
         title={t('verify.selfie')}
         progress={sending ? selfieProgress : null}
         status={status(selfieProgress)}
-        retake={retake(t('verify.selfie'))}
+        retake={retake(t('verify.selfie'), 'selfie')}
       />
       {sending && (
         <Alert tone="pri" role="status" className="mt-1">

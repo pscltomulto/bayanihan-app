@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router';
 import { prepareImage } from '@/lib/image/compress';
 import { AuthScreen, PrimaryButton, Spinner } from '@/screens/auth/AuthScreen';
+import { canUseCamera } from './device';
 import { useVerifyFlow, type VerifyDraft } from './flow';
 
 function Picker({
@@ -12,6 +13,7 @@ function Picker({
   file,
   busy,
   refused,
+  capture,
   onPick,
 }: {
   label: string;
@@ -19,6 +21,7 @@ function Picker({
   file: File | null;
   busy: boolean;
   refused: boolean;
+  capture?: 'user';
   onPick: (file: File) => void;
 }) {
   const { t } = useTranslation();
@@ -37,6 +40,7 @@ function Picker({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           aria-label={label}
+          capture={capture}
           className="sr-only"
           onChange={(event) => {
             const picked = event.target.files?.[0];
@@ -115,6 +119,8 @@ export default function PhotosScreen() {
         file={draft.selfie}
         busy={busy === 'selfie'}
         refused={refused === 'selfie'}
+        // Decision 0003 #9.2: on phones the selfie comes from the front camera, never the gallery.
+        capture={canUseCamera() ? 'user' : undefined}
         onPick={(file) => void pick('selfie', file)}
       />
     </AuthScreen>
