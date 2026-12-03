@@ -365,6 +365,7 @@ export const en = {
     tipCap: 'No cap or sunglasses',
     tipAlone: 'Only you',
     shutter: 'Take photo',
+    failed: 'Could not take the photo. Try again.',
     upload: 'Upload instead',
     checkTitle: 'Check your photo',
     checkId: 'Is the text sharp, with no glare, and are all four corners visible?',

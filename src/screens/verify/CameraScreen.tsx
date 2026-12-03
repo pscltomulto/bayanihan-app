@@ -25,6 +25,9 @@ export default function CameraScreen() {
   const [step, setStep] = useState<Step>(shot === 'id' ? 'explain' : 'live');
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const capturing = useRef(false);
+  const mounted = useRef(true);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const rejected = me?.verification?.status === 'rejected';
@@ -39,7 +42,14 @@ export default function CameraScreen() {
   }
 
   useEffect(() => {
-    if (step !== 'live') return;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (step !== 'live' || !draft.agreed) return;
     let cancelled = false;
     navigator.mediaDevices
       .getUserMedia({
@@ -64,7 +74,7 @@ export default function CameraScreen() {
       stopStream(stream.current);
       stream.current = null;
     };
-  }, [step, shot, attempt, navigate]);
+  }, [step, shot, attempt, navigate, draft.agreed]);
 
   useEffect(
     () => () => {
@@ -75,22 +85,32 @@ export default function CameraScreen() {
 
   const capture = useCallback(() => {
     const frame = video.current;
-    if (!frame) return;
+    if (!frame?.videoWidth || capturing.current) return;
+    capturing.current = true;
+    setFailed(false);
     const canvas = document.createElement('canvas');
     canvas.width = frame.videoWidth;
     canvas.height = frame.videoHeight;
     canvas.getContext('2d')?.drawImage(frame, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
-        stopStream(stream.current);
-        stream.current = null;
-        void prepareImage(new File([blob], `${shot}.jpg`, { type: 'image/jpeg' }), 'id').then(
-          (file) => {
+        const taken = blob
+          ? prepareImage(new File([blob], `${shot}.jpg`, { type: 'image/jpeg' }), 'id')
+          : Promise.reject(new Error('empty frame'));
+        taken
+          .then((file) => {
+            if (!mounted.current) return;
+            stopStream(stream.current);
+            stream.current = null;
             setPhoto({ file, url: URL.createObjectURL(file) });
             setStep('check');
-          },
-        );
+          })
+          .catch(() => {
+            if (mounted.current) setFailed(true);
+          })
+          .finally(() => {
+            capturing.current = false;
+          });
       },
       'image/jpeg',
       0.92,
@@ -251,6 +271,14 @@ export default function CameraScreen() {
           </>
         )}
       </div>
+      {failed && (
+        <p
+          role="alert"
+          className="m-0 bg-[#FEE2E2] px-4 py-2.5 text-center text-[0.9375rem] font-semibold text-[#991B1B]"
+        >
+          {t('camera.failed')}
+        </p>
+      )}
       <div className="relative flex min-h-28 items-center justify-center pb-[env(safe-area-inset-bottom)]">
         <button
           type="button"

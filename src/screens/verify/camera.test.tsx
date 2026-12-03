@@ -7,6 +7,7 @@ import { meExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
+import { prepareImage } from '@/lib/image/compress';
 
 vi.mock('@/lib/image/compress', async (original) => ({
   ...(await original<typeof import('@/lib/image/compress')>()),
@@ -147,6 +148,60 @@ describe('ID and selfie camera', () => {
     const { user } = await start();
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Avoid glare: tilt the card away from the light')).toBeVisible();
+  });
+
+  test('a camera address opened before the ID consent goes back to the intro without opening the camera', async () => {
+    phoneLike(true);
+    const { router } = await renderRoute('/verify/camera/selfie');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify'));
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  test('a photo that cannot be prepared keeps the camera open and the shutter works again', async () => {
+    vi.mocked(prepareImage).mockRejectedValueOnce(new Error('decode'));
+    const { user } = await start();
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Take photo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not take the photo. Try again.',
+    );
+    expect(stop).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Take photo' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Check your photo' }),
+    ).toBeVisible();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  test('the shutter does nothing until the camera shows a picture', async () => {
+    Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', {
+      value: 0,
+      configurable: true,
+    });
+    const { user } = await start();
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Take photo' }));
+    expect(vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Camera view for your ID photo')).toBeInTheDocument();
+  });
+
+  test('a photo still being prepared when the camera is left makes no preview', async () => {
+    let finish: (file: File) => void = () => undefined;
+    vi.mocked(prepareImage).mockImplementationOnce(
+      () =>
+        new Promise<File>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { user, router } = await start();
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Take photo' }));
+    await user.click(screen.getByRole('link', { name: 'Close the camera' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verify'));
+    finish(new File([new Uint8Array(10)], 'id.jpg', { type: 'image/jpeg' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(vi.mocked(URL).createObjectURL).not.toHaveBeenCalled();
+    expect(stop).toHaveBeenCalled();
   });
 
   test('on a computer, Take ID photo opens the upload path directly', async () => {
