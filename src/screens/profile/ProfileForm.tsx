@@ -89,7 +89,7 @@ export function ProfileForm({
   me: Me;
   focusField?: 'display_name' | 'bio';
   onSaved?: (user: Me) => void;
-  onOpenBarangay?: () => void;
+  onOpenBarangay?: (from: HTMLButtonElement) => void;
   children: (parts: { fields: ReactNode; save: ReactNode }) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -209,7 +209,7 @@ export function ProfileForm({
           type="button"
           aria-labelledby="barangay-label barangay-value"
           disabled={!onOpenBarangay || !online}
-          onClick={onOpenBarangay}
+          onClick={(event) => onOpenBarangay?.(event.currentTarget)}
           className="flex min-h-12 w-full items-center justify-between rounded-control border border-line-strong bg-card px-3 text-left text-base disabled:opacity-60"
         >
           <span id="barangay-value" className={me.barangay ? 'text-fg' : 'text-muted'}>

@@ -131,9 +131,11 @@ test.describe('signed in, keyboard only', () => {
     await tabTo(page, option);
     await page.keyboard.press('Enter');
     await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: /Barangay/ })).toBeFocused();
 
     const bio = page.getByRole('textbox', { name: 'Short bio' });
-    await tabTo(page, bio);
+    await page.keyboard.press('Tab');
+    await expect(bio).toBeFocused();
     await page.keyboard.type('Laundry and errands near Calindagan.');
     const save = page.getByRole('button', { name: 'Save profile' });
     await tabTo(page, save);

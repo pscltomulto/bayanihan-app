@@ -11,6 +11,7 @@ export default function ProfileScreen() {
   const me = useMe();
   const navigate = useNavigate();
   const [picking, setPicking] = useState(false);
+  const barangayButton = useRef<HTMLButtonElement | null>(null);
   const field = useSearchParams()[0].get('field');
   const wasMissing = useRef(me?.missing.length ?? 0);
 
@@ -34,13 +35,21 @@ export default function ProfileScreen() {
   return (
     <ProfileForm
       me={me}
-      onOpenBarangay={() => setPicking(true)}
+      onOpenBarangay={(from) => {
+        barangayButton.current = from;
+        setPicking(true);
+      }}
       focusField={field === 'display_name' || field === 'bio' ? field : undefined}
     >
       {({ fields, save }) => (
         <AuthScreen copy="profile" back="/" barTitle title={t('profile.title')} footer={save}>
           {fields}
-          <BarangaySheet me={me} open={picking} onOpenChange={setPicking} />
+          <BarangaySheet
+            me={me}
+            open={picking}
+            onOpenChange={setPicking}
+            returnFocusTo={barangayButton}
+          />
         </AuthScreen>
       )}
     </ProfileForm>

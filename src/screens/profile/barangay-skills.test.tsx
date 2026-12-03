@@ -131,6 +131,41 @@ describe('Barangay sheet', () => {
     expect(screen.getByRole('button', { name: /Barangay/ })).toHaveTextContent('Piapi');
   });
 
+  test('focus goes back to the Barangay button when the sheet closes, chosen or dismissed', async () => {
+    server.use(
+      http.patch(apiUrl('/me'), () =>
+        HttpResponse.json({
+          data: { ...fresh, barangay: { key: 'piapi', name: 'Piapi' }, missing: ['photo'] },
+        }),
+      ),
+    );
+    const { sheet, user } = await openSheet();
+    await user.click(await within(sheet).findByRole('button', { name: 'Piapi' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const trigger = screen.getByRole('button', { name: /Barangay/ });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Short bio' })).toHaveFocus();
+
+    await user.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
+    await screen.findByRole('dialog', { name: 'Your barangay' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  test('focus goes back to Add photo when the photo sheet closes', async () => {
+    const user = userEvent.setup();
+    signedInAs(fresh);
+    await renderRoute('/profile');
+    const add = screen.getByRole('button', { name: 'Add photo' });
+    await user.click(add);
+    await screen.findByRole('dialog', { name: 'Profile photo' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
   test('the last missing field done opens the tier 1 screen', async () => {
     server.use(
       http.patch(apiUrl('/me'), () =>

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Camera, CircleAlert, Image as ImageIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
@@ -24,6 +24,7 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
   const client = useQueryClient();
   const id = useId();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(0);
   const [problem, setProblem] = useState<'refused' | 'failed' | null>(null);
 
@@ -63,6 +64,7 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
   return (
     <div className="mb-3 text-center">
       <button
+        ref={trigger}
         type="button"
         disabled={disabled || send.isPending}
         onClick={() => setOpen(true)}
@@ -115,6 +117,10 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
           className="mx-auto max-w-[600px] gap-0 rounded-t-sheet border-t-0 px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-left"
         >
           <SheetTitle className="m-0 text-section">{t('profile.photoSheet')}</SheetTitle>

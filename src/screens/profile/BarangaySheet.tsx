@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import type { Me } from '@/api/types';
@@ -36,10 +36,12 @@ export function BarangaySheet({
   me,
   open,
   onOpenChange,
+  returnFocusTo,
 }: {
   me: Me;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  returnFocusTo: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -71,6 +73,11 @@ export function BarangaySheet({
         side="bottom"
         showCloseButton={false}
         aria-describedby={undefined}
+        // Radix returns focus only to its own Trigger; without one, focus is lost and Safari's Tab order restarts.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusTo.current?.focus();
+        }}
         className="mx-auto h-dvh max-w-[600px] gap-0 border-t-0 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)] lg:h-[min(720px,90dvh)] lg:rounded-t-sheet"
       >
         <div className="flex min-h-14 items-center gap-1">
