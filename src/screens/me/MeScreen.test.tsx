@@ -230,18 +230,20 @@ describe('Tier and standing', () => {
   });
 
   test.each([
-    '/',
-    '/my-tasks',
-    '/post',
-    '/wallet',
-    '/notifications',
-    '/profile',
-    '/verify',
-    '/verify/status',
-    '/first-run',
-  ])('do not appear on %s', async (path) => {
+    ['/', 'heading', 'Tasks near you'],
+    ['/my-tasks', 'heading', 'My tasks'],
+    ['/post', 'heading', 'Post a task'],
+    ['/wallet', 'heading', 'Wallet'],
+    ['/notifications', 'heading', 'Notifications'],
+    ['/profile', 'button', 'Save profile'],
+    ['/verify', 'button', 'Take ID photo'],
+    ['/verify/status', 'heading', 'No ID check yet'],
+    ['/first-run', 'heading', 'You are signed in'],
+  ] as const)('do not appear on %s', async (path, role, name) => {
     as(tier1);
-    await renderRoute(path);
+    const { router } = await renderRoute(path);
+    expect(await screen.findByRole(role, { name })).toBeVisible();
+    expect(router.state.location.pathname).toBe(path);
     expect(document.body.textContent).not.toMatch(label);
   });
 });
