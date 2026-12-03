@@ -313,7 +313,7 @@ describe('Check and send', () => {
     await user.click(screen.getByRole('button', { name: 'Send for review' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/verify/status'));
     await waitFor(() => expect(meLoads).toBeGreaterThan(0));
-    expect(checks).toBeGreaterThan(0);
+    await waitFor(() => expect(checks).toBeGreaterThan(0));
     await waitFor(() =>
       expect(client.getQueryData<Me>(['me'])?.verification).toEqual({ status: 'pending' }),
     );
