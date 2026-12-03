@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import type { Me } from '@/api/types';
 import { meExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
@@ -17,6 +17,7 @@ vi.mock('@/lib/image/compress', async (original) => ({
 const tier1: Me = { ...meExample, language: 'en', tier: 1, verification: null };
 const stop = vi.fn();
 let getUserMedia: ReturnType<typeof vi.fn>;
+let toBlob: MockInstance<HTMLCanvasElement['toBlob']>;
 
 function phoneLike(coarse: boolean) {
   window.matchMedia = vi.fn(
@@ -48,7 +49,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     drawImage: vi.fn(),
   } as never);
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback) {
+  toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback) {
     callback(new Blob([new Uint8Array(100)], { type: 'image/jpeg' }));
   });
   globalThis.URL.createObjectURL = vi.fn(() => 'blob:photo');
@@ -194,7 +195,7 @@ describe('ID and selfie camera', () => {
     const { user } = await start();
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     await user.click(await screen.findByRole('button', { name: 'Take photo' }));
-    expect(vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')).not.toHaveBeenCalled();
+    expect(toBlob).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Camera view for your ID photo')).toBeInTheDocument();
   });
 
