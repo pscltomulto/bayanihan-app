@@ -77,6 +77,12 @@ export const routes: RouteObject[] = [
                 },
               },
               {
+                path: 'tiers',
+                lazy: {
+                  Component: async () => (await import('@/screens/me/TiersScreen')).default,
+                },
+              },
+              {
                 path: 'first-run',
                 lazy: {
                   Component: async () => (await import('@/screens/auth/FirstRunScreen')).default,
@@ -123,7 +129,7 @@ export const routes: RouteObject[] = [
                   {
                     path: 'me',
                     lazy: { Component: async () => (await import('@/screens/MeScreen')).default },
-                    handle: { title: 'Me' },
+                    handle: { title: 'Me', ownOfflineBanner: true },
                   },
                   {
                     path: 'notifications',

@@ -107,3 +107,31 @@ export function suspendUser(local: string, reason: string) {
     `${staff}; app(App\\Services\\Admin\\UserAdminService::class)->suspend($staff, App\\Models\\User::query()->where('phone', '${e164(local)}')->firstOrFail(), ${JSON.stringify(reason)});`,
   );
 }
+
+const latestCheck = (local: string) =>
+  `App\\Models\\Verification::query()->whereHas('user', fn ($q) => $q->where('phone', '${e164(local)}'))->latest('id')->firstOrFail()`;
+
+export function rejectLatestCheck(local: string, reason: string) {
+  tinker(
+    `${staff}; app(App\\Services\\VerificationService::class)->reject(${latestCheck(local)}, $staff, App\\Enums\\VerificationRejectReason::from('${reason}'));`,
+  );
+}
+
+export function approveLatestCheck(local: string) {
+  tinker(
+    `${staff}; app(App\\Services\\VerificationService::class)->approve(${latestCheck(local)}, $staff, 'Lea Mendoza', '1990-04-12');`,
+  );
+}
+
+// No service sets these stamps on demand (they come from the 90-day jobs), so these are plain model updates.
+export function stampReverify(local: string) {
+  tinker(
+    `App\\Models\\User::query()->where('phone', '${e164(local)}')->firstOrFail()->forceFill(['reverify_required_at' => now()])->save();`,
+  );
+}
+
+export function stampDormantReview(local: string) {
+  tinker(
+    `App\\Models\\User::query()->where('phone', '${e164(local)}')->firstOrFail()->forceFill(['dormant_review_required_at' => now()])->save();`,
+  );
+}

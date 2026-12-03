@@ -147,7 +147,6 @@ describe('app shell', () => {
     ['/my-tasks', 'My tasks'],
     ['/post', 'Post a task'],
     ['/wallet', 'Wallet'],
-    ['/me', 'Me'],
     ['/notifications', 'Notifications'],
   ])('%s shows the %s placeholder with no data', async (path, title) => {
     await renderRoute(path);

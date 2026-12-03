@@ -53,3 +53,19 @@ export async function signInByRequest(phone: string) {
   }
   return { api, csrf: body.data.csrf_token, isNew: body.data.is_new };
 }
+
+export async function submitIdCheck(
+  api: APIRequestContext,
+  csrf: string,
+  photo: Buffer,
+  fields: Record<string, string> = { id_type: 'philsys', id_consent_version: '2026-12-01' },
+) {
+  return api.post('me/verification', {
+    headers: { 'X-CSRF-TOKEN': csrf },
+    multipart: {
+      ...fields,
+      id_image: { name: 'id.jpg', mimeType: 'image/jpeg', buffer: photo },
+      selfie: { name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: photo },
+    },
+  });
+}
