@@ -36,11 +36,14 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-// Only a path inside the app: browsers read '//host' and '/\host' as another site.
+// Only a path inside the app: browsers read '//host' and '/\host' as another site, and drop tabs and newlines first.
 export function returnPath(from: unknown) {
-  return typeof from === 'string' && /^\/(?![/\\])/.test(from) && !from.startsWith('/start')
-    ? from
-    : null;
+  if (typeof from !== 'string' || !/^\/(?![/\\])/.test(from) || from.startsWith('/start')) {
+    return null;
+  }
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(from)) return null;
+  return new URL(from, window.location.origin).origin === window.location.origin ? from : null;
 }
 
 export function RequireConsentPending() {

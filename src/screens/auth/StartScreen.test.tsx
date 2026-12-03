@@ -205,18 +205,23 @@ describe('Before you start', () => {
     expect(router.state.location.search).toBe('?tab=history');
   });
 
-  test.each(['//evil.example/x', '/\\evil.example', 'https://evil.example/'])(
-    'a return address of %s that leaves the app is ignored',
-    async (from) => {
-      const user = userEvent.setup();
-      signedInAs({ ...meExample, consent: { ...meExample.consent, required: true } });
-      accepting(() => HttpResponse.json({ data: meExample }));
-      const { router } = await renderRoute({ pathname: '/start', state: { from } });
-      signedInAs(meExample);
-      await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
-      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    },
-  );
+  test.each([
+    '//evil.example/x',
+    '/\\evil.example',
+    'https://evil.example/',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/\u0000/evil.example',
+    '/wallet\u007F',
+  ])('a return address of %j that could leave the app is ignored', async (from) => {
+    const user = userEvent.setup();
+    signedInAs({ ...meExample, consent: { ...meExample.consent, required: true } });
+    accepting(() => HttpResponse.json({ data: meExample }));
+    const { router } = await renderRoute({ pathname: '/start', state: { from } });
+    signedInAs(meExample);
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
 
   test('a CONSENT_REQUIRED refusal from any write opens Before you start', async () => {
     const { router } = await renderRoute('/wallet');
