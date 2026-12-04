@@ -55,6 +55,8 @@ export default defineConfig(({ command, mode }) => {
             'assets/plus-jakarta-sans-latin-wght-normal-*.woff2',
             'assets/plus-jakarta-sans-latin-ext-wght-normal-*.woff2',
           ],
+          // The map chunk (MapLibre, about 230 KB gzip) loads only on map screens and is never kept offline.
+          globIgnores: ['**/node_modules/**', 'assets/map-*.js', 'assets/map-*.css'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
