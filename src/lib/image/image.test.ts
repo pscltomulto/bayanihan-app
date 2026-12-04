@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ImageError, checkType, limits } from './checks';
-import { pickQuality, prepareImage, scaledSize } from './compress';
+import { pickQuality, pickSized, prepareImage, scaledSize } from './compress';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -124,5 +124,35 @@ describe('prepareImage on a browser without createImageBitmap options', () => {
     expect(file.name).toBe('IMG_1.jpg');
     expect(drawImage.mock.calls[0]!.slice(1)).toEqual([0, 0, 1600, 1200]);
     expect(vi.mocked(URL).revokeObjectURL).toHaveBeenCalledWith('blob:x');
+  });
+});
+
+describe('task photos: a hard 300 KB cap', () => {
+  const KB = 1024;
+  test('the task kind matches the API rule for task photos', () => {
+    expect(limits.task).toEqual({ maxEdge: 1600, maxBytes: 300 * KB, targetBytes: 300 * KB });
+  });
+
+  test('steps quality down first, then the longest edge, until the photo fits', async () => {
+    const tried: string[] = [];
+    // Size falls with quality and with the square of the edge; only 1024 px at 0.66 fits.
+    const encode = (edge: number, quality: number) => {
+      tried.push(`${edge}@${quality}`);
+      return Promise.resolve(
+        new Blob([new Uint8Array(Math.round((edge / 1024) ** 2 * quality * 450 * KB))]),
+      );
+    };
+    const blob = await pickSized(encode, [1600, 1280, 1024, 800], 300 * KB);
+    expect(blob.size).toBeLessThanOrEqual(300 * KB);
+    expect(tried.at(-1)).toBe('1024@0.66');
+    expect(tried).toContain('1600@0.5');
+    expect(tried).toContain('1280@0.5');
+  });
+
+  test('never returns a photo over the cap', async () => {
+    const encode = () => Promise.resolve(new Blob([new Uint8Array(400 * KB)]));
+    await expect(pickSized(encode, [1600, 800], 300 * KB)).rejects.toMatchObject({
+      reason: 'size',
+    });
   });
 });

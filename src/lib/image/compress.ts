@@ -21,6 +21,23 @@ export async function pickQuality(
   return blob;
 }
 
+export const taskEdges = [1600, 1280, 1024, 800];
+
+// Quality first, then a smaller longest edge, until the photo is at most `capBytes`; never over it.
+export async function pickSized(
+  encode: (edge: number, quality: number) => Promise<Blob>,
+  edges: number[],
+  capBytes: number,
+) {
+  for (const edge of edges) {
+    for (const quality of qualities) {
+      const blob = await encode(edge, quality);
+      if (blob.size <= capBytes) return blob;
+    }
+  }
+  throw new ImageError('size');
+}
+
 type Decoded = { source: CanvasImageSource; width: number; height: number; release: () => void };
 
 function decodeWithElement(file: File) {
@@ -63,29 +80,46 @@ export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
   const { maxEdge, maxBytes, targetBytes } = limits[kind];
 
   const image = await decode(file);
-  const { width, height } = scaledSize(image.width, image.height, maxEdge);
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) {
     image.release();
     throw new ImageError('unreadable');
   }
-  context.fillStyle = '#FFFFFF';
-  context.fillRect(0, 0, width, height);
-  context.drawImage(image.source, 0, 0, width, height);
-  image.release();
-
-  const encode = (quality: number) =>
-    new Promise<Blob>((resolve, reject) =>
+  const encodeAt = (edge: number, quality: number) => {
+    const { width, height } = scaledSize(image.width, image.height, edge);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      context.fillStyle = '#FFFFFF';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image.source, 0, 0, width, height);
+    }
+    return new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (blob) => (blob ? resolve(blob) : reject(new ImageError('unreadable'))),
         'image/jpeg',
         quality,
       ),
     );
-  const blob = await pickQuality(encode, targetBytes ?? maxBytes, maxBytes);
+  };
+  let blob: Blob;
+  try {
+    blob =
+      kind === 'task'
+        ? await pickSized(
+            encodeAt,
+            taskEdges.filter((edge) => edge <= maxEdge),
+            maxBytes,
+          )
+        : await pickQuality(
+            (quality) => encodeAt(maxEdge, quality),
+            targetBytes ?? maxBytes,
+            maxBytes,
+          );
+  } finally {
+    image.release();
+  }
   const name = file.name.replace(/\.[^.]*$/, '') || 'photo';
   return new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
 }

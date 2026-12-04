@@ -91,6 +91,7 @@ function Flow({ me }: { me: Me }) {
         {step === 1 && (
           <StepWhat
             draft={draft.draft}
+            language={me.language}
             onChange={draft.update}
             onNext={() => draft.update({ step: 2 })}
           />

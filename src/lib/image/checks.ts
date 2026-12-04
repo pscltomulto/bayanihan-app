@@ -1,8 +1,10 @@
 const MB = 1024 * 1024;
 
-// The API's own limits (photo 5 MB; ID and selfie 8 MB; jpg, png, webp).
+// The API's own limits (photo 5 MB; ID and selfie 8 MB; jpg, png, webp). Task photos are held
+// to 300 KB here, so a post's photos stay light on a weak signal.
 export const limits = {
   photo: { maxEdge: 1600, maxBytes: 5 * MB, targetBytes: 300 * 1024 },
+  task: { maxEdge: 1600, maxBytes: 300 * 1024, targetBytes: 300 * 1024 },
   id: { maxEdge: 2000, maxBytes: 8 * MB, targetBytes: null },
 } as const;
 
