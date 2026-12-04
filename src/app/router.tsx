@@ -145,6 +145,13 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Tasks near you', ownOfflineBanner: true },
                   },
                   {
+                    path: 'tasks/:ulid',
+                    lazy: {
+                      Component: async () => (await import('@/screens/task/TaskScreen')).default,
+                    },
+                    handle: { title: 'Task', sub: true, ownOfflineBanner: true },
+                  },
+                  {
                     path: 'my-tasks',
                     lazy: {
                       Component: async () => (await import('@/screens/MyTasksScreen')).default,

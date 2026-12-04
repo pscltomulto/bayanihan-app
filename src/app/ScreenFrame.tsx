@@ -1,11 +1,13 @@
 import { Outlet, useMatches } from 'react-router';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { ScreenTitle } from '@/components/shell/ScreenTitle';
+import { useScreenTitle } from '@/components/shell/useScreen';
 
 // ownOfflineBanner: the screen says itself what still works offline (Me shows the time of its data).
-type ScreenHandle = { title: string; ownOfflineBanner?: boolean };
+// sub: a screen opened from another (a task); it draws its own bar with Back, and the tabs step aside.
+type ScreenHandle = { title: string; ownOfflineBanner?: boolean; sub?: boolean };
 
-function isScreenHandle(handle: unknown): handle is ScreenHandle {
+export function isScreenHandle(handle: unknown): handle is ScreenHandle {
   return (
     typeof handle === 'object' &&
     handle !== null &&
@@ -18,10 +20,12 @@ export function ScreenFrame() {
   const handle = useMatches().at(-1)?.handle;
   const title = isScreenHandle(handle) ? handle.title : 'Bayanihan';
   const ownBanner = isScreenHandle(handle) && handle.ownOfflineBanner === true;
+  const sub = isScreenHandle(handle) && handle.sub === true;
+  useScreenTitle(title);
 
   return (
     <>
-      <ScreenTitle title={title} />
+      {!sub && <ScreenTitle title={title} />}
       {!ownBanner && <OfflineBanner />}
       <Outlet />
     </>

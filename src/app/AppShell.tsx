@@ -1,17 +1,20 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet, ScrollRestoration, useMatches } from 'react-router';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
 import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { WelcomeBackSheet } from '@/components/WelcomeBackSheet';
+import { isScreenHandle } from './ScreenFrame';
 
 export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   useFocusHeadingOnNavigation(mainRef);
   const { i18n } = useTranslation();
+  const handle = useMatches().at(-1)?.handle;
+  const sub = isScreenHandle(handle) && handle.sub === true;
 
   return (
     // The signed-in screens have no Filipino copy until the translator's pass (I8).
@@ -32,7 +35,7 @@ export function AppShell() {
       <NavRail />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <div className="relative mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:max-w-none">
-          <AppBar />
+          {!sub && <AppBar />}
           <main
             id="main"
             ref={mainRef}
@@ -44,7 +47,7 @@ export function AppShell() {
         </div>
         <div className="sticky bottom-0 z-10">
           <PwaRoot />
-          <TabBar />
+          {!sub && <TabBar />}
         </div>
       </div>
       <WelcomeBackSheet />
