@@ -14,6 +14,8 @@ const orders = {
     'Notifications',
     'Area: All Dumaguete',
     'Filters',
+    'List',
+    'Open map',
     'Carry groceries from Lee Plaza to my house',
     'Fix a leaking kitchen faucet',
     'Hugas ng kotse sa Rizal Boulevard',

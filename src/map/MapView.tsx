@@ -1,0 +1,103 @@
+import { MapPinOff } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import { useOnlineStatus } from '@/pwa/useOnlineStatus';
+import { points } from '@/tasks/format';
+import type { ApproxLocation } from '@/tasks/types';
+import { areasOf } from './areas';
+
+const MapCanvas = lazy(() => import('./map'));
+
+export type MapArea = {
+  ulid: string;
+  title: string;
+  points: number;
+  place: string;
+  approx_location: ApproxLocation;
+};
+
+export function MapView({
+  tasks,
+  center,
+  zoom,
+  interactive = false,
+  me,
+  selected,
+  onSelect,
+  className,
+  fallback,
+}: {
+  tasks: MapArea[];
+  center: { lat: number; lng: number };
+  zoom: number;
+  interactive?: boolean;
+  me?: { lat: number; lng: number } | null;
+  selected?: string | null;
+  onSelect?: (ulid: string) => void;
+  className?: string;
+  // What shows instead of the map when it cannot load (offline, tile host down); null hides the map.
+  fallback?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const online = useOnlineStatus();
+  const [failed, setFailed] = useState(false);
+  const areas = useMemo(() => areasOf(tasks), [tasks]);
+
+  const down = !online || failed;
+  if (down && fallback === null) return null;
+  return (
+    <div
+      role="region"
+      aria-label={t('map.label')}
+      className={cn('relative overflow-hidden bg-soft', className)}
+    >
+      {down ? (
+        (fallback ?? (
+          <p className="m-0 flex h-full items-center justify-center gap-2 px-4 text-center text-[0.875rem] text-muted">
+            <MapPinOff size={18} aria-hidden="true" className="flex-none" />
+            {t('map.needsConnection')}
+          </p>
+        ))
+      ) : (
+        <Suspense
+          fallback={
+            <p role="status" className="sr-only">
+              {t('map.loading')}
+            </p>
+          }
+        >
+          <MapCanvas
+            areas={areas}
+            center={center}
+            zoom={zoom}
+            interactive={interactive}
+            me={me}
+            selected={selected}
+            onSelect={onSelect}
+            onError={() => setFailed(true)}
+          />
+        </Suspense>
+      )}
+      {interactive && onSelect && tasks.length > 0 && (
+        <ul aria-label={t('map.areas')} className="m-0 list-none p-0">
+          {tasks.map((task) => (
+            <li key={task.ulid}>
+              <button
+                type="button"
+                onClick={() => onSelect(task.ulid)}
+                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-[0.875rem] focus:font-bold"
+              >
+                {t('map.area', {
+                  place: task.place,
+                  title: task.title,
+                  points: points(task.points),
+                })}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

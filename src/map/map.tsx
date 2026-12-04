@@ -1,0 +1,140 @@
+import { Map as MapLibre, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { areasOf } from './areas';
+
+// The lazy map chunk (Q6): kept out of the precache, loaded only when a map surface opens.
+const styles = {
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+};
+
+export type MapCanvasProps = {
+  areas: ReturnType<typeof areasOf>;
+  center: { lat: number; lng: number };
+  zoom: number;
+  interactive: boolean;
+  me?: { lat: number; lng: number } | null;
+  selected?: string | null;
+  onSelect?: (ulid: string) => void;
+  onError?: () => void;
+};
+
+function dark() {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+}
+
+function point(at: { lat: number; lng: number } | null | undefined) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: at
+      ? [
+          {
+            type: 'Feature' as const,
+            geometry: { type: 'Point' as const, coordinates: [at.lng, at.lat] },
+            properties: {},
+          },
+        ]
+      : [],
+  };
+}
+
+export default function MapCanvas({
+  areas,
+  center,
+  zoom,
+  interactive,
+  me,
+  selected,
+  onSelect,
+  onError,
+}: MapCanvasProps) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const map = useRef<MapLibre | null>(null);
+  const ready = useRef(false);
+  const latest = useRef({ areas, me, selected, onSelect, onError });
+  useLayoutEffect(() => {
+    latest.current = { areas, me, selected, onSelect, onError };
+  });
+
+  useEffect(() => {
+    if (!box.current) return;
+    const made = new MapLibre({
+      container: box.current,
+      style: dark() ? styles.dark : styles.light,
+      center: [center.lng, center.lat],
+      zoom,
+      interactive,
+      attributionControl: { compact: true },
+    });
+    map.current = made;
+    // Only a map that cannot start (style or host down) falls back to text; a missing tile is no reason.
+    made.on('error', () => {
+      if (!ready.current) latest.current.onError?.();
+    });
+    made.on('load', () => {
+      const color = dark() ? '#7FB89A' : '#2F6F4E';
+      made.addSource('areas', { type: 'geojson', data: latest.current.areas });
+      made.addSource('me', { type: 'geojson', data: point(latest.current.me) });
+      made.addLayer({
+        id: 'areas-fill',
+        type: 'fill',
+        source: 'areas',
+        paint: { 'fill-color': color, 'fill-opacity': 0.18 },
+      });
+      made.addLayer({
+        id: 'areas-line',
+        type: 'line',
+        source: 'areas',
+        paint: { 'line-color': color, 'line-width': 1.5 },
+      });
+      made.addLayer({
+        id: 'areas-selected',
+        type: 'line',
+        source: 'areas',
+        filter: ['==', ['get', 'ulid'], latest.current.selected ?? ''],
+        paint: { 'line-color': color, 'line-width': 4 },
+      });
+      made.addLayer({
+        id: 'me',
+        type: 'circle',
+        source: 'me',
+        paint: {
+          'circle-radius': 7,
+          'circle-color': '#1D4ED8',
+          'circle-stroke-color': '#FFFFFF',
+          'circle-stroke-width': 2,
+        },
+      });
+      ready.current = true;
+    });
+    if (interactive) {
+      made.on('click', 'areas-fill', (event: MapLayerMouseEvent) => {
+        const ulid: unknown = event.features?.[0]?.properties.ulid;
+        if (typeof ulid === 'string') latest.current.onSelect?.(ulid);
+      });
+      made.on('mouseenter', 'areas-fill', () => (made.getCanvas().style.cursor = 'pointer'));
+      made.on('mouseleave', 'areas-fill', () => (made.getCanvas().style.cursor = ''));
+    }
+    return () => {
+      ready.current = false;
+      made.remove();
+      map.current = null;
+    };
+    // The map is made once; data and the view follow through the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!ready.current || !map.current) return;
+    void map.current.getSource<GeoJSONSource>('areas')?.setData(areas);
+    void map.current.getSource<GeoJSONSource>('me')?.setData(point(me));
+    map.current.setFilter('areas-selected', ['==', ['get', 'ulid'], selected ?? '']);
+  }, [areas, me, selected]);
+
+  useEffect(() => {
+    map.current?.easeTo({ center: [center.lng, center.lat], zoom });
+  }, [center.lat, center.lng, zoom]);
+
+  return <div ref={box} aria-hidden="true" className="absolute inset-0" />;
+}

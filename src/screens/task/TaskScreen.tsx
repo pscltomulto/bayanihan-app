@@ -16,6 +16,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
+import { MapView } from '@/map/MapView';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateOutline, stateText } from '@/components/StateBlock';
@@ -98,10 +99,26 @@ function PublicBody({
   );
 }
 
-function AreaNote({ place }: { place: string }) {
+function AreaNote({ task }: { task: PublicTask }) {
   const { t } = useTranslation();
+  const place = task.barangay.name;
   return (
     <div className="mb-1 overflow-hidden rounded-card border border-line bg-card">
+      <MapView
+        className="h-32"
+        tasks={[
+          {
+            ulid: task.ulid,
+            title: task.title,
+            points: task.points,
+            place,
+            approx_location: task.approx_location,
+          },
+        ]}
+        center={task.approx_location}
+        zoom={14}
+        fallback={null}
+      />
       <p className="m-0 flex items-center gap-1.5 bg-soft px-3 py-3 text-[0.875rem] font-semibold">
         <MapPin size={16} aria-hidden="true" className="flex-none text-pri-ink" />
         {t('detail.approxIn', { place })}
@@ -280,7 +297,7 @@ export default function TaskScreen() {
                   </p>
                 </div>
               ) : (
-                <AreaNote place={data.barangay.name} />
+                <AreaNote task={data} />
               )}
               <PosterRow task={data} />
               <FeeSheet

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, MapPin, SlidersHorizontal, UserRound, X } from 'lucide-react';
+import {
+  ChevronDown,
+  List,
+  Map as MapIcon,
+  MapPin,
+  SlidersHorizontal,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { ToggleGroup } from 'radix-ui';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { isApiError } from '@/api/errors';
@@ -12,6 +21,8 @@ import { deadlineIn, useCountdown } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { cityCenter } from '@/map/areas';
+import { MapView } from '@/map/MapView';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { barangaysQuery, categoriesQuery } from '@/screens/profile/lists';
 import {
@@ -33,6 +44,7 @@ import { points } from '@/tasks/format';
 import { TaskCard, TaskCardSkeleton } from '@/tasks/TaskCard';
 import { FeedError, FeedOffline, NothingMatches, QuietDay } from './browse/FeedStates';
 import { FilterSheet } from './browse/FilterSheet';
+import { MapPanel } from './browse/MapPanel';
 import { usePullToRefresh } from './browse/usePullToRefresh';
 import { canObserve, useInView } from './browse/useInView';
 
@@ -89,11 +101,18 @@ const quietButton =
 export function useBrowseFilters() {
   const [search, setSearch] = useSearchParams();
   const filters = useMemo(() => filtersFromSearch(search), [search]);
+  const view = search.get('view') === 'map' ? 'map' : 'list';
+  const write = (next: Filters, nextView: 'list' | 'map') => {
+    const params = searchFromFilters(next);
+    if (nextView === 'map') params.set('view', 'map');
+    setSearch(params, { replace: true, preventScrollReset: true });
+  };
   const setFilters = (next: Filters) => {
     rememberNear(next.area === 'near');
-    setSearch(searchFromFilters(next), { replace: true, preventScrollReset: true });
+    write(next, view);
   };
-  return [filters, setFilters] as const;
+  const setView = (nextView: 'list' | 'map') => write(filters, nextView);
+  return [filters, setFilters, view, setView] as const;
 }
 
 // Near me is asked for only when chosen; once on, it is remembered and asked again on the next visit.
@@ -137,7 +156,7 @@ export default function BrowseScreen() {
   const me = useMe();
   const client = useQueryClient();
   const online = useOnlineStatus();
-  const [filters, setFilters] = useBrowseFilters();
+  const [filters, setFilters, view, setView] = useBrowseFilters();
   const { position, failure, finding } = useNearMe(filters, setFilters);
   const feed = useFeed(filters, position);
   const categories = useQuery({
@@ -236,6 +255,28 @@ export default function BrowseScreen() {
             </span>
           )}
         </button>
+        <ToggleGroup.Root
+          type="single"
+          value={view}
+          onValueChange={(value) => value && setView(value as 'list' | 'map')}
+          aria-label={t('map.viewLabel')}
+          className="ml-auto flex flex-none rounded-full border border-line-strong bg-card p-0.5"
+        >
+          {(['list', 'map'] as const).map((value) => (
+            <ToggleGroup.Item
+              key={value}
+              value={value}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-semibold text-fg data-[state=on]:bg-pri-soft data-[state=on]:text-pri-ink"
+            >
+              {value === 'list' ? (
+                <List size={16} aria-hidden="true" />
+              ) : (
+                <MapIcon size={16} aria-hidden="true" />
+              )}
+              {value === 'list' ? t('map.list') : t('map.view')}
+            </ToggleGroup.Item>
+          ))}
+        </ToggleGroup.Root>
       </div>
       <FilterSheet
         open={filtering}
@@ -308,74 +349,117 @@ export default function BrowseScreen() {
         </p>
       )}
 
-      <section aria-label={t('browse.list')} className="px-4 pb-4 lg:px-6">
-        {showSkeletons ? (
-          <div className="grid gap-3" aria-busy="true">
-            {[0, 1, 2].map((index) => (
-              <TaskCardSkeleton key={index} />
-            ))}
-          </div>
-        ) : feed.isPending && !online ? (
-          <FeedOffline />
-        ) : !feed.data ? (
-          feed.isError && !tooMany ? (
-            <FeedError onRetry={() => void feed.refetch()} />
-          ) : null
-        ) : tasks.length === 0 ? (
-          activeFilterCount(filters) > 0 ? (
-            <NothingMatches
-              summary={summary}
-              onClear={() => setFilters({ ...filters, category: null, min: null })}
-            />
-          ) : (
-            <QuietDay filters={filters} place={place} onChange={setFilters} />
-          )
-        ) : (
-          <>
-            <ul className="m-0 grid list-none gap-3 p-0">
-              {tasks.map((task) => (
-                <li key={task.ulid}>
-                  <TaskCard task={task} />
-                </li>
-              ))}
-            </ul>
-            {feed.isFetchingNextPage && (
-              <div className="mt-3 grid gap-3" aria-busy="true">
-                <p role="status" className="sr-only">
-                  {t('browse.loadingMore')}
-                </p>
-                <TaskCardSkeleton />
-              </div>
-            )}
-            {feed.hasNextPage ? (
-              <div ref={sentinel} className="mt-3 grid justify-items-center">
-                {!canObserve() && !feed.isFetchingNextPage && (
-                  <button type="button" onClick={loadMore} className={quietButton}>
-                    {t('browse.showMore')}
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="mt-4 grid justify-items-center gap-2 text-center">
-                <p className="m-0 text-[0.875rem] text-muted">
-                  {filters.area === 'near'
-                    ? t('browse.endNear', { km: filters.radius })
-                    : t('browse.endIn', { place: place ?? 'Dumaguete' })}
-                </p>
-                {wider && (
-                  <button
-                    type="button"
-                    onClick={() => setFilters({ ...filters, radius: wider })}
-                    className={quietButton}
-                  >
-                    {t('browse.widen', { km: wider })}
-                  </button>
-                )}
-              </div>
-            )}
-          </>
+      <div
+        className={cn(
+          view === 'map' && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-2 lg:pr-6',
         )}
-      </section>
+      >
+        <section
+          aria-label={t('browse.list')}
+          className={cn('px-4 pb-4 lg:px-6', view === 'map' && 'max-lg:hidden')}
+        >
+          {view === 'list' && tasks.length > 0 && (
+            <div className="mb-3 overflow-hidden rounded-card border border-line bg-card">
+              <MapView
+                className="h-28"
+                tasks={tasks.map((task) => ({
+                  ulid: task.ulid,
+                  title: task.title,
+                  points: task.points,
+                  place: task.barangay.name,
+                  approx_location: task.approx_location,
+                }))}
+                center={filters.area === 'near' && position ? position : cityCenter}
+                zoom={filters.area === 'near' ? 13 : 12.3}
+              />
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                <span className="text-[0.8125rem] text-muted">{t('map.approxOnly')}</span>
+                <button
+                  type="button"
+                  onClick={() => setView('map')}
+                  className="min-h-11 px-1 text-[0.875rem] font-bold text-pri-ink"
+                >
+                  {t('map.open')}
+                </button>
+              </div>
+            </div>
+          )}
+          {showSkeletons ? (
+            <div className="grid gap-3" aria-busy="true">
+              {[0, 1, 2].map((index) => (
+                <TaskCardSkeleton key={index} />
+              ))}
+            </div>
+          ) : feed.isPending && !online ? (
+            <FeedOffline />
+          ) : !feed.data ? (
+            feed.isError && !tooMany ? (
+              <FeedError onRetry={() => void feed.refetch()} />
+            ) : null
+          ) : tasks.length === 0 ? (
+            activeFilterCount(filters) > 0 ? (
+              <NothingMatches
+                summary={summary}
+                onClear={() => setFilters({ ...filters, category: null, min: null })}
+              />
+            ) : (
+              <QuietDay filters={filters} place={place} onChange={setFilters} />
+            )
+          ) : (
+            <>
+              <ul className="m-0 grid list-none gap-3 p-0">
+                {tasks.map((task) => (
+                  <li key={task.ulid}>
+                    <TaskCard task={task} />
+                  </li>
+                ))}
+              </ul>
+              {feed.isFetchingNextPage && (
+                <div className="mt-3 grid gap-3" aria-busy="true">
+                  <p role="status" className="sr-only">
+                    {t('browse.loadingMore')}
+                  </p>
+                  <TaskCardSkeleton />
+                </div>
+              )}
+              {feed.hasNextPage ? (
+                <div ref={sentinel} className="mt-3 grid justify-items-center">
+                  {!canObserve() && !feed.isFetchingNextPage && (
+                    <button type="button" onClick={loadMore} className={quietButton}>
+                      {t('browse.showMore')}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 grid justify-items-center gap-2 text-center">
+                  <p className="m-0 text-[0.875rem] text-muted">
+                    {filters.area === 'near'
+                      ? t('browse.endNear', { km: filters.radius })
+                      : t('browse.endIn', { place: place ?? 'Dumaguete' })}
+                  </p>
+                  {wider && (
+                    <button
+                      type="button"
+                      onClick={() => setFilters({ ...filters, radius: wider })}
+                      className={quietButton}
+                    >
+                      {t('browse.widen', { km: wider })}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+        {view === 'map' && (
+          <MapPanel
+            className="mx-4 mb-4 h-[calc(100dvh-15rem)] min-h-80 lg:sticky lg:top-4 lg:mx-0 lg:h-[calc(100dvh-9rem)]"
+            filters={filters}
+            position={position}
+            onFilters={setFilters}
+          />
+        )}
+      </div>
     </div>
   );
 }

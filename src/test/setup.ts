@@ -18,6 +18,9 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// jsdom has no WebGL; the real map is exercised in the browser specs.
+vi.mock('@/map/map', () => ({ default: () => null }));
+
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: vi.fn(() => ({
     needRefresh: [false, () => {}],
