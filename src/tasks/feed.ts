@@ -1,5 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import type { FeedTask, Page } from './types';
@@ -57,6 +62,10 @@ export function searchFromFilters(filters: Filters) {
   if (filters.category) search.set('category', filters.category);
   if (filters.min) search.set('min', String(filters.min));
   return search;
+}
+
+export function nextRadius(radius: Radius): Radius | null {
+  return radii.find((value) => value > radius) ?? null;
 }
 
 export function activeFilterCount(filters: Filters) {
@@ -166,9 +175,20 @@ function isCursorRefused(error: unknown) {
   return isApiError(error, 'VALIDATION_FAILED') && error.status === 422 && 'cursor' in error.errors;
 }
 
+export function feedKey(filters: Filters, at: Position | null, perPage: number) {
+  return ['feed', feedParams(filters, at, perPage).toString()];
+}
+
+// Pull to refresh asks for the first page again; later pages would carry cursors from the old list.
+export function keepFirstPage(client: QueryClient, queryKey: string[]) {
+  client.setQueryData<InfiniteData<Page<FeedTask>, string | null>>(queryKey, (data) =>
+    data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+  );
+}
+
 export function useFeed(filters: Filters, at: Position | null, perPage = 20) {
   const client = useQueryClient();
-  const queryKey = ['feed', feedParams(filters, at, perPage).toString()];
+  const queryKey = feedKey(filters, at, perPage);
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam, signal }) =>

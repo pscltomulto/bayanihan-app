@@ -142,7 +142,7 @@ export const routes: RouteObject[] = [
                     lazy: {
                       Component: async () => (await import('@/screens/BrowseScreen')).default,
                     },
-                    handle: { title: 'Tasks near you' },
+                    handle: { title: 'Tasks near you', ownOfflineBanner: true },
                   },
                   {
                     path: 'my-tasks',

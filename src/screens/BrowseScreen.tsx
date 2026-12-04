@@ -1,10 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserRound, X } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router';
+import { isApiError } from '@/api/errors';
 import { useMe } from '@/auth/session';
 import { hideSetupCard, isSetupCardHidden } from '@/auth/visit';
-import { Placeholder } from './Placeholder';
+import { FormAlert } from '@/components/forms/FormAlert';
+import { RetryNotice } from '@/components/forms/RetryNotice';
+import { deadlineIn, useCountdown } from '@/components/forms/useCountdown';
+import { OfflineBanner } from '@/components/shell/OfflineBanner';
+import { clock } from '@/lib/format';
+import { useOnlineStatus } from '@/pwa/useOnlineStatus';
+import { barangaysQuery, categoriesQuery } from '@/screens/profile/lists';
+import {
+  activeFilterCount,
+  feedKey,
+  filtersFromSearch,
+  keepFirstPage,
+  LocateError,
+  locate,
+  nearRemembered,
+  nextRadius,
+  rememberNear,
+  searchFromFilters,
+  useFeed,
+  usePosition,
+  type Filters,
+} from '@/tasks/feed';
+import { points } from '@/tasks/format';
+import { TaskCard, TaskCardSkeleton } from '@/tasks/TaskCard';
+import { FeedError, FeedOffline, NothingMatches, QuietDay } from './browse/FeedStates';
+import { usePullToRefresh } from './browse/usePullToRefresh';
+import { canObserve, useInView } from './browse/useInView';
 
 function SetupCard({ missing }: { missing: number }) {
   const { t } = useTranslation();
@@ -47,12 +75,252 @@ function SetupCard({ missing }: { missing: number }) {
   );
 }
 
+const chip =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-pri-soft pr-2 pl-3.5 text-[0.875rem] font-semibold text-pri-ink';
+
+const quietButton =
+  'min-h-11 rounded-control border border-line bg-card px-4 text-[0.875rem] font-bold text-fg';
+
+export function useBrowseFilters() {
+  const [search, setSearch] = useSearchParams();
+  const filters = useMemo(() => filtersFromSearch(search), [search]);
+  const setFilters = (next: Filters) => {
+    rememberNear(next.area === 'near');
+    setSearch(searchFromFilters(next), { replace: true, preventScrollReset: true });
+  };
+  return [filters, setFilters] as const;
+}
+
+// Near me is asked for only when chosen; once on, it is remembered and asked again on the next visit.
+function useNearMe(filters: Filters, setFilters: (next: Filters) => void) {
+  const position = usePosition();
+  const [failure, setFailure] = useState<LocateError['reason'] | null>(null);
+  const asked = useRef(false);
+  const latest = useRef({ filters, setFilters });
+  useEffect(() => {
+    latest.current = { filters, setFilters };
+  });
+
+  const [search] = useSearchParams();
+  const remembered = search.size === 0 && nearRemembered();
+  const wantsNear = filters.area === 'near' || remembered;
+
+  useEffect(() => {
+    if (!wantsNear || position || asked.current) return;
+    asked.current = true;
+    locate().then(
+      () => {
+        rememberNear(true);
+        const current = latest.current;
+        if (current.filters.area !== 'near') {
+          current.setFilters({ ...current.filters, area: 'near', sort: 'nearest' });
+        }
+      },
+      (error: unknown) => {
+        setFailure(error instanceof LocateError ? error.reason : 'off');
+        const current = latest.current;
+        current.setFilters({ ...current.filters, area: 'all', barangay: null, sort: 'newest' });
+      },
+    );
+  }, [wantsNear, position]);
+
+  return { position, failure, finding: wantsNear && !position && !failure };
+}
+
 export default function BrowseScreen() {
+  const { t } = useTranslation();
   const me = useMe();
+  const client = useQueryClient();
+  const online = useOnlineStatus();
+  const [filters, setFilters] = useBrowseFilters();
+  const { position, failure, finding } = useNearMe(filters, setFilters);
+  const feed = useFeed(filters, position);
+  const categories = useQuery({
+    ...categoriesQuery(me?.language ?? 'en'),
+    enabled: !!filters.category,
+  });
+  const barangays = useQuery({ ...barangaysQuery, enabled: filters.area === 'barangay' });
+  const place =
+    filters.area === 'barangay'
+      ? (barangays.data?.find((item) => item.key === filters.barangay)?.name ?? null)
+      : null;
+
+  const tasks = feed.data?.pages.flatMap((page) => page.data) ?? [];
+  const tooMany = isApiError(feed.error, 'TOO_MANY_REQUESTS') ? feed.error : null;
+  const refusal = useMemo(
+    () => (tooMany ? deadlineIn(tooMany.retryAfter ?? 60, feed.errorUpdatedAt) : null),
+    [tooMany, feed.errorUpdatedAt],
+  );
+  const wait = useCountdown(refusal);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    if (!online || feed.isFetching || wait > 0) return;
+    keepFirstPage(client, feedKey(filters, position, 20));
+    setRefreshing(true);
+    void feed.refetch().finally(() => setRefreshing(false));
+  };
+  const pull = usePullToRefresh(refresh, online && tasks.length > 0);
+
+  const loadMore = () => {
+    if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isFetchNextPageError) {
+      void feed.fetchNextPage();
+    }
+  };
+  const sentinel = useInView<HTMLDivElement>(loadMore, {
+    enabled: !!feed.hasNextPage && online,
+    watch: feed.data?.pages.length,
+  });
+
+  const categoryLabel =
+    categories.data?.find((item) => item.key === filters.category)?.label ?? filters.category;
+  const minLabel = filters.min ? t('browse.minChip', { min: points(filters.min) }) : null;
+  const summary = [
+    filters.category && categoryLabel,
+    minLabel,
+    filters.area === 'near'
+      ? t('browse.within', { km: filters.radius })
+      : filters.area === 'barangay' && place,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const showSkeletons = finding || (feed.isPending && feed.fetchStatus === 'fetching');
+  const wider = filters.area === 'near' ? nextRadius(filters.radius) : null;
+
   return (
-    <>
+    <div {...pull.handlers}>
       {me && me.tier === 0 && <SetupCard missing={me.missing.length} />}
-      <Placeholder />
-    </>
+      <OfflineBanner
+        lead={t('offline.lead')}
+        message={
+          feed.data
+            ? t('browse.offline', { time: clock(feed.dataUpdatedAt) })
+            : t('browse.offlineCold')
+        }
+      />
+      {activeFilterCount(filters) > 0 && (
+        <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 lg:mx-6">
+          {filters.category && (
+            <button
+              type="button"
+              className={chip}
+              aria-label={t('browse.remove', { filter: categoryLabel })}
+              onClick={() => setFilters({ ...filters, category: null })}
+            >
+              {categoryLabel}
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
+          {minLabel && (
+            <button
+              type="button"
+              className={chip}
+              aria-label={t('browse.remove', { filter: minLabel })}
+              onClick={() => setFilters({ ...filters, min: null })}
+            >
+              {minLabel}
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="min-h-11 px-2 text-[0.875rem] font-bold text-pri-ink"
+            onClick={() => setFilters({ ...filters, category: null, min: null })}
+          >
+            {t('browse.clear')}
+          </button>
+        </div>
+      )}
+      {failure && (
+        <FormAlert tone="warn" className="mx-4 mb-3 lg:mx-6">
+          {failure === 'blocked' ? t('browse.blocked') : t('browse.locationOff')}
+        </FormAlert>
+      )}
+      <RetryNotice seconds={wait} deadline={refusal} className="mx-4 mb-3 lg:mx-6">
+        {(time) => <Trans i18nKey="browse.tooMany" components={{ time: <>{time}</> }} />}
+      </RetryNotice>
+      <p role="status" className="sr-only">
+        {finding ? t('browse.finding') : refreshing ? t('browse.refreshing') : ''}
+      </p>
+      {(pull.distance > 0 || refreshing) && (
+        <p
+          aria-hidden="true"
+          className="m-0 mb-2 overflow-hidden text-center text-[0.875rem] font-semibold text-muted"
+          style={refreshing ? undefined : { height: Math.min(pull.distance, 64) }}
+        >
+          {refreshing ? t('browse.refreshing') : t('browse.pull')}
+        </p>
+      )}
+
+      <section aria-label={t('browse.list')} className="px-4 pb-4 lg:px-6">
+        {showSkeletons ? (
+          <div className="grid gap-3" aria-busy="true">
+            {[0, 1, 2].map((index) => (
+              <TaskCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : feed.isPending && !online ? (
+          <FeedOffline />
+        ) : !feed.data ? (
+          feed.isError && !tooMany ? (
+            <FeedError onRetry={() => void feed.refetch()} />
+          ) : null
+        ) : tasks.length === 0 ? (
+          activeFilterCount(filters) > 0 ? (
+            <NothingMatches
+              summary={summary}
+              onClear={() => setFilters({ ...filters, category: null, min: null })}
+            />
+          ) : (
+            <QuietDay filters={filters} place={place} onChange={setFilters} />
+          )
+        ) : (
+          <>
+            <ul className="m-0 grid list-none gap-3 p-0">
+              {tasks.map((task) => (
+                <li key={task.ulid}>
+                  <TaskCard task={task} />
+                </li>
+              ))}
+            </ul>
+            {feed.isFetchingNextPage && (
+              <div className="mt-3 grid gap-3" aria-busy="true">
+                <p role="status" className="sr-only">
+                  {t('browse.loadingMore')}
+                </p>
+                <TaskCardSkeleton />
+              </div>
+            )}
+            {feed.hasNextPage ? (
+              <div ref={sentinel} className="mt-3 grid justify-items-center">
+                {!canObserve() && !feed.isFetchingNextPage && (
+                  <button type="button" onClick={loadMore} className={quietButton}>
+                    {t('browse.showMore')}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="mt-4 grid justify-items-center gap-2 text-center">
+                <p className="m-0 text-[0.875rem] text-muted">
+                  {filters.area === 'near'
+                    ? t('browse.endNear', { km: filters.radius })
+                    : t('browse.endIn', { place: place ?? 'Dumaguete' })}
+                </p>
+                {wider && (
+                  <button
+                    type="button"
+                    onClick={() => setFilters({ ...filters, radius: wider })}
+                    className={quietButton}
+                  >
+                    {t('browse.widen', { km: wider })}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
