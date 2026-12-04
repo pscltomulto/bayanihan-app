@@ -23,7 +23,8 @@ for (const { width, height } of frames) {
         page,
         context,
       }) => {
-        await openApp(page);
+        // Browse has its own offline copy (tasks from this visit), so the shell's banner is checked on My tasks.
+        await openApp(page, '/my-tasks');
         await page.evaluate(() => document.fonts.ready);
         const status = page.getByRole('status').filter({ hasText: 'You are offline.' });
         await expect(status).toHaveCount(0);
