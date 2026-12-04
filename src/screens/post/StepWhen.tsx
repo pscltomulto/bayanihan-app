@@ -50,6 +50,7 @@ export function StepWhen({
   const [date = '', time = ''] = draft.deadline.split('T');
   const [deadlineError, setDeadlineError] = useState<'missing' | 'soon' | 'late' | null>(null);
   const [pointsError, setPointsError] = useState(false);
+  const [waitingForQuote, setWaitingForQuote] = useState(false);
   const dateRef = useRef<HTMLInputElement | null>(null);
   const timeRef = useRef<HTMLInputElement | null>(null);
   const offerRef = useRef<HTMLInputElement | null>(null);
@@ -89,12 +90,21 @@ export function StepWhen({
       (found === 'missing' && !date ? dateRef : timeRef).current?.focus();
       return;
     }
+    // Tapped while the fee is still on its way: go on as soon as it arrives, if it allows.
+    if (!fresh && valid && online && !quote.isError) {
+      setWaitingForQuote(true);
+      return;
+    }
     if (!fresh || overMax || shortfall > 0) {
       offerRef.current?.focus();
       return;
     }
     onNext();
   };
+
+  useEffect(() => {
+    if (waitingForQuote && fresh && !overMax && shortfall === 0) onNext();
+  }, [waitingForQuote, fresh, overMax, shortfall, onNext]);
 
   const deadlineMessage = deadlineError
     ? {
@@ -193,6 +203,7 @@ export function StepWhen({
             const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
             onChange({ points: digits ? Number(digits) : null });
             setPointsError(false);
+            setWaitingForQuote(false);
           }}
           className={cn(field, 'mt-0 w-32 text-[1.375rem] font-bold tabular-nums')}
         />
@@ -284,7 +295,11 @@ export function StepWhen({
         </Switch.Root>
       </div>
 
-      <button type="submit" className={primaryButton}>
+      <button
+        type="submit"
+        aria-busy={(waitingForQuote && !fresh) || undefined}
+        className={primaryButton}
+      >
         {t('post.when.next')}
       </button>
     </form>

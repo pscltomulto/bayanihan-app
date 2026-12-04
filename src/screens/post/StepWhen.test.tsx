@@ -232,6 +232,18 @@ describe('Step 3 · When and points', () => {
     expect(onNext).toHaveBeenCalledOnce();
   });
 
+  test('Review tapped before the fee arrives goes on once it does', async () => {
+    quotes();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    const onNext = vi.fn();
+    show({ start: { deadline: ready.deadline }, onNext });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Your offer' }), '400');
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(onNext).not.toHaveBeenCalled();
+    await waitFor(() => expect(onNext).toHaveBeenCalledOnce());
+  });
+
   test('a refusal from posting marks the field it belongs to', () => {
     quotes();
     show({ start: ready, errors: { points: 'min', deadline: 'range' } });

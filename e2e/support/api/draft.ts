@@ -12,6 +12,7 @@ export async function openDraft(
   page: Page,
   session: Session,
   patch: Record<string, unknown>,
+  photoCount = 0,
 ) {
   const me = (await (await session.api.get('me')).json()) as { data: { ulid: string } };
   await context.addCookies((await session.api.storageState()).cookies);
@@ -35,21 +36,37 @@ export async function openDraft(
     ...patch,
   };
   await page.evaluate(
-    (value) =>
-      new Promise<void>((resolve, reject) => {
+    async ({ value, count }) => {
+      // Real JPEGs made by the page, stored as the Blobs the form would have kept.
+      const photos = [];
+      for (let n = 0; n < count; n++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 600;
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = ['#2f6f4e', '#9a3412', '#1d4ed8', '#a16207'][n % 4]!;
+        context.fillRect(0, 0, 800, 600);
+        const blob = await new Promise<Blob>((done) =>
+          canvas.toBlob((made) => done(made!), 'image/jpeg', 0.8),
+        );
+        photos.push({ id: `p${n}`, blob, name: `photo-${n + 1}.jpg` });
+      }
+      const draft = { ...value, photos: count > 0 ? photos : value.photos };
+      await new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('bayanihan', 1);
         open.onupgradeneeded = () => open.result.createObjectStore('drafts');
         open.onsuccess = () => {
           const tx = open.result.transaction('drafts', 'readwrite');
-          tx.objectStore('drafts').put(value, `draft:${value.user}`);
+          tx.objectStore('drafts').put(draft, `draft:${draft.user}`);
           tx.oncomplete = () => {
             open.result.close();
             resolve();
           };
           tx.onerror = () => reject(new Error('The draft could not be seeded.'));
         };
-      }),
-    draft,
+      });
+    },
+    { value: draft, count: photoCount },
   );
   await page.goto('/post');
   await page
@@ -64,8 +81,9 @@ export async function openReview(
   page: Page,
   session: Session,
   patch: Record<string, unknown> = {},
+  photoCount = 0,
 ) {
-  const ulid = await openDraft(context, page, session, patch);
+  const ulid = await openDraft(context, page, session, patch, photoCount);
   await expect(page.getByRole('heading', { name: 'Check your task' })).toBeVisible();
   return ulid;
 }
