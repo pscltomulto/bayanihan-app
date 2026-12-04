@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  ChevronLeft,
   ChevronRight,
   CircleAlert,
   Clock,
@@ -12,12 +11,13 @@ import {
   Timer,
   Users,
 } from 'lucide-react';
-import { createElement, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createElement, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
+import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateOutline, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -30,37 +30,6 @@ import { isPosterTask, type PublicTask, type TaskDetail } from '@/tasks/types';
 import { useMe } from '@/auth/session';
 import { TaskBar } from './TaskBar';
 import { FeeSheet, Photos, ReportSheet } from './TaskParts';
-
-function Bar({ actions }: { actions?: ReactNode }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const opened = useLocation().key !== 'default';
-  return (
-    <div className="flex min-h-14 items-center gap-1 pt-[calc(0.5rem+env(safe-area-inset-top))] pr-2 pb-1 pl-2 lg:pt-[calc(0.75rem+env(safe-area-inset-top))]">
-      <Link
-        to="/"
-        aria-label={t('common.back')}
-        onClick={(event) => {
-          // Back keeps the list, its filters and its scroll when the task was opened from it.
-          if (opened) {
-            event.preventDefault();
-            void navigate(-1);
-          }
-        }}
-        className="grid size-11 flex-none place-items-center rounded-full text-fg"
-      >
-        <ChevronLeft size={24} aria-hidden="true" />
-      </Link>
-      <h1
-        tabIndex={-1}
-        className="m-0 flex-1 text-[1.25rem] leading-tight font-bold focus:outline-none"
-      >
-        {t('detail.title')}
-      </h1>
-      {actions}
-    </div>
-  );
-}
 
 // Only the public shape is accepted here, so an exact pin cannot be drawn even if one were sent (golden rule 7).
 function PublicBody({
@@ -269,7 +238,8 @@ export default function TaskScreen() {
   return (
     <div>
       <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
-        <Bar
+        <SubBar
+          title={t('detail.title')}
           actions={
             data && (
               <button
@@ -325,6 +295,9 @@ export default function TaskScreen() {
                 open={reportOpen}
                 onOpenChange={setReportOpen}
                 returnFocusTo={moreButton}
+                title={t('detail.reportTitle')}
+                label={t('detail.report')}
+                note={t('detail.reportNote')}
               />
             </div>
             {me && <TaskBar task={data} me={me} />}

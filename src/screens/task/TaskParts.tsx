@@ -191,10 +191,16 @@ export function ReportSheet({
   open,
   onOpenChange,
   returnFocusTo,
+  title,
+  label,
+  note,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocusTo: React.RefObject<HTMLElement | null>;
+  title: string;
+  label: string;
+  note: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -210,11 +216,9 @@ export function ReportSheet({
         className={sheetClass}
       >
         <Handle />
-        <SheetTitle className="m-0 text-[0.8125rem] font-bold text-muted">
-          {t('detail.reportTitle')}
-        </SheetTitle>
-        <p className="mt-2 mb-0 text-[1rem] font-semibold text-fg">{t('detail.report')}</p>
-        <p className="mt-1 mb-2 text-[0.875rem] text-muted">{t('detail.reportNote')}</p>
+        <SheetTitle className="m-0 text-[0.8125rem] font-bold text-muted">{title}</SheetTitle>
+        <p className="mt-2 mb-0 text-[1rem] font-semibold text-fg">{label}</p>
+        <p className="mt-1 mb-2 text-[0.875rem] text-muted">{note}</p>
         <button
           type="button"
           onClick={() => onOpenChange(false)}
