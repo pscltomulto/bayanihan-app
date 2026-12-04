@@ -557,7 +557,67 @@ export const en = {
       proofHint:
         'The helper sends 1 to 4 photos before you confirm. Good for cleaning and repairs.',
     },
-    review: { heading: 'Review' },
+    done: {
+      bar: 'Task posted',
+      live: 'Your task is live',
+      held: 'Posted · we’re checking it',
+      heldUntil: '<b>{{n}}</b> pts · ₱{{n}} held until the job is done',
+      heldOnly: '<b>{{n}}</b> pts · ₱{{n}} held',
+      heldNote:
+        'Something in your post needs a quick look by our team. It shows in Browse once approved, usually within a day. You can still cancel for a full refund.',
+      next: 'We’ll show new applicants in My tasks and Notifications.',
+      see: 'See my task',
+      browse: 'Back to Browse',
+    },
+    review: {
+      heading: 'Review',
+      check: 'Check your task',
+      what: 'What',
+      where: 'Where',
+      doneBy: 'Done by',
+      proof: 'Photo proof',
+      edit: 'Edit',
+      editWhat: 'Edit what',
+      editWhere: 'Edit where',
+      editDoneBy: 'Edit done by',
+      editProof: 'Edit photo proof',
+      editLocked: 'You can edit again once we know whether it posted.',
+      photos_zero: '{{category}}',
+      photos_one: '{{category}} · 1 photo',
+      photos_other: '{{category}} · {{count}} photos',
+      spot: 'Your exact spot, within about {{m}} m',
+      landmarkOnly: '{{landmark}} · only you and your helper',
+      onlyYou: 'Only you and your helper see this.',
+      proofOn: 'Helper sends 1 to 4 photos',
+      proofOff: 'No photos asked',
+      refund: 'Cancel before you pick someone and all {{n}} pts come back.',
+      leaves: 'Leaves <b>{{left}} pts</b> available of your {{available}} pts',
+      post: 'Post task · hold {{n}} pts',
+      posting: 'Posting…',
+      slow: '<b>Still posting.</b> The signal is slow. Keep this screen open; your task won’t be posted twice.',
+      unconfirmed:
+        '<b>We couldn’t confirm your post.</b> It may have gone through. Tap Try again: if it did, you’ll see it; it won’t be posted twice.',
+      tryAgain: 'Try again',
+      server:
+        '<b>Your task wasn’t posted.</b> Something went wrong on our side. Your points weren’t held. Try again.',
+      balance:
+        '<b>Your balance changed.</b> You now have {{available}} pts available, {{short}} short of this offer.',
+      balanceUnknown:
+        '<b>Your balance changed.</b> You don’t have enough points for this offer now.',
+      add: 'Add {{n}} pts',
+      lower: 'Lower the offer',
+      limit:
+        '<b>You already have {{max}} open tasks.</b> Finish or cancel one to post another. Your task is saved.',
+      myTasks: 'See my open tasks',
+      conflict:
+        '<b>Something changed since you last tried.</b> Check your task, then post again. Nothing was posted.',
+      tooMany:
+        'You’ve posted or cancelled a lot this hour. Try again in <b>{{wait}}</b>. Your task is saved.',
+      postIn: 'Post task · {{wait}}',
+      offline: 'Posting needs a connection.',
+      offlineBanner: 'Your task is saved on this phone. Post it when you’re back online.',
+      refused: '<b>Your task wasn’t posted.</b> {{message}}',
+    },
   },
   addPoints: {
     title: 'Add points',

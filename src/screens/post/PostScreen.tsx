@@ -1,30 +1,37 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
+import type { ApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
 import { meQuery, useMe } from '@/auth/session';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import type { ToastState } from '@/components/shell/Toast';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
-import { draftsPersist, type Step } from '@/post/draft';
+import { draftsPersist, type Draft, type DraftPhoto, type Step } from '@/post/draft';
+import { changesPost } from '@/post/posting';
 import { useDraft } from '@/post/useDraft';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { categoriesQuery } from '@/screens/profile/lists';
+import type { PosterTask } from '@/tasks/types';
 import { Blocked } from './Blocked';
+import { Posted } from './Posted';
 import { ResumeSheet } from './ResumeSheet';
-import { StepWhat } from './StepWhat';
-import { StepWhen } from './StepWhen';
-import { StepWhere } from './StepWhere';
+import { Review } from './Review';
+import { StepWhat, type WhatErrors } from './StepWhat';
+import { StepWhen, type WhenErrors } from './StepWhen';
+import { StepWhere, type WhereErrors } from './StepWhere';
 
 function Bar({
   step,
+  title,
   status,
   onClose,
 }: {
   step: Step | null;
+  title?: string;
   status?: ReactNode;
   onClose?: () => void;
 }) {
@@ -52,7 +59,7 @@ function Bar({
             <span className="sr-only">{`${t('post.title')}${t('post.stepOf', { step: n })}`}</span>
           </>
         ) : (
-          t('post.title')
+          (title ?? t('post.title'))
         )}
       </h1>
       {status}
@@ -60,12 +67,53 @@ function Bar({
   );
 }
 
+type ServerErrors = { what?: WhatErrors; where?: WhereErrors; when?: WhenErrors };
+
+const whatFields = ['category', 'title', 'description'] as const;
+
+// Which step a refusal from posting belongs to, and what it marks there.
+function routeRefusal(error: ApiError): { step: 1 | 2 | 3; errors: ServerErrors } | null {
+  const fields = Object.keys(error.errors);
+  if (error.code === 'CONTENT_BLOCKED') {
+    const blocked = (error.errors.fields as string[] | undefined) ?? [];
+    const what: WhatErrors = {};
+    for (const key of whatFields) if (blocked.includes(key)) what[key] = 'blocked';
+    return { step: Object.keys(what).length > 0 ? 1 : 2, errors: { what } };
+  }
+  if (error.code === 'OUTSIDE_SERVICE_AREA')
+    return { step: 2, errors: { where: { spot: 'outside' } } };
+  if (error.code === 'POINTS_OVER_TIER_LIMIT') {
+    return {
+      step: 3,
+      errors: { when: { points: 'over', max: Number(error.errors.max) || undefined } },
+    };
+  }
+  if (error.status !== 422) return null;
+  const what: WhatErrors = {};
+  for (const key of whatFields) if (fields.includes(key)) what[key] = 'short';
+  if (Object.keys(what).length > 0) return { step: 1, errors: { what } };
+  if (
+    fields.some((key) =>
+      ['lat', 'lng', 'location_source', 'landmark', 'address_text'].includes(key),
+    )
+  ) {
+    return { step: 2, errors: {} };
+  }
+  const when: WhenErrors = {};
+  if (fields.includes('points')) when.points = 'min';
+  if (fields.includes('deadline_at')) when.deadline = 'range';
+  return { step: 3, errors: { when } };
+}
+
 function Flow({ me }: { me: Me }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const client = useQueryClient();
   const { state } = useLocation() as { state: { resume?: boolean } | null };
   const draft = useDraft(me.ulid, { resume: !!state?.resume });
   const categories = useQuery(categoriesQuery(me.language));
+  const [server, setServer] = useState<ServerErrors>({});
+  const [posted, setPosted] = useState<{ task: PosterTask; photos: DraftPhoto[] } | null>(null);
   const label = (key: string | null) =>
     categories.data?.find((category) => category.key === key)?.label ?? null;
 
@@ -75,6 +123,48 @@ function Flow({ me }: { me: Me }) {
     void navigate('/', { state: toast });
   };
 
+  const change = (patch: Partial<Draft>) => {
+    draft.update(changesPost(patch) ? { ...patch, key: null } : patch);
+    setServer((current) => ({
+      what: Object.fromEntries(
+        Object.entries(current.what ?? {}).filter(([key]) => !(key in patch)),
+      ),
+      where: 'spot' in patch ? {} : current.where,
+      when: {
+        ...current.when,
+        ...('points' in patch ? { points: undefined, max: undefined } : {}),
+        ...('deadline' in patch ? { deadline: undefined } : {}),
+      },
+    }));
+  };
+
+  const refused = async (error: ApiError) => {
+    const route = routeRefusal(error);
+    if (route) {
+      setServer(route.errors);
+      draft.update({ step: route.step });
+      return;
+    }
+    // The account changed meanwhile (review, suspension): the check shows its screen; the draft stays.
+    await draft.flush();
+    await client.refetchQueries({ queryKey: ['post-check'] });
+  };
+
+  const done = async (task: PosterTask) => {
+    setPosted({ task, photos: draft.draft.photos });
+    await draft.discard();
+    void client.invalidateQueries({ queryKey: ['quote'] });
+    void client.invalidateQueries({ queryKey: ['wallet'] });
+  };
+
+  if (posted) {
+    return (
+      <>
+        <Bar step={null} title={t('post.done.bar')} />
+        <Posted task={posted.task} photos={posted.photos} />
+      </>
+    );
+  }
   if (!draft.loaded) return <Bar step={null} />;
   const step = draft.draft.step;
 
@@ -82,6 +172,7 @@ function Flow({ me }: { me: Me }) {
     <>
       <Bar
         step={step}
+        title={step === 'review' ? t('post.review.heading') : undefined}
         onClose={() => void close()}
         status={
           <span className="text-[0.8125rem] font-semibold text-muted" aria-live="polite">
@@ -91,21 +182,29 @@ function Flow({ me }: { me: Me }) {
       />
       <OfflineBanner
         lead={t('offline.lead')}
-        message={step === 3 ? t('post.when.offlineBanner') : t('post.offline')}
+        message={
+          step === 3
+            ? t('post.when.offlineBanner')
+            : step === 'review'
+              ? t('post.review.offlineBanner')
+              : t('post.offline')
+        }
       />
       <div className="px-4 pb-6">
         {step === 1 && (
           <StepWhat
             draft={draft.draft}
             language={me.language}
-            onChange={draft.update}
+            errors={server.what}
+            onChange={change}
             onNext={() => draft.update({ step: 2 })}
           />
         )}
         {step === 2 && (
           <StepWhere
             draft={draft.draft}
-            onChange={draft.update}
+            errors={server.where}
+            onChange={change}
             onNext={() => draft.update({ step: 3 })}
             onLater={() => void close()}
           />
@@ -114,11 +213,22 @@ function Flow({ me }: { me: Me }) {
           <StepWhen
             draft={draft.draft}
             tier={me.tier}
-            onChange={draft.update}
+            errors={server.when}
+            onChange={change}
             onNext={() => draft.update({ step: 'review' })}
           />
         )}
-        {step === 'review' && <h2 className="m-0 text-section">{t('post.review.heading')}</h2>}
+        {step === 'review' && (
+          <Review
+            draft={draft.draft}
+            language={me.language}
+            update={draft.update}
+            flush={draft.flush}
+            onEdit={(next) => draft.update({ step: next })}
+            onPosted={(task) => void done(task)}
+            onRefused={(error) => void refused(error)}
+          />
+        )}
       </div>
       {draft.waiting && (
         <ResumeSheet

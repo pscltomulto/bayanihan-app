@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
+import { openDraft } from '../support/api/draft';
 import { phone } from '../support/api/phones';
 import { signInByRequest } from '../support/api/sign-in';
 import { fundWallet } from '../support/api/tasks';
@@ -9,48 +10,7 @@ test.beforeAll(() => resetRateLimits());
 type Session = Awaited<ReturnType<typeof signInByRequest>>;
 
 async function atStep3(context: BrowserContext, page: Page, session: Session) {
-  const me = (await (await session.api.get('me')).json()) as { data: { ulid: string } };
-  await context.addCookies((await session.api.storageState()).cookies);
-  await page.goto('/');
-  const later = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
-  await page.evaluate(
-    ({ user, deadline }) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('bayanihan', 1);
-        open.onupgradeneeded = () => open.result.createObjectStore('drafts');
-        open.onsuccess = () => {
-          const tx = open.result.transaction('drafts', 'readwrite');
-          tx.objectStore('drafts').put(
-            {
-              user,
-              step: 3,
-              savedAt: Date.now(),
-              category: 'repairs',
-              title: 'Clean the roof gutter before the rains',
-              description: 'One-storey house, about 12 m of gutter along the front.',
-              photos: [],
-              spot: null,
-              landmark: '',
-              address: '',
-              deadline,
-              points: null,
-              proof: true,
-              key: null,
-              attempt: 'none',
-            },
-            `draft:${user}`,
-          );
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(new Error('seed failed'));
-        };
-      }),
-    { user: me.data.ulid, deadline: `${later}T17:00` },
-  );
-  await page.goto('/post');
-  await page
-    .getByRole('dialog', { name: 'Continue your task?' })
-    .getByRole('button', { name: 'Continue' })
-    .click();
+  await openDraft(context, page, session, { step: 3, points: null, spot: null, landmark: '' });
   await expect(page.getByRole('heading', { name: 'Step 3 of 3 · When and points' })).toBeVisible();
 }
 

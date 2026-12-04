@@ -3,17 +3,17 @@ import { Switch } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
 import { cn } from '@/lib/utils';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { checkDeadline, deadlineLabel, pickerBounds } from '@/post/deadline';
 import type { Draft } from '@/post/draft';
+import { quoteQuery } from '@/post/quote';
 import { rules } from '@/post/rules';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { points as format } from '@/tasks/format';
-import type { Quote } from '@/tasks/types';
+import { FeeBox } from './FeeBox';
 import { field, FieldError } from './StepWhat';
 
 // From the posting answer: a 422 on points or deadline_at brings the poster back here.
@@ -57,14 +57,7 @@ export function StepWhen({
   const offer = draft.points;
   const valid = offer !== null && offer >= rules.pointsMin;
   const asked = useSettled(offer, 400);
-  const quote = useQuery({
-    queryKey: ['quote', asked],
-    queryFn: async ({ signal }) =>
-      (await api<{ data: Quote }>(`/tasks/quote?points=${asked}`, { signal })).data,
-    enabled: online && valid && asked === offer,
-    staleTime: 30_000,
-    retry: false,
-  });
+  const quote = useQuery({ ...quoteQuery(asked), enabled: online && valid && asked === offer });
   const fresh = valid && quote.data?.points === offer ? quote.data : null;
 
   const tooMany = isApiError(quote.error, 'TOO_MANY_REQUESTS') ? quote.error : null;
@@ -268,32 +261,7 @@ export function StepWhen({
       )}
 
       {valid && !overMax && online && !(tooMany && wait > 0) && !quote.isError && (
-        <dl
-          role="list"
-          aria-label={t('post.when.box')}
-          aria-busy={!fresh || undefined}
-          className="m-0 mt-3 grid gap-2 rounded-card border border-line bg-card px-3 py-3 text-[0.9375rem]"
-        >
-          {(
-            [
-              ['held', fresh && t('post.when.amount', { n: format(fresh.points) })],
-              ['fee', fresh && t('post.when.feeAmount', { n: format(fresh.fee) })],
-              ['receives', fresh && t('post.when.amount', { n: format(fresh.worker_receives) })],
-            ] as const
-          ).map(([key, value]) => (
-            <div role="listitem" key={key} className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted">{t(`post.when.${key}`)}</dt>
-              <dd className="m-0 font-bold tabular-nums">
-                {value || (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-4 w-20 animate-pulse rounded-full bg-soft align-middle"
-                  />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <FeeBox quote={fresh} />
       )}
 
       <div className="mt-4 flex items-start gap-3">
