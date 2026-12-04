@@ -27,6 +27,8 @@ import { deadlineLong, distance, initials } from '@/tasks/format';
 import { categoryIcon } from '@/tasks/icons';
 import { badge, Money, TrustChips } from '@/tasks/TaskCard';
 import { isPosterTask, type PublicTask, type TaskDetail } from '@/tasks/types';
+import { useMe } from '@/auth/session';
+import { TaskBar } from './TaskBar';
 import { FeeSheet, Photos, ReportSheet } from './TaskParts';
 
 function Bar({ actions }: { actions?: ReactNode }) {
@@ -262,9 +264,10 @@ export default function TaskScreen() {
   const feeButton = useRef<HTMLButtonElement | null>(null);
   const moreButton = useRef<HTMLButtonElement | null>(null);
   const data = task.data;
+  const me = useMe();
 
   return (
-    <div className="pb-6">
+    <div>
       <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
         <Bar
           actions={
@@ -288,41 +291,44 @@ export default function TaskScreen() {
           />
         )}
         {data ? (
-          <div className="px-4 pt-1">
-            <PublicBody task={data} onFeeInfo={() => setFeeOpen(true)} feeButton={feeButton} />
-            {isPosterTask(data) ? (
-              <div className="mb-1 rounded-card border border-line bg-card px-3 py-2.5">
-                <p className="m-0 text-[0.8125rem] font-bold text-muted">
-                  {t('detail.exactTitle')}
-                </p>
-                {data.location.landmark && (
-                  <p className="m-0 mt-1 text-[0.9375rem] font-semibold">
-                    {data.location.landmark}
+          <>
+            <div className="px-4 pt-1">
+              <PublicBody task={data} onFeeInfo={() => setFeeOpen(true)} feeButton={feeButton} />
+              {isPosterTask(data) ? (
+                <div className="mb-1 rounded-card border border-line bg-card px-3 py-2.5">
+                  <p className="m-0 text-[0.8125rem] font-bold text-muted">
+                    {t('detail.exactTitle')}
                   </p>
-                )}
-                <p className="m-0 mt-1 flex items-start gap-1.5 text-[0.8125rem]">
-                  <Lock size={14} aria-hidden="true" className="mt-0.5 flex-none" />
-                  {t('detail.onlyYou')}
-                </p>
-              </div>
-            ) : (
-              <AreaNote place={data.barangay.name} />
-            )}
-            <PosterRow task={data} />
-            <FeeSheet
-              open={feeOpen}
-              onOpenChange={setFeeOpen}
-              offer={data.points}
-              fee={data.fee}
-              receive={data.worker_receives}
-              returnFocusTo={feeButton}
-            />
-            <ReportSheet
-              open={reportOpen}
-              onOpenChange={setReportOpen}
-              returnFocusTo={moreButton}
-            />
-          </div>
+                  {data.location.landmark && (
+                    <p className="m-0 mt-1 text-[0.9375rem] font-semibold">
+                      {data.location.landmark}
+                    </p>
+                  )}
+                  <p className="m-0 mt-1 flex items-start gap-1.5 text-[0.8125rem]">
+                    <Lock size={14} aria-hidden="true" className="mt-0.5 flex-none" />
+                    {t('detail.onlyYou')}
+                  </p>
+                </div>
+              ) : (
+                <AreaNote place={data.barangay.name} />
+              )}
+              <PosterRow task={data} />
+              <FeeSheet
+                open={feeOpen}
+                onOpenChange={setFeeOpen}
+                offer={data.points}
+                fee={data.fee}
+                receive={data.worker_receives}
+                returnFocusTo={feeButton}
+              />
+              <ReportSheet
+                open={reportOpen}
+                onOpenChange={setReportOpen}
+                returnFocusTo={moreButton}
+              />
+            </div>
+            {me && <TaskBar task={data} me={me} />}
+          </>
         ) : task.isPending ? (
           <Skeleton />
         ) : (

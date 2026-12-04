@@ -25,9 +25,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function openSheet(user = userEvent.setup(), me: Me = fresh) {
+async function openSheet(user = userEvent.setup(), me: Me = fresh, path = '/profile') {
   signedInAs(me);
-  const view = await renderRoute('/profile');
+  const view = await renderRoute(path);
   await user.click(screen.getByRole('button', { name: /Barangay/ }));
   const sheet = await screen.findByRole('dialog', { name: 'Your barangay' });
   return { ...view, sheet, user };
@@ -183,6 +183,38 @@ describe('Barangay sheet', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'You can now post and apply' }),
     ).toBeVisible();
+  });
+});
+
+describe('Coming from a task', () => {
+  const task = '/tasks/01jbf6q2m8r4t6v8x0z2b4d6f2';
+
+  test('finishing the profile keeps the way back to the task', async () => {
+    server.use(
+      http.patch(apiUrl('/me'), () =>
+        HttpResponse.json({
+          data: { ...meExample, language: 'en', tier: 1, missing: [], skills: [] },
+        }),
+      ),
+    );
+    const { sheet, user, router } = await openSheet(
+      userEvent.setup(),
+      { ...fresh, missing: ['barangay'] },
+      `/profile?return=${encodeURIComponent(task)}`,
+    );
+    // The open barangay sheet hides the page behind it from the accessibility tree.
+    expect(screen.getByRole('link', { name: 'Back', hidden: true })).toHaveAttribute('href', task);
+    await user.click(await within(sheet).findByRole('button', { name: 'Piapi' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile/done'));
+    await user.click(await screen.findByRole('button', { name: 'Start browsing' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(task));
+  });
+
+  test('a return that is not a task page goes to Browse', async () => {
+    signedInAs({ ...meExample, language: 'en', tier: 1, missing: [], skills: [] });
+    const { router } = await renderRoute('/profile/done?return=https%3A%2F%2Fexample.com');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start browsing' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 });
 

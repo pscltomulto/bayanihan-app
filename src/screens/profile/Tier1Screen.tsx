@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { returnTo } from '@/lib/returnTo';
 import { api } from '@/api/client';
 import type { Me } from '@/api/types';
 import { meQuery, useMe } from '@/auth/session';
@@ -18,6 +19,7 @@ export default function Tier1Screen() {
   const me = useMe();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const next = returnTo(useSearchParams()[0]) ?? '/';
   const categories = useQuery({ ...categoriesQuery(me?.language ?? 'en'), enabled: !!me });
   const [chosen, setChosen] = useState<string[]>(() => me?.skills.map((skill) => skill.key) ?? []);
 
@@ -34,12 +36,12 @@ export default function Tier1Screen() {
       client.setQueryData<Me | null>(meQuery.queryKey, (user) =>
         user ? { ...user, skills } : user,
       );
-      void navigate('/', { replace: true });
+      void navigate(next, { replace: true });
     },
   });
 
   const full = chosen.length >= MAX;
-  const leave = () => void navigate('/', { replace: true });
+  const leave = () => void navigate(next, { replace: true });
 
   return (
     <AuthScreen
