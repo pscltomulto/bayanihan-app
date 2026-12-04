@@ -3,7 +3,7 @@
 
 export type Attempt = 'none' | 'sending' | 'unconfirmed' | 'answered';
 export type Step = 1 | 2 | 3 | 'review';
-export type Spot = { lat: number; lng: number; accuracy: number };
+export type Spot = { lat: number; lng: number; accuracy: number; at: number };
 export type DraftPhoto = { id: string; blob: Blob; name: string };
 
 export type Draft = {

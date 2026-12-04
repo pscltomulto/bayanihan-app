@@ -6,7 +6,9 @@ export type GeoAnswer =
 // jsdom has no navigator.geolocation; each test says what the browser would answer.
 export function mockGeolocation(answer: GeoAnswer) {
   const getCurrentPosition = vi.fn(
-    (success: PositionCallback, failure?: PositionErrorCallback | null) => {
+    (
+      ...[success, failure]: [PositionCallback, (PositionErrorCallback | null)?, PositionOptions?]
+    ) => {
       if (answer === 'never') return;
       setTimeout(() => {
         if ('code' in answer) {

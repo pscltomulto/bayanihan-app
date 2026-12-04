@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
@@ -245,7 +245,6 @@ describe('Step 3 · When and points', () => {
     show({ start: ready, seen: (draft) => (last = draft) });
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-27' } });
     expect(last?.deadline).toBe('2026-11-27T17:00');
-    act(() => undefined);
   });
 });
 

@@ -17,6 +17,7 @@ import { Blocked } from './Blocked';
 import { ResumeSheet } from './ResumeSheet';
 import { StepWhat } from './StepWhat';
 import { StepWhen } from './StepWhen';
+import { StepWhere } from './StepWhere';
 
 function Bar({
   step,
@@ -101,7 +102,14 @@ function Flow({ me }: { me: Me }) {
             onNext={() => draft.update({ step: 2 })}
           />
         )}
-        {step === 2 && <h2 className="m-0 text-section">{t('post.where.heading')}</h2>}
+        {step === 2 && (
+          <StepWhere
+            draft={draft.draft}
+            onChange={draft.update}
+            onNext={() => draft.update({ step: 3 })}
+            onLater={() => void close()}
+          />
+        )}
         {step === 3 && (
           <StepWhen
             draft={draft.draft}

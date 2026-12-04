@@ -474,7 +474,51 @@ export const en = {
       shortDescription: 'Tell helpers a little more: at least 20 characters.',
       blocked: 'Change this text.',
     },
-    where: { heading: 'Step 2 of 3 · Where', next: 'Next: when and points' },
+    where: {
+      heading: 'Step 2 of 3 · Where',
+      next: 'Next: when and points',
+      standTitle: 'Stand where the job is',
+      standBody:
+        'Your phone’s location becomes the exact spot of the task. Do this step when you’re there.',
+      use: 'Use my location',
+      notThere: 'Not there right now? Your task is saved. Come back to this step when you are.',
+      privacy:
+        '<b>Only you see this exact spot.</b> Neighbors see an area about 700 m wide. The helper you pick sees the pin and landmark until 7 days after the job.',
+      findingTitle: 'Finding you…',
+      findingBody: 'This can take up to 20 seconds. Outdoors or near a window is faster.',
+      finding: 'Finding your location',
+      found: 'Found you',
+      rough: 'Only roughly found',
+      within: 'Within about {{m}} m · {{when}}',
+      justNow: 'just now',
+      foundAt: 'found at {{time}}',
+      about: 'About {{m}} m',
+      tryAgain: 'Try again',
+      roughWarning:
+        '<b>This could be the wrong street.</b> Your phone only knows where you are to about {{m}} m. Step outside or near a window and try again.',
+      useAnyway: 'Use it anyway',
+      landmark: 'Landmark <span>(optional)</span>',
+      landmarkHint:
+        'Only you and the helper you pick see this. It helps when the location is a little off.',
+      landmarkRough: 'Add a landmark so your helper can still find you.',
+      address: 'House, street or purok <span>(optional)</span>',
+      addressHint: 'The barangay is set from your location when you post.',
+      blockedTitle: 'Location is blocked for Bayanihan',
+      blockedBody: 'Posting needs your location for the exact spot. Allow it, then try again:',
+      blocked1: 'Tap the lock or ⓘ beside the web address',
+      blocked2: 'Open <b>Permissions</b> → <b>Location</b>',
+      blocked3: 'Choose <b>Allow</b>',
+      offTitle: 'Your phone’s location is off',
+      offBody:
+        'Turn on Location from the quick settings (swipe down from the top of the screen), then try again.',
+      timeoutTitle: 'We couldn’t find you in time',
+      timeoutBody:
+        'GPS is slow indoors and under roofs. Step outside or near a window, then try again.',
+      later: 'Save and finish later',
+      needSpot: 'Use your location first.',
+      outside:
+        '<b>This spot is outside the area we serve.</b> Bayanihan is open in Dumaguete City for now. Post when you’re at the job inside the city.',
+    },
     when: {
       heading: 'Step 3 of 3 · When and points',
       next: 'Review',
