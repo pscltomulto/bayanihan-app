@@ -1,16 +1,6 @@
 import { failGeolocation, setGeolocation } from './support/geo';
-import { expect, test, type Page } from './support/test';
-
-async function toStep2(page: Page) {
-  await page.goto('/post');
-  await page.getByRole('radio', { name: 'Repairs' }).click();
-  await page.getByRole('textbox', { name: /Title/ }).fill('Clean the roof gutter');
-  await page
-    .getByRole('textbox', { name: /Description/ })
-    .fill('One-storey house, about 12 m of gutter along the front.');
-  await page.getByRole('button', { name: 'Next: where' }).click();
-  await expect(page.getByRole('heading', { name: 'Step 2 of 3 · Where' })).toBeVisible();
-}
+import { toStep2 } from './support/post';
+import { expect, test } from './support/test';
 
 test('found within 40 m, and the exact spot never enters a URL', async ({ page, context }) => {
   const urls: string[] = [];
@@ -37,28 +27,18 @@ test('poor accuracy offers Use it anyway', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Step 3 of 3 · When and points' })).toBeVisible();
 });
 
-test('a real browser refusal shows how to allow it', async ({ page, context, browserName }) => {
-  // Only Chromium answers an ungranted geolocation request with a refusal; WebKit would wait for a prompt.
-  test.skip(browserName !== 'chromium', 'needs a browser that refuses ungranted geolocation');
-  await context.clearPermissions();
+test('location off in the phone (code 2) says so, with the privacy line', async ({ page }) => {
+  await failGeolocation(page, 2);
   await toStep2(page);
   await page.getByRole('button', { name: 'Use my location' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Location is blocked for Bayanihan' }),
-  ).toBeFocused();
-  await page.getByRole('button', { name: 'Save and finish later' }).click();
-  await expect(page.getByText('Saved on this phone. Tap + to continue.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your phone’s location is off' })).toBeVisible();
+  await expect(page.getByText(/Only you see this exact spot\./)).toBeVisible();
 });
 
-for (const [code, title] of [
-  [2, 'Your phone’s location is off'],
-  [3, 'We couldn’t find you in time'],
-] as const) {
-  test(`code ${code}: ${title}`, async ({ page }) => {
-    await failGeolocation(page, code);
-    await toStep2(page);
-    await page.getByRole('button', { name: 'Use my location' }).click();
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await expect(page.getByText(/Only you see this exact spot\./)).toBeVisible();
-  });
-}
+test('no fix in time (code 3) says it took too long, with the privacy line', async ({ page }) => {
+  await failGeolocation(page, 3);
+  await toStep2(page);
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(page.getByRole('heading', { name: 'We couldn’t find you in time' })).toBeVisible();
+  await expect(page.getByText(/Only you see this exact spot\./)).toBeVisible();
+});

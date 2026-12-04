@@ -97,6 +97,25 @@ describe('Post entry', () => {
     );
   });
 
+  test('checking your account shows until the fresh check answers', async () => {
+    let calls = 0;
+    let answer: (() => void) | undefined;
+    server.use(
+      http.get(apiUrl('/me'), () => {
+        calls++;
+        const body = HttpResponse.json({ data: { ...meExample, language: 'en' } });
+        // The app's own first look at the session answers at once; the check on opening the form waits.
+        return calls === 1 ? body : new Promise((resolve) => (answer = () => resolve(body)));
+      }),
+    );
+    await renderRoute('/post');
+    expect(await screen.findByText('Checking your account')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('heading', { name: 'Step 1 of 3 · What' })).toBeNull();
+    await waitFor(() => expect(answer).toBeDefined());
+    answer!();
+    expect(await screen.findByRole('heading', { name: 'Step 1 of 3 · What' })).toBeVisible();
+  });
+
   test('when the account cannot be checked, nothing opens until it can', async () => {
     let calls = 0;
     let fail = true;

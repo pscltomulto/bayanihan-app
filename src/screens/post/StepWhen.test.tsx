@@ -104,6 +104,24 @@ describe('Step 3 · When and points', () => {
     expect(screen.getByText('pts · ₱450')).toBeVisible();
   });
 
+  test('while the fee loads, the box is busy and shows no amounts', async () => {
+    let answer: (() => void) | undefined;
+    quotes(
+      (points) =>
+        new Promise<Response>((resolve) => {
+          answer = () => resolve(HttpResponse.json({ data: { ...quoteExample, points } }));
+        }) as unknown as Response,
+    );
+    show({ start: ready });
+    const box = screen.getByRole('list', { name: 'What the offer pays' });
+    expect(box).toHaveAttribute('aria-busy', 'true');
+    expect(box).not.toHaveTextContent('pts');
+    await waitFor(() => expect(answer).toBeDefined());
+    answer!();
+    await waitFor(() => expect(box).not.toHaveAttribute('aria-busy'));
+    expect(box).toHaveTextContent('Points held now400 pts · ₱400');
+  });
+
   test('the pickers allow 1 hour to 30 days from now', () => {
     quotes();
     vi.useFakeTimers({ toFake: ['Date'] });
