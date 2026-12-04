@@ -182,6 +182,8 @@ for (const width of widths) {
       });
 
       test('keyboard focus shows a 3 px ring in the focus colour', async ({ page }) => {
+        // Below the rail width the third stop is Browse's area button; on desktop it is a rail link.
+        const tags = width >= 1024 ? ['A', 'A', 'A'] : ['A', 'A', 'BUTTON'];
         for (let i = 0; i < 3; i++) {
           await page.keyboard.press('Tab');
           const ring = await page.evaluate(() => {
@@ -195,7 +197,7 @@ for (const width of widths) {
               offset: style.outlineOffset,
             };
           });
-          expect(ring.tag).toBe('A');
+          expect(ring.tag).toBe(tags[i]);
           expect(ring.style).toBe('solid');
           expect(ring.width).toBe('3px');
           expect(ring.offset).toBe('2px');

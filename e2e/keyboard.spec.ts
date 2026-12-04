@@ -12,6 +12,11 @@ const orders = {
   360: [
     'Skip to main content',
     'Notifications',
+    'Area: All Dumaguete',
+    'Filters',
+    'Carry groceries from Lee Plaza to my house',
+    'Fix a leaking kitchen faucet',
+    'Hugas ng kotse sa Rizal Boulevard',
     'Browse',
     'My tasks',
     'Post a task',
