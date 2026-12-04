@@ -12,6 +12,7 @@ import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
 import { forgetVisit } from '@/auth/visit';
 import { signOut } from '@/auth/signOut';
+import { emptyDraft, loadDraft, saveDraft } from '@/post/draft';
 
 function signedInAs(user: Me) {
   server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: user })));
@@ -117,6 +118,7 @@ describe('Before you start', () => {
     signedInAs(newUserExample);
     rememberSignedIn();
     keepPhone('9175550123');
+    await saveDraft({ ...emptyDraft(newUserExample.ulid), title: 'Clean the gutter' });
     let signOuts = 0;
     server.use(
       http.delete(apiUrl('/auth/token'), () => {
@@ -130,6 +132,7 @@ describe('Before you start', () => {
     expect(signOuts).toBe(1);
     expect(wasSignedIn()).toBe(false);
     expect(keptPhone()).toBeNull();
+    expect(await loadDraft(newUserExample.ulid)).toBeUndefined();
   });
 
   test('Not now after the session already ended still forgets this device and opens Welcome', async () => {

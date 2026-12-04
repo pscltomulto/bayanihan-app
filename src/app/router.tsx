@@ -175,9 +175,9 @@ export const routes: RouteObject[] = [
                   {
                     path: 'post',
                     lazy: {
-                      Component: async () => (await import('@/screens/PostScreen')).default,
+                      Component: async () => (await import('@/screens/post/PostScreen')).default,
                     },
-                    handle: { title: 'Post a task' },
+                    handle: { title: 'Post a task', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: 'wallet',

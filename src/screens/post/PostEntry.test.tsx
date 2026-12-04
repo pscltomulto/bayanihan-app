@@ -1,0 +1,133 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Me } from '@/api/types';
+import { emptyDraft, loadDraft, memoryStore, saveDraft, setDraftStore } from '@/post/draft';
+import { meExample } from '@/test/msw/fixtures';
+import { taskErrors } from '@/test/msw/tasks';
+import { apiUrl } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
+import { renderRoute } from '@/test/renderRoute';
+
+function as(user: Partial<Me> = {}) {
+  server.use(
+    http.get(apiUrl('/me'), () =>
+      HttpResponse.json({ data: { ...meExample, language: 'en', ...user } }),
+    ),
+  );
+}
+
+beforeEach(() => setDraftStore(memoryStore()));
+afterEach(() => vi.restoreAllMocks());
+
+describe('Post entry', () => {
+  test('an account that can post starts on step 1', async () => {
+    as();
+    await renderRoute('/post');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Step 1 of 3 · What' })).toBeVisible();
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+  });
+
+  test('a saved draft offers to continue where it stopped', async () => {
+    as();
+    await saveDraft({
+      ...emptyDraft(meExample.ulid),
+      title: 'Clean the roof gutter before the rains',
+      category: 'repairs',
+      points: 400,
+      step: 3,
+    });
+    await renderRoute('/post');
+    const sheet = await screen.findByRole('dialog', { name: 'Continue your task?' });
+    expect(within(sheet).getByText('Clean the roof gutter before the rains')).toBeVisible();
+    expect(
+      await within(sheet).findByText(
+        /^Repairs · 400 pts · saved today \d{1,2}:\d{2} (AM|PM) · step 3 of 3$/,
+      ),
+    ).toBeVisible();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Post a task · step 3 of 3' }),
+    ).toBeInTheDocument();
+  });
+
+  test('starting a new task asks before the draft and its photos are deleted', async () => {
+    as();
+    await saveDraft({ ...emptyDraft(meExample.ulid), title: 'Clean the roof gutter', step: 2 });
+    await renderRoute('/post');
+    const sheet = await screen.findByRole('dialog', { name: 'Continue your task?' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Start a new task' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Discard your saved task?' });
+    expect(confirm).toHaveTextContent(
+      '“Clean the roof gutter” and its photos will be deleted from this phone.',
+    );
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Keep it' }));
+    expect(await screen.findByRole('dialog', { name: 'Continue your task?' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Start a new task' }));
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' }),
+    ).toBeInTheDocument();
+    expect(await loadDraft(meExample.ulid)).toBeUndefined();
+  });
+
+  test('another account’s draft on this phone is never offered', async () => {
+    as();
+    await saveDraft({ ...emptyDraft('01JBOTHERACCOUNT000000000'), title: 'Not yours' });
+    await renderRoute('/post');
+    await screen.findByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closing keeps the draft and says how to come back', async () => {
+    as();
+    const { router } = await renderRoute('/post');
+    await userEvent.type(await screen.findByRole('textbox', { name: /Title/ }), 'Water the plants');
+    await userEvent.click(screen.getByRole('button', { name: 'Close, your task stays saved' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(await screen.findByText('Saved on this phone. Tap + to continue.')).toBeVisible();
+    await waitFor(async () =>
+      expect((await loadDraft(meExample.ulid))?.title).toBe('Water the plants'),
+    );
+  });
+
+  test('when the account cannot be checked, nothing opens until it can', async () => {
+    let calls = 0;
+    let fail = true;
+    server.use(
+      http.get(apiUrl('/me'), () => {
+        calls++;
+        // The app's own first look at the session succeeds; the check on opening the form fails.
+        return calls > 1 && fail
+          ? HttpResponse.json(taskErrors.serverError, { status: 500 })
+          : HttpResponse.json({ data: { ...meExample, language: 'en' } });
+      }),
+    );
+    await renderRoute('/post');
+    expect(await screen.findByRole('heading', { name: 'We couldn’t open the form' })).toBeVisible();
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' }),
+    ).toBeInTheDocument();
+  });
+
+  test('offline, the task can be written now and posted later', async () => {
+    as();
+    await renderRoute('/post');
+    await screen.findByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText(/You are offline\./).closest('p')).toHaveTextContent(
+      'You are offline. You can write your task now; posting needs a connection.',
+    );
+  });
+});

@@ -232,7 +232,7 @@ describe('Tier and standing', () => {
   test.each([
     ['/', 'heading', 'Tasks near you'],
     ['/my-tasks', 'heading', 'My tasks'],
-    ['/post', 'heading', 'Post a task'],
+    ['/post', 'heading', 'Post a task · step 1 of 3'],
     ['/wallet', 'heading', 'Wallet'],
     ['/notifications', 'heading', 'Notifications'],
     ['/profile', 'button', 'Save profile'],

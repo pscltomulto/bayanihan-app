@@ -4,6 +4,7 @@ import { Outlet, ScrollRestoration, useMatches } from 'react-router';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
+import { Toast } from '@/components/shell/Toast';
 import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { WelcomeBackSheet } from '@/components/WelcomeBackSheet';
@@ -50,6 +51,7 @@ export function AppShell() {
           {!sub && <TabBar />}
         </div>
       </div>
+      <Toast />
       <WelcomeBackSheet />
       <ScrollRestoration />
     </div>

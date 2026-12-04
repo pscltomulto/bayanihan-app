@@ -296,9 +296,11 @@ describe('Post a task when posting is blocked', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'This account is closed' })).toBeVisible();
   });
 
-  test('an account that can post sees the form placeholder', async () => {
+  test('an account that can post sees the form', async () => {
     as({});
     await renderRoute('/post');
-    expect(screen.getByText('This screen is being built.')).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Step 1 of 3 · What' }),
+    ).toBeVisible();
   });
 });

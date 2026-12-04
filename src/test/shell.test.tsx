@@ -145,7 +145,6 @@ describe('app shell', () => {
 
   test.each([
     ['/my-tasks', 'My tasks'],
-    ['/post', 'Post a task'],
     ['/wallet', 'Wallet'],
     ['/notifications', 'Notifications'],
   ])('%s shows the %s placeholder with no data', async (path, title) => {
