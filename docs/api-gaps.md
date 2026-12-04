@@ -1,6 +1,6 @@
 # API gaps for the PWA
 
-Date: 2026-11-27. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
+Date: 2026-11-27, updated 2026-12-04 by I5. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
 
 One deduplicated list of what the backend (`../bayanihan-api`) doesn't do yet that the approved designs need. Sources: the "API gaps found" sections of decisions 0002–0010 and the "What a PWA will need from the API" list in 0001. The screen-by-screen endpoint map is in `design/u9-handoff.html`.
 
@@ -11,7 +11,7 @@ How to read it:
 - **Status:** *open* (nothing in the design covers it), *worked around in the design* (the approved screens work without it, with less), *owner call* (needs a product decision first).
 - **From:** the decision number(s) that raised it. Where several decisions raised the same gap, it appears once with all of them.
 
-Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 24 later, 3 owner calls, 5 docs only.
+Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 26 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5), 3 owner calls, 5 docs only.
 
 ## Blocks the pilot
 
@@ -113,10 +113,16 @@ Area: profile · Status: worked around in the design · From: 0010
 Area: notifications · Status: worked around in the design · From: 0001, 0002, 0010
 
 **R2. Maps in the browser.** The spec plans the Maps SDK for Android; the PWA needs a browser map for the approximate-area map strip and map view. The list works without it.
-Area: platform · Status: open · From: 0001
+Area: platform · Status: done on the app side (I5: MapLibre with OpenFreeMap tiles, approximate areas only) · From: 0001
 
 **R3. Image compression in the browser.** The ~300 KB target (spec) is met in the browser before upload; the API keeps its size limits. Client work, listed so it isn't lost.
-Area: platform · Status: open · From: 0001
+Area: platform · Status: done on the app side (I4 and I5: profile, ID and task photos are made smaller before upload; each task photo part is proved under 300 KB against the real API) · From: 0001
+
+**N1. Task photo uploads have no Idempotency-Key.** A retry after a lost answer to `POST /tasks/{ulid}/photos` can store the same photo twice, up to the 4-photo limit. The app re-reads the task's photo count before any retry. A key or a client `sort` on the upload would close it.
+Area: tasks · Status: worked around in the app · From: I5
+
+**N2. No lookup of a task by its Idempotency-Key.** If someone discards a draft while a post is unconfirmed, a task that did go through only shows up later in My tasks. Locking edits after "Couldn't confirm" makes this rare.
+Area: tasks · Status: worked around in the app · From: I5
 
 **R4. Unread count without the full list.** The count only comes with the notifications list; the bell asks for one item to get it.
 Area: notifications · Status: worked around in the design · From: 0002, 0010
