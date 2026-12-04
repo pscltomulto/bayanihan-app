@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { Me } from '@/api/types';
 import { meQuery, useMe } from '@/auth/session';
@@ -16,6 +16,7 @@ import { categoriesQuery } from '@/screens/profile/lists';
 import { Blocked } from './Blocked';
 import { ResumeSheet } from './ResumeSheet';
 import { StepWhat } from './StepWhat';
+import { StepWhen } from './StepWhen';
 
 function Bar({
   step,
@@ -61,15 +62,16 @@ function Bar({
 function Flow({ me }: { me: Me }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const draft = useDraft(me.ulid);
+  const { state } = useLocation() as { state: { resume?: boolean } | null };
+  const draft = useDraft(me.ulid, { resume: !!state?.resume });
   const categories = useQuery(categoriesQuery(me.language));
   const label = (key: string | null) =>
     categories.data?.find((category) => category.key === key)?.label ?? null;
 
   const close = async () => {
     await draft.flush();
-    const state: ToastState = { toast: t('post.closedToast') };
-    void navigate('/', { state });
+    const toast: ToastState = { toast: t('post.closedToast') };
+    void navigate('/', { state: toast });
   };
 
   if (!draft.loaded) return <Bar step={null} />;
@@ -86,7 +88,10 @@ function Flow({ me }: { me: Me }) {
           </span>
         }
       />
-      <OfflineBanner lead={t('offline.lead')} message={t('post.offline')} />
+      <OfflineBanner
+        lead={t('offline.lead')}
+        message={step === 3 ? t('post.when.offlineBanner') : t('post.offline')}
+      />
       <div className="px-4 pb-6">
         {step === 1 && (
           <StepWhat
@@ -97,7 +102,14 @@ function Flow({ me }: { me: Me }) {
           />
         )}
         {step === 2 && <h2 className="m-0 text-section">{t('post.where.heading')}</h2>}
-        {step === 3 && <h2 className="m-0 text-section">{t('post.when.heading')}</h2>}
+        {step === 3 && (
+          <StepWhen
+            draft={draft.draft}
+            tier={me.tier}
+            onChange={draft.update}
+            onNext={() => draft.update({ step: 'review' })}
+          />
+        )}
         {step === 'review' && <h2 className="m-0 text-section">{t('post.review.heading')}</h2>}
       </div>
       {draft.waiting && (

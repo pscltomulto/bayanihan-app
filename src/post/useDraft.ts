@@ -10,7 +10,8 @@ export type DraftState = {
 };
 
 // Holds the form in memory and writes it to the phone 500 ms after the last change.
-export function useDraft(user: string) {
+// resume: coming back to the form from a hand-off (Add points), so the saved draft opens without asking.
+export function useDraft(user: string, { resume: skipAsking = false } = {}) {
   const [state, setState] = useState<DraftState>(() => ({
     draft: emptyDraft(user),
     waiting: null,
@@ -26,16 +27,18 @@ export function useDraft(user: string) {
       .catch(() => undefined)
       .then((found) => {
         if (!live) return;
-        setState((current) => ({
-          ...current,
-          loaded: true,
-          waiting: found && hasContent(found) ? found : null,
-        }));
+        const usable = found && hasContent(found) ? found : null;
+        if (usable && skipAsking) latest.current = usable;
+        setState((current) =>
+          usable && skipAsking
+            ? { ...current, loaded: true, draft: usable, saved: true }
+            : { ...current, loaded: true, waiting: usable },
+        );
       });
     return () => {
       live = false;
     };
-  }, [user]);
+  }, [user, skipAsking]);
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);

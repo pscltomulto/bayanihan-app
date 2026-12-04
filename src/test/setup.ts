@@ -11,6 +11,13 @@ configure({ asyncUtilTimeout: 5000 });
 // jsdom has no scrolling; ScrollRestoration calls scrollTo on every navigation.
 window.scrollTo = () => {};
 
+// jsdom has no layout; Radix Switch sizes its hidden input with a ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: vi.fn(() => ({
     needRefresh: [false, () => {}],
