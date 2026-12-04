@@ -391,6 +391,16 @@ export const en = {
     privacy: 'Privacy notice',
     pending: 'The full text is being finalised and will be here before launch.',
   },
+  task: {
+    verified: 'ID verified',
+    ratingSpoken_one: 'Rated {{avg}} from {{count}} review',
+    ratingSpoken_other: 'Rated {{avg}} from {{count}} reviews',
+    new: 'New',
+    doBy: 'Do by',
+    yours: 'Your task',
+    applied_one: '{{count}} applied',
+    applied_other: '{{count}} applied',
+  },
   offline: { lead: 'You are offline.' },
   retry: { done: 'You can try again now.' },
   errors: {
