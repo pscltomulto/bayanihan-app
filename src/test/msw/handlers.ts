@@ -9,6 +9,16 @@ import {
   skillsExample,
   verificationPending,
 } from './fixtures';
+import {
+  feedPage,
+  feedTasks,
+  posterTask,
+  profileExample,
+  quoteExample,
+  reviewsExample,
+  taskDetail,
+  walletExample,
+} from './tasks';
 
 export function apiUrl(path: string) {
   return `${import.meta.env.VITE_API_URL}/api/v1${path}`;
@@ -52,4 +62,33 @@ export const handlers = [
   http.post(apiUrl('/me/verification'), ({ request }) =>
     HttpResponse.json({ data: verificationPending }, { status: 201, headers: cors(request) }),
   ),
+  http.get(apiUrl('/tasks'), () => HttpResponse.json(feedPage(feedTasks))),
+  http.get(apiUrl('/tasks/quote'), ({ request }) => {
+    const points = Number(new URL(request.url).searchParams.get('points'));
+    const fee = Math.max(Math.floor((points * 5) / 100), 10);
+    return HttpResponse.json({
+      data: { ...quoteExample, points, fee, worker_receives: points - fee },
+    });
+  }),
+  http.post(apiUrl('/tasks'), () => HttpResponse.json({ data: posterTask }, { status: 201 })),
+  http.get(apiUrl('/tasks/:ulid'), ({ params }) =>
+    HttpResponse.json({
+      data: params.ulid === posterTask.ulid ? posterTask : { ...taskDetail, ulid: params.ulid },
+    }),
+  ),
+  http.post(apiUrl('/tasks/:ulid/photos'), ({ request, params }) =>
+    HttpResponse.json(
+      {
+        data: { url: `http://localhost:8000/storage/tasks/${String(params.ulid)}/p.jpg`, sort: 0 },
+      },
+      { status: 201, headers: cors(request) },
+    ),
+  ),
+  http.get(apiUrl('/users/:ulid'), ({ params }) =>
+    HttpResponse.json({ data: { ...profileExample, ulid: params.ulid } }),
+  ),
+  http.get(apiUrl('/users/:ulid/ratings'), () =>
+    HttpResponse.json({ data: reviewsExample, meta: { next_cursor: null, per_page: 20 } }),
+  ),
+  http.get(apiUrl('/wallet'), () => HttpResponse.json({ data: walletExample })),
 ];

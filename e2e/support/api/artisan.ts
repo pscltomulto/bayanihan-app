@@ -62,8 +62,14 @@ export function artisan(args: string[], env: Record<string, string> = apiEnv) {
   return run(args, env);
 }
 
-export function tinker(php: string) {
-  return artisan(['tinker', '--execute', php]);
+export function tinker(php: string, env: Record<string, string> = apiEnv) {
+  return artisan(['tinker', '--execute', php], env);
+}
+
+// Runs PHP whose last statement echoes JSON on its own line, and returns it parsed.
+export function tinkerJson<T>(php: string, env: Record<string, string> = apiEnv): T {
+  const out = tinker(`${php} echo PHP_EOL.json_encode($result);`, env);
+  return JSON.parse(out.trim().split('\n').at(-1)!) as T;
 }
 
 export function resetRateLimits() {
