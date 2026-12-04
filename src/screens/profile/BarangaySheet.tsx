@@ -32,13 +32,18 @@ function Highlight({ name, query }: { name: string; query: string }) {
   );
 }
 
+// With onPick the choice is only handed back (Browse filters by it); without, it is saved to the profile.
 export function BarangaySheet({
-  me,
+  current,
+  title,
+  onPick,
   open,
   onOpenChange,
   returnFocusTo,
 }: {
-  me: Me;
+  current: string | null;
+  title?: string;
+  onPick?: (key: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocusTo: RefObject<HTMLElement | null>;
@@ -89,7 +94,9 @@ export function BarangaySheet({
           >
             <X size={22} aria-hidden="true" />
           </button>
-          <SheetTitle className="m-0 text-[1.25rem] font-bold">{t('barangay.title')}</SheetTitle>
+          <SheetTitle className="m-0 text-[1.25rem] font-bold">
+            {title ?? t('barangay.title')}
+          </SheetTitle>
         </div>
         <label className="flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-card px-3 focus-within:border-2 focus-within:border-pri focus-within:px-[11px]">
           <Search size={16} aria-hidden="true" className="flex-none text-muted" />
@@ -157,26 +164,30 @@ export function BarangaySheet({
               </p>
               <ul aria-labelledby="barangay-list-label" className="m-0 list-none p-0">
                 {shown.map((barangay) => {
-                  const current = me.barangay?.key === barangay.key;
+                  const chosen = current === barangay.key;
                   return (
                     <li key={barangay.key} className="border-b border-line">
                       <button
                         type="button"
-                        aria-current={current ? 'true' : undefined}
-                        aria-label={current ? `${barangay.name}${t('barangay.chosen')}` : undefined}
+                        aria-current={chosen ? 'true' : undefined}
+                        aria-label={chosen ? `${barangay.name}${t('barangay.chosen')}` : undefined}
                         disabled={choose.isPending}
-                        onClick={() =>
-                          current ? onOpenChange(false) : choose.mutate(barangay.key)
-                        }
+                        onClick={() => {
+                          if (onPick) {
+                            onPick(barangay.key);
+                            onOpenChange(false);
+                          } else if (chosen) onOpenChange(false);
+                          else choose.mutate(barangay.key);
+                        }}
                         className={cn(
                           'flex min-h-12 w-full items-center justify-between px-1 text-left text-base',
-                          current ? 'font-bold text-pri-ink' : 'text-fg',
+                          chosen ? 'font-bold text-pri-ink' : 'text-fg',
                         )}
                       >
                         <span>
                           <Highlight name={barangay.name} query={query} />
                         </span>
-                        {current && <Check size={18} aria-hidden="true" />}
+                        {chosen && <Check size={18} aria-hidden="true" />}
                       </button>
                     </li>
                   );

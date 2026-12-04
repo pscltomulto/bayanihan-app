@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserRound, X } from 'lucide-react';
+import { ChevronDown, MapPin, SlidersHorizontal, UserRound, X } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { isApiError } from '@/api/errors';
@@ -11,6 +11,7 @@ import { RetryNotice } from '@/components/forms/RetryNotice';
 import { deadlineIn, useCountdown } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { clock } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { barangaysQuery, categoriesQuery } from '@/screens/profile/lists';
 import {
@@ -31,6 +32,7 @@ import {
 import { points } from '@/tasks/format';
 import { TaskCard, TaskCardSkeleton } from '@/tasks/TaskCard';
 import { FeedError, FeedOffline, NothingMatches, QuietDay } from './browse/FeedStates';
+import { FilterSheet } from './browse/FilterSheet';
 import { usePullToRefresh } from './browse/usePullToRefresh';
 import { canObserve, useInView } from './browse/useInView';
 
@@ -77,6 +79,9 @@ function SetupCard({ missing }: { missing: number }) {
 
 const chip =
   'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-pri-soft pr-2 pl-3.5 text-[0.875rem] font-semibold text-pri-ink';
+
+const toolButton =
+  'relative inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-card text-[0.875rem] font-semibold whitespace-nowrap text-fg';
 
 const quietButton =
   'min-h-11 rounded-control border border-line bg-card px-4 text-[0.875rem] font-bold text-fg';
@@ -185,11 +190,61 @@ export default function BrowseScreen() {
     .filter(Boolean)
     .join(' · ');
 
+  const [filtering, setFiltering] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const openFilters = (button: HTMLButtonElement) => {
+    opener.current = button;
+    setFiltering(true);
+  };
+  const area =
+    filters.area === 'near'
+      ? t('browse.nearMe', { km: filters.radius })
+      : filters.area === 'barangay'
+        ? (place ?? t('browse.sheet.pickBarangay'))
+        : t('browse.allDumaguete');
+  const count = activeFilterCount(filters);
+
   const showSkeletons = finding || (feed.isPending && feed.fetchStatus === 'fetching');
   const wider = filters.area === 'near' ? nextRadius(filters.radius) : null;
 
   return (
     <div {...pull.handlers}>
+      <div className="mx-4 mb-3 flex items-center gap-2 lg:mx-6">
+        <button
+          type="button"
+          aria-label={t('browse.areaLabel', { area })}
+          onClick={(event) => openFilters(event.currentTarget)}
+          className={cn(toolButton, 'min-w-0 px-3.5')}
+        >
+          <MapPin size={16} aria-hidden="true" className="flex-none" />
+          <span className="truncate">{area}</span>
+          <ChevronDown size={16} aria-hidden="true" className="flex-none" />
+        </button>
+        <button
+          type="button"
+          aria-label={count > 0 ? t('browse.filtersOn', { count }) : t('browse.filters')}
+          onClick={(event) => openFilters(event.currentTarget)}
+          className={cn(toolButton, 'size-11 flex-none justify-center')}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bad px-1 text-[0.75rem] font-bold text-bad-fg"
+            >
+              {count}
+            </span>
+          )}
+        </button>
+      </div>
+      <FilterSheet
+        open={filtering}
+        onOpenChange={setFiltering}
+        filters={filters}
+        language={me?.language ?? 'en'}
+        onApply={setFilters}
+        returnFocusTo={opener}
+      />
       {me && me.tier === 0 && <SetupCard missing={me.missing.length} />}
       <OfflineBanner
         lead={t('offline.lead')}

@@ -45,7 +45,7 @@ export default function ProfileScreen() {
         <AuthScreen copy="profile" back="/" barTitle title={t('profile.title')} footer={save}>
           {fields}
           <BarangaySheet
-            me={me}
+            current={me.barangay?.key ?? null}
             open={picking}
             onOpenChange={setPicking}
             returnFocusTo={barangayButton}
