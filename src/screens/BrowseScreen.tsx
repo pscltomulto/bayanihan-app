@@ -228,7 +228,7 @@ export default function BrowseScreen() {
 
   return (
     <div {...pull.handlers}>
-      <div className="mx-4 mb-3 flex items-center gap-2 lg:mx-6">
+      <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 lg:mx-6">
         <button
           type="button"
           aria-label={t('browse.areaLabel', { area })}
@@ -260,20 +260,20 @@ export default function BrowseScreen() {
           value={view}
           onValueChange={(value) => value && setView(value as 'list' | 'map')}
           aria-label={t('map.viewLabel')}
-          className="ml-auto flex flex-none rounded-full border border-line-strong bg-card p-0.5"
+          className="ml-auto flex flex-none overflow-hidden rounded-control border border-line-strong bg-card"
         >
           {(['list', 'map'] as const).map((value) => (
             <ToggleGroup.Item
               key={value}
               value={value}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-semibold text-fg data-[state=on]:bg-pri-soft data-[state=on]:text-pri-ink"
+              aria-label={value === 'list' ? t('map.list') : t('map.view')}
+              className="grid h-[2.625rem] w-11 place-items-center text-muted data-[state=on]:bg-pri-soft data-[state=on]:text-pri-ink"
             >
               {value === 'list' ? (
-                <List size={16} aria-hidden="true" />
+                <List size={18} aria-hidden="true" />
               ) : (
-                <MapIcon size={16} aria-hidden="true" />
+                <MapIcon size={18} aria-hidden="true" />
               )}
-              {value === 'list' ? t('map.list') : t('map.view')}
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>

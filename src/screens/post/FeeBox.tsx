@@ -6,11 +6,11 @@ import type { Quote } from '@/tasks/types';
 export function FeeBox({ quote }: { quote: Quote | null }) {
   const { t } = useTranslation();
   return (
-    <dl
+    <div
       role="list"
       aria-label={t('post.when.box')}
       aria-busy={!quote || undefined}
-      className="m-0 mt-3 grid gap-2 rounded-card border border-line bg-card px-3 py-3 text-[0.9375rem]"
+      className="mt-3 grid gap-2 rounded-card border border-line bg-card px-3 py-3 text-[0.9375rem]"
     >
       {(
         [
@@ -20,17 +20,17 @@ export function FeeBox({ quote }: { quote: Quote | null }) {
         ] as const
       ).map(([key, value]) => (
         <div role="listitem" key={key} className="flex items-baseline justify-between gap-3">
-          <dt className="text-muted">{t(`post.when.${key}`)}</dt>
-          <dd className="m-0 font-bold tabular-nums">
+          <span className="text-muted">{t(`post.when.${key}`)}</span>
+          <span className="font-bold tabular-nums">
             {value || (
               <span
                 aria-hidden="true"
                 className="inline-block h-4 w-20 animate-pulse rounded-full bg-soft align-middle"
               />
             )}
-          </dd>
+          </span>
         </div>
       ))}
-    </dl>
+    </div>
   );
 }

@@ -138,11 +138,11 @@ export function StepWhen({
     >
       <h2 className="m-0 text-section">{t('post.when.heading')}</h2>
 
-      <fieldset className="m-0 mt-4 border-0 p-0">
+      <fieldset className="m-0 mt-4 min-w-0 border-0 p-0">
         <legend className="mb-1.5 p-0 text-[0.875rem] font-semibold">
           {t('post.when.doneBy')}
         </legend>
-        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             ref={dateRef}
             type="date"
@@ -154,7 +154,7 @@ export function StepWhen({
             aria-invalid={(!!deadlineMessage && !date) || undefined}
             aria-describedby="post-deadline-hint"
             onChange={(event) => setDeadline(event.target.value, time)}
-            className={cn(field, 'mt-0 min-h-12')}
+            className={cn(field, 'mt-0 min-h-12 min-w-0 flex-[1.2_1_9rem]')}
           />
           <input
             ref={timeRef}
@@ -166,7 +166,7 @@ export function StepWhen({
             aria-invalid={!!deadlineMessage || undefined}
             aria-describedby="post-deadline-hint"
             onChange={(event) => setDeadline(date, event.target.value)}
-            className={cn(field, 'mt-0 min-h-12')}
+            className={cn(field, 'mt-0 min-h-12 min-w-0 flex-[1_1_8.5rem]')}
           />
         </div>
       </fieldset>
@@ -190,7 +190,7 @@ export function StepWhen({
       <label className="mt-4 block text-[0.875rem] font-semibold" htmlFor="post-offer">
         {t('post.when.offer')}
       </label>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         <input
           id="post-offer"
           ref={offerRef}

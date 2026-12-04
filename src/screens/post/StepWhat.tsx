@@ -20,7 +20,7 @@ export const field =
   'mt-1 w-full rounded-control border border-line-strong bg-card px-3 py-2.5 text-base text-fg outline-none placeholder:text-muted focus:border-2 focus:border-pri focus:px-[11px] focus:py-[9px] aria-invalid:border-bad';
 
 export const pill =
-  "relative inline-flex min-h-10 flex-none items-center rounded-full border border-line-strong bg-card px-4 text-[0.875rem] font-semibold text-fg before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] data-[state=on]:border-pri data-[state=on]:bg-pri-soft data-[state=on]:text-pri-ink";
+  "relative inline-flex min-h-10 max-w-full flex-none items-center rounded-full border border-line-strong bg-card px-4 text-left text-[0.875rem] font-semibold text-fg before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] data-[state=on]:border-pri data-[state=on]:bg-pri-soft data-[state=on]:text-pri-ink";
 
 export function FieldError({ id, children }: { id: string; children?: string }) {
   if (!children) return null;

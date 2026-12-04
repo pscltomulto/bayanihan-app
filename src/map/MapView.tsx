@@ -86,7 +86,7 @@ export function MapView({
               <button
                 type="button"
                 onClick={() => onSelect(task.ulid)}
-                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-[0.875rem] focus:font-bold"
+                className="sr-only focus:not-sr-only focus:absolute focus:inset-x-2 focus:top-2 focus:z-20 focus:shadow focus:rounded-control focus:bg-card focus:px-3 focus:py-2 focus:text-[0.875rem] focus:font-bold"
               >
                 {t('map.area', {
                   place: task.place,

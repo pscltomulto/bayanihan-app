@@ -65,9 +65,12 @@ export default function MapCanvas({
       center: [center.lng, center.lat],
       zoom,
       interactive,
+      keyboard: false,
       attributionControl: { compact: true },
     });
     map.current = made;
+    // The canvas sits in an aria-hidden box; keyboard users reach the areas through the list of area buttons.
+    made.getCanvas().tabIndex = -1;
     // Only a map that cannot start (style or host down) falls back to text; a missing tile is no reason.
     made.on('error', () => {
       if (!ready.current) latest.current.onError?.();
