@@ -9,6 +9,9 @@ export type UploadOptions = {
   signal?: AbortSignal;
 };
 
+// A phone on a weak signal can stall an upload forever; after this long it counts as a lost answer.
+export const uploadTiming = { timeout: 60_000 };
+
 type Answer = { status: number; body: unknown; retryAfter: string | null };
 
 function sendOnce(path: string, form: FormData, token: string, options: UploadOptions) {
@@ -22,6 +25,7 @@ function sendOnce(path: string, form: FormData, token: string, options: UploadOp
     const stopListening = () => options.signal?.removeEventListener('abort', cancel);
     request.open(options.method ?? 'POST', `${apiBase()}${path}`);
     request.withCredentials = true;
+    request.timeout = uploadTiming.timeout;
     request.setRequestHeader('Accept', 'application/json');
     request.setRequestHeader('X-CSRF-TOKEN', token);
     request.upload.addEventListener('progress', (event) => {
@@ -43,6 +47,10 @@ function sendOnce(path: string, form: FormData, token: string, options: UploadOp
       });
     });
     request.addEventListener('error', () => {
+      stopListening();
+      reject(networkError());
+    });
+    request.addEventListener('timeout', () => {
       stopListening();
       reject(networkError());
     });
