@@ -75,6 +75,22 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          // The precache ignores assets/map-*, so the chunk holding MapLibre is named for it, not for a source file.
+          chunkFileNames: (chunk) =>
+            chunk.moduleIds.some((id) => id.includes('/node_modules/maplibre-gl/'))
+              ? 'assets/map-[hash].js'
+              : 'assets/[name]-[hash].js',
+          assetFileNames: (asset) =>
+            asset.names.some((name) => name.endsWith('.css')) &&
+            String(asset.source).includes('.maplibregl-')
+              ? 'assets/map-[hash][extname]'
+              : 'assets/[name]-[hash][extname]',
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
