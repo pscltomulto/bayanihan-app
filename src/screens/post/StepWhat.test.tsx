@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -8,9 +8,13 @@ import { emptyDraft, type Draft } from '@/post/draft';
 import '@/i18n';
 import { StepWhat, type WhatErrors } from './StepWhat';
 
+const preparing = vi.hoisted((): { hold: Promise<void> | null } => ({ hold: null }));
+
 vi.mock('@/lib/image/compress', () => ({
-  prepareImage: (file: File) =>
-    Promise.resolve(new File([file], 'photo.jpg', { type: 'image/jpeg' })),
+  prepareImage: async (file: File) => {
+    await preparing.hold;
+    return new File([file], 'photo.jpg', { type: 'image/jpeg' });
+  },
 }));
 
 function Harness({
@@ -103,5 +107,31 @@ describe('Step 1 · What', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove photo 2' }));
     await waitFor(() => expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(3));
     expect(within(document.body).getByLabelText('Add a photo')).toBeInTheDocument();
+  });
+
+  test('a photo removed while another is being prepared stays removed', async () => {
+    show();
+    const input = screen.getByLabelText('Add a photo');
+    for (const name of ['1.jpg', '2.jpg']) {
+      fireEvent.change(input, { target: { files: [jpg(name)] } });
+      await screen.findByRole('img', { name: `Photo ${name[0]}` });
+    }
+    let release = () => {};
+    preparing.hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      fireEvent.change(input, { target: { files: [jpg('3.jpg')] } });
+      await userEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+      await waitFor(() => expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(1));
+      await act(() => {
+        release();
+        return preparing.hold!;
+      });
+      await waitFor(() => expect(screen.getAllByRole('img', { name: /^Photo/ })).toHaveLength(2));
+      expect(screen.queryByRole('img', { name: 'Photo 3' })).toBeNull();
+    } finally {
+      preparing.hold = null;
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ImagePlus, LoaderCircle, X } from 'lucide-react';
 import { ToggleGroup } from 'radix-ui';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '@/api/types';
 import { checkType, ImageError } from '@/lib/image/checks';
@@ -80,6 +80,11 @@ export function StepWhat({
   const titleRef = useRef<HTMLInputElement | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
   const categoryRef = useRef<HTMLDivElement | null>(null);
+  // Preparing a photo takes a while; a removal meanwhile must not come back with the new photo.
+  const photos = useRef(draft.photos);
+  useLayoutEffect(() => {
+    photos.current = draft.photos;
+  });
 
   const fromServer = (key: keyof WhatErrors, short: string) =>
     server[key] === 'blocked'
@@ -125,7 +130,7 @@ export function StepWhat({
       const prepared = await prepareImage(file, 'task');
       onChange({
         photos: [
-          ...draft.photos,
+          ...photos.current,
           { id: crypto.randomUUID(), blob: prepared, name: prepared.name },
         ].slice(0, rules.photosMax),
       });
