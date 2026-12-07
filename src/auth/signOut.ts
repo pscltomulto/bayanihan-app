@@ -4,21 +4,24 @@ import { renewCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
 import { clearDrafts } from '@/post/draft';
 import { forgetPosting } from '@/post/sending';
+import { forgetPosition } from '@/tasks/feed';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
 import { forgetVisit } from './visit';
 
 export async function signOut(client: QueryClient) {
+  // The phone forgets first, so a sign-out that fails on the network still leaves nothing behind.
+  forgetDevice();
+  forgetVisit();
+  forgetPosting();
+  forgetPosition();
+  await clearDrafts().catch(() => undefined);
   try {
     await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
   } catch (error) {
     // A session that already ended is as signed out as one ended here.
     if (!isApiError(error) || error.status !== 401) throw error;
   }
-  forgetDevice();
-  forgetVisit();
-  forgetPosting();
-  await clearDrafts().catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
   client.setQueryData(meQuery.queryKey, null);

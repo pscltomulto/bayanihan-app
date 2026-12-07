@@ -3,6 +3,7 @@ import { api } from '@/api/client';
 import { setCsrfToken } from '@/api/csrf';
 import type { SignedIn } from '@/api/types';
 import { syncLanguageAfterSignIn } from '@/i18n';
+import { discardOtherDrafts } from '@/post/draft';
 import { localPhone } from '@/screens/auth/phone';
 import { landAfterSignIn, landingFor } from './guards';
 import { keepPhone, rememberSignedIn } from './keep';
@@ -22,6 +23,8 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   keepPhone(digits);
   rememberSignedIn();
   const { user } = signedIn;
+  // A shared phone must not show one account's draft, photos or pin to the next.
+  await discardOtherDrafts(user.ulid).catch(() => undefined);
   landAfterSignIn(landingFor(user));
   await client.cancelQueries({ queryKey: meQuery.queryKey });
   client.setQueryData(meQuery.queryKey, user);

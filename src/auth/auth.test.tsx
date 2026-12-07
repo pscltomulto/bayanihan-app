@@ -8,6 +8,7 @@ import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
+import { nearRemembered, rememberNear } from '@/tasks/feed';
 import { keepPhone, rememberSignedIn, wasSignedIn } from './keep';
 
 function signedOut() {
@@ -113,6 +114,19 @@ describe('signed in', () => {
       ).toHaveFocus(),
     );
     expect(screen.queryByTestId('tab-bar')).toBeNull();
+  });
+
+  test('a 401 forgets the Near me choice kept on the phone', async () => {
+    rememberNear(true);
+    await renderRoute('/wallet');
+    server.use(
+      http.patch(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    await act(async () => {
+      await api('/me', { method: 'PATCH', body: {} }).catch(() => undefined);
+    });
+    await waitFor(() => expect(nearRemembered()).toBe(false));
   });
 
   test('a device that was signed in and finds its session gone opens the signed-out notice', async () => {

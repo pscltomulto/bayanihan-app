@@ -41,6 +41,24 @@ describe('drafts', () => {
     expect(await loadDraft('ben')).toBeUndefined();
   });
 
+  test('a draft left for more than 30 days is dropped, a younger one is kept', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2025-01-01T00:00:00Z'));
+      await saveDraft({ ...emptyDraft('ana'), title: 'Old' });
+      await saveDraft({ ...emptyDraft('ben'), title: 'Young' });
+      vi.setSystemTime(new Date(Date.now() + 29 * day));
+      expect(await loadDraft('ben')).toMatchObject({ title: 'Young' });
+      vi.setSystemTime(new Date(Date.now() + 2 * day));
+      expect(await loadDraft('ana')).toBeUndefined();
+      vi.setSystemTime(new Date('2025-01-01T00:00:00Z'));
+      expect(await loadDraft('ana')).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('an untouched form is not worth resuming', () => {
     expect(hasContent(emptyDraft('ana'))).toBe(false);
     expect(hasContent({ ...emptyDraft('ana'), title: 'x' })).toBe(true);

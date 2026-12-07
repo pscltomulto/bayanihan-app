@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { onConsentRequired, onUnauthenticated } from '@/api/client';
 import type { Me } from '@/api/types';
+import { forgetPosition } from '@/tasks/feed';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
 import { rememberSignedIn } from './keep';
 import { meQuery, useSession } from './session';
@@ -19,6 +20,7 @@ export function AuthRoot() {
     () =>
       onUnauthenticated(() => {
         forgetVisit();
+        forgetPosition();
         if (!client.getQueryData(meQuery.queryKey)) return;
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
         client.setQueryData(meQuery.queryKey, null);

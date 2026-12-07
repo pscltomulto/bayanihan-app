@@ -155,7 +155,7 @@ describe('Before you start', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  test('Not now that cannot reach the server says so and stays', async () => {
+  test('Not now that cannot reach the server says so and stays, with the phone already cleared', async () => {
     const user = userEvent.setup();
     signedInAs(newUserExample);
     rememberSignedIn();
@@ -166,7 +166,8 @@ describe('Before you start', () => {
       'Could not sign you out. Check your connection and try again.',
     );
     expect(router.state.location.pathname).toBe('/start');
-    expect(wasSignedIn()).toBe(true);
+    // The phone forgets before the request leaves, so a failed sign-out keeps nothing behind.
+    expect(wasSignedIn()).toBe(false);
   });
 
   test('a GET /me still on its way when I agree lands does not bring the screen back', async () => {

@@ -1,5 +1,6 @@
 // One draft per account on this phone, kept in IndexedDB with its photos and its Idempotency-Key.
-// It never posts by itself; it is cleared after a post, on Discard and on sign-out.
+// It never posts by itself; it is cleared after a post, on Discard, on sign-out, after 30 days,
+// and when another account signs in on this phone.
 
 export type Attempt = 'none' | 'sending' | 'unconfirmed' | 'answered';
 export type Step = 1 | 2 | 3 | 'review';
@@ -50,6 +51,7 @@ export type DraftStore = {
   put(id: string, draft: Draft): Promise<void>;
   remove(id: string): Promise<void>;
   clear(): Promise<void>;
+  keys(): Promise<string[]>;
 };
 
 export function memoryStore(): DraftStore {
@@ -69,6 +71,7 @@ export function memoryStore(): DraftStore {
       drafts.clear();
       return Promise.resolve();
     },
+    keys: () => Promise.resolve([...drafts.keys()]),
   };
 }
 
@@ -114,6 +117,10 @@ function idbStore(): DraftStore {
     clear: async () => {
       await request((store) => store.clear(), 'readwrite');
     },
+    keys: async () =>
+      (await request((store) => store.getAllKeys(), 'readonly')).filter(
+        (key): key is string => typeof key === 'string',
+      ),
   };
 }
 
@@ -140,9 +147,23 @@ export function draftsPersist() {
 }
 
 const id = (user: string) => `draft:${user}`;
+const maxAge = 30 * 24 * 60 * 60 * 1000;
 
 export async function loadDraft(user: string) {
-  return (await usable()).get(id(user));
+  const drafts = await usable();
+  const draft = await drafts.get(id(user));
+  if (draft && Date.now() - draft.savedAt > maxAge) {
+    await drafts.remove(id(user));
+    return undefined;
+  }
+  return draft;
+}
+
+export async function discardOtherDrafts(user: string) {
+  const drafts = await usable();
+  for (const key of await drafts.keys()) {
+    if (key.startsWith('draft:') && key !== id(user)) await drafts.remove(key);
+  }
 }
 
 export async function saveDraft(draft: Draft) {
