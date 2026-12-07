@@ -81,9 +81,10 @@ function e164(local: string) {
 }
 
 // A finished tier-1 profile that has accepted the Terms and Privacy notice, so a sign-in lands on Browse.
+// The user factory would make a new barangay named like a seeded one, so the user gets the first seeded barangay.
 export function createCompleteUser(local: string) {
   tinker(
-    `$u = App\\Models\\User::factory()->tier1()->create(['phone' => '${e164(local)}', 'bio' => 'Helps with errands.', 'photo_path' => 'users/e2e.jpg', 'language' => 'en']); app(App\\Services\\ConsentService::class)->acceptTerms($u, config('bayanihan.legal.terms_version'), config('bayanihan.legal.privacy_version'), null, null);`,
+    `$u = App\\Models\\User::factory()->tier1()->create(['phone' => '${e164(local)}', 'barangay_id' => App\\Models\\Barangay::query()->orderBy('id')->value('id'), 'bio' => 'Helps with errands.', 'photo_path' => 'users/e2e.jpg', 'language' => 'en']); app(App\\Services\\ConsentService::class)->acceptTerms($u, config('bayanihan.legal.terms_version'), config('bayanihan.legal.privacy_version'), null, null);`,
   );
 }
 
