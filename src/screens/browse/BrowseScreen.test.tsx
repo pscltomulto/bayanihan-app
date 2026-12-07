@@ -174,6 +174,16 @@ describe('Browse list', () => {
     await waitFor(() => expect(within(list()).getAllByRole('article')).toHaveLength(4));
   });
 
+  test('Browse turns off the browser’s own pull to refresh while it has its own, and gives it back on leaving', async () => {
+    feed(() => HttpResponse.json(feedPage(feedTasks)));
+    as({});
+    const { router } = await renderRoute('/');
+    await within(list()).findAllByRole('article');
+    expect(document.documentElement.style.overscrollBehaviorY).toBe('contain');
+    await act(() => router.navigate('/me'));
+    expect(document.documentElement.style.overscrollBehaviorY).toBe('');
+  });
+
   test('the next page follows the cursor, and the end of the list says so', async () => {
     const seen = feed((url) =>
       url.searchParams.get('cursor')

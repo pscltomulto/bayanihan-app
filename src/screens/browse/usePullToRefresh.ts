@@ -1,4 +1,4 @@
-import { useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 
 // The indicator follows the finger at half speed; 80 px of travel asks for new tasks.
 const trigger = 40;
@@ -7,6 +7,15 @@ const trigger = 40;
 export function usePullToRefresh(onRefresh: () => void, enabled: boolean) {
   const start = useRef<number | null>(null);
   const [distance, setDistance] = useState(0);
+
+  // The browser's own pull to refresh would reload the whole app on the same gesture.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.overscrollBehaviorY = 'contain';
+    return () => {
+      root.overscrollBehaviorY = '';
+    };
+  }, []);
 
   const handlers = {
     onTouchStart: (event: TouchEvent) => {
