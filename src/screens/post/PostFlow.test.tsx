@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Me } from '@/api/types';
+import { signOut } from '@/auth/signOut';
 import {
   emptyDraft,
   loadDraft,
@@ -12,7 +13,7 @@ import {
   type Draft,
 } from '@/post/draft';
 import { meExample } from '@/test/msw/fixtures';
-import { apiUrl } from '@/test/msw/handlers';
+import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { posterTask, taskErrors } from '@/test/msw/tasks';
 import { renderRoute } from '@/test/renderRoute';
@@ -39,7 +40,7 @@ function as(user: Partial<Me> = {}) {
   );
 }
 
-function posting(answer: () => Response) {
+function posting(answer: () => Response | Promise<Response>) {
   const keys: (string | null)[] = [];
   server.use(
     http.post(apiUrl('/tasks'), ({ request }) => {
@@ -55,6 +56,23 @@ async function openSaved(draft: Draft) {
   const view = await renderRoute({ pathname: '/post', state: { resume: true } });
   await screen.findByRole('heading', { level: 2, name: 'Check your task' });
   return view;
+}
+
+function held() {
+  let release: ((response: Response) => void) | undefined;
+  const keys = posting(
+    () =>
+      new Promise<Response>((resolve) => {
+        release = resolve;
+      }),
+  );
+  return {
+    keys,
+    answer: async (response: Response) => {
+      await waitFor(() => expect(release).toBeDefined());
+      release!(response);
+    },
+  };
 }
 
 beforeEach(() => {
@@ -136,5 +154,80 @@ describe('Posting from Review', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /Title/ }), '!');
     await waitFor(async () => expect((await loadDraft(meExample.ulid))?.key).toBeNull());
     expect(keys).toEqual(['first-key']);
+  });
+
+  test('leaving while the post is in flight still shows the posted task when the form opens again', async () => {
+    const post = held();
+    const { router } = await openSaved(atReview());
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
+    await waitFor(async () => expect(await loadDraft(meExample.ulid)).toBeUndefined());
+    await act(() => router.navigate('/post'));
+    expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
+    expect(post.keys).toHaveLength(1);
+  });
+
+  test('leaving while the post is in flight, a lost answer waits as Couldn’t confirm with the same key', async () => {
+    const post = held();
+    const { router } = await openSaved(atReview());
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await post.answer(HttpResponse.error());
+    await waitFor(async () =>
+      expect((await loadDraft(meExample.ulid))?.attempt).toBe('unconfirmed'),
+    );
+    expect((await loadDraft(meExample.ulid))?.key).toBe(post.keys[0]);
+    await act(() => router.navigate('/post', { state: { resume: true } }));
+    expect(await screen.findByText(/^We couldn’t confirm your post\./)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Edit what' })).toBeDisabled();
+  });
+
+  test('coming back while the post is still in flight follows it instead of saying Couldn’t confirm', async () => {
+    const post = held();
+    const { router } = await openSaved(atReview());
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await act(() => router.navigate('/post', { state: { resume: true } }));
+    expect(await screen.findByRole('button', { name: 'Posting…' })).toBeVisible();
+    expect(screen.queryByText(/^We couldn’t confirm your post\./)).toBeNull();
+    await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
+    expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
+    expect(post.keys).toHaveLength(1);
+  });
+
+  test('after signing out, a late answer writes no draft back', async () => {
+    const post = held();
+    server.use(http.delete(apiUrl('/auth/token'), () => new HttpResponse(null, { status: 204 })));
+    const { client } = await openSaved(atReview());
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => signOut(client));
+    await post.answer(HttpResponse.error());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await loadDraft(meExample.ulid)).toBeUndefined();
+  });
+
+  test('leaving while the post is in flight, its photos still go up once it is posted', async () => {
+    const post = held();
+    const uploads: string[] = [];
+    server.use(
+      http.post(apiUrl('/tasks/:ulid/photos'), ({ request, params }) => {
+        uploads.push(String(params.ulid));
+        return HttpResponse.json(
+          { data: { url: 'http://localhost:8000/storage/p.jpg', sort: uploads.length - 1 } },
+          { status: 201, headers: cors(request) },
+        );
+      }),
+    );
+    const photos = ['a', 'b'].map((id) => ({
+      id,
+      blob: new File([id.repeat(100)], `${id}.jpg`, { type: 'image/jpeg' }),
+      name: `${id}.jpg`,
+    }));
+    const { router } = await openSaved(atReview({ photos }));
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
+    await waitFor(() => expect(uploads).toEqual([posterTask.ulid, posterTask.ulid]));
   });
 });

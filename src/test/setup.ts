@@ -4,6 +4,8 @@ import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { listen, server, takeUnhandledRequests } from './msw/server';
 import '@/i18n';
 import { resetCsrfToken } from '@/api/csrf';
+import { forgetPosting } from '@/post/sending';
+import { forgetUploads } from '@/post/uploads';
 
 // Lazy screens load on first use; under a full parallel run that can pass the default 1 s.
 configure({ asyncUtilTimeout: 5000 });
@@ -34,6 +36,8 @@ beforeAll(listen);
 afterEach(() => {
   cleanup();
   resetCsrfToken();
+  forgetPosting();
+  forgetUploads();
   server.resetHandlers();
   const missed = takeUnhandledRequests();
   if (missed.length > 0) throw new Error(`Requests with no API stand-in: ${missed.join(', ')}`);

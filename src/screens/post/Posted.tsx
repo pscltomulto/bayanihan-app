@@ -1,17 +1,14 @@
 import { CircleCheck, Hourglass, ImageOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '@/api/client';
-import { upload } from '@/api/upload';
 import { stateButton, stateOutline, stateText } from '@/components/StateBlock';
 import { cn } from '@/lib/utils';
 import type { DraftPhoto } from '@/post/draft';
+import { retryUpload, startUploads, useUploads } from '@/post/uploads';
 import { offerInstall } from '@/pwa/useInstall';
 import { points as format } from '@/tasks/format';
 import type { PosterTask } from '@/tasks/types';
-
-type Item = { state: 'waiting' | 'sending' | 'added' | 'failed'; progress: number };
 
 const postedKey = 'bayanihan.posted';
 
@@ -29,49 +26,8 @@ export function Posted({ task, photos }: { task: PosterTask; photos: DraftPhoto[
   const { t } = useTranslation();
   const held = task.moderation === 'held';
   const heading = useRef<HTMLHeadingElement | null>(null);
-  const [items, setItems] = useState<Item[]>(() =>
-    photos.map(() => ({ state: 'waiting', progress: 0 })),
-  );
-  const [busy, setBusy] = useState(photos.length > 0);
-  const started = useRef(false);
-  // How many photos the API is known to hold, to tell a lost answer from a failed upload.
-  const stored = useRef(0);
-
-  const set = (index: number, item: Item) =>
-    setItems((current) => current.map((old, n) => (n === index ? item : old)));
-
-  const send = async (index: number) => {
-    const photo = photos[index]!;
-    set(index, { state: 'sending', progress: 0 });
-    const form = new FormData();
-    form.append('photo', new File([photo.blob], photo.name, { type: photo.blob.type }));
-    try {
-      await upload(`/tasks/${task.ulid}/photos`, form, {
-        onProgress: (fraction) => set(index, { state: 'sending', progress: fraction }),
-      });
-      stored.current += 1;
-      set(index, { state: 'added', progress: 1 });
-    } catch {
-      set(index, { state: 'failed', progress: 0 });
-    }
-  };
-
-  const retry = async (index: number) => {
-    setBusy(true);
-    try {
-      const fresh = (await api<{ data: PosterTask }>(`/tasks/${task.ulid}`)).data;
-      if (fresh.photos.length > stored.current) {
-        stored.current += 1;
-        set(index, { state: 'added', progress: 1 });
-      } else {
-        await send(index);
-      }
-    } catch {
-      set(index, { state: 'failed', progress: 0 });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { items, busy } = useUploads(task.ulid);
+  const retry = (index: number) => void retryUpload(task.ulid, index);
 
   useEffect(() => {
     heading.current?.focus();
@@ -79,15 +35,8 @@ export function Posted({ task, photos }: { task: PosterTask; photos: DraftPhoto[
   }, []);
 
   useEffect(() => {
-    if (started.current || photos.length === 0) return;
-    started.current = true;
-    void (async () => {
-      for (let index = 0; index < photos.length; index++) await send(index);
-      setBusy(false);
-    })();
-    // The uploads start once; retries are the poster's own taps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    startUploads(task, photos);
+  }, [task, photos]);
 
   const allSent = items.length > 0 && items.every((item) => item.state === 'added');
 
@@ -141,7 +90,7 @@ export function Posted({ task, photos }: { task: PosterTask; photos: DraftPhoto[
                     type="button"
                     disabled={busy}
                     aria-label={t('post.done.retryLabel', { n: index + 1 })}
-                    onClick={() => void retry(index)}
+                    onClick={() => retry(index)}
                     className="min-h-11 flex-none rounded-control px-3 font-bold text-pri-ink disabled:text-muted"
                   >
                     {t('post.done.retry')}
