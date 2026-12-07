@@ -86,14 +86,14 @@ export function MapPanel({
             <Trans i18nKey="map.wholeCity" components={{ b: <b /> }} />
           </p>
         ) : null}
-        <p className="absolute bottom-2 left-2 z-10 m-0 rounded-full bg-card/90 px-2.5 py-1 text-[0.75rem] font-semibold">
+        <p className="absolute bottom-7 left-2 z-10 m-0 rounded-full bg-card/90 px-2.5 py-1 text-[0.75rem] font-semibold">
           {t('map.approxOnly')}
         </p>
         {card && (
           <div
             role="group"
             aria-label={t('map.selected')}
-            className="absolute inset-x-3 bottom-10 z-10"
+            className="absolute inset-x-3 bottom-15 z-10"
           >
             <button
               type="button"

@@ -99,3 +99,31 @@ test('the built map starts its worker and loads, with no offline line while onli
   await expect(page.getByText('The map needs a connection. The list still works.')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test('map attribution stays visible and reachable, with nothing focusable hidden from screen readers', async ({
+  page,
+}) => {
+  await page.goto('/?view=map');
+  const region = page.getByRole('region', { name: 'Map of approximate task areas' });
+  await expect(region.locator('[data-map="loaded"]')).toHaveCount(1, { timeout: 15_000 });
+  const credit = region.getByRole('link', { name: 'OpenStreetMap contributors' });
+  await expect(credit).toBeVisible();
+  await expect(credit).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+  await expect(region.getByRole('link', { name: 'OpenFreeMap' })).toBeVisible();
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveCount(0);
+  const hiddenFocusable = await page.evaluate(() =>
+    [...document.querySelectorAll('[aria-hidden="true"]')].flatMap((box) =>
+      [...box.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"])')].map((el) =>
+        el.outerHTML.slice(0, 80),
+      ),
+    ),
+  );
+  expect(hiddenFocusable).toEqual([]);
+
+  await page.goto(`/tasks/${feed[0]!.ulid}`);
+  await expect(
+    page.getByRole('region', { name: 'Map of approximate task areas' }).getByRole('link', {
+      name: 'OpenStreetMap contributors',
+    }),
+  ).toBeVisible();
+});

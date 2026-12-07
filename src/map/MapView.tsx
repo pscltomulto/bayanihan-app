@@ -77,6 +77,25 @@ export function MapView({
             onSelect={onSelect}
             onError={() => setFailed(true)}
           />
+          <p className="absolute right-1 bottom-1 z-10 m-0 rounded-full bg-card/90 px-2 py-0.5 text-[0.6875rem] leading-tight text-muted">
+            <a
+              href="https://openfreemap.org"
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted underline"
+            >
+              OpenFreeMap
+            </a>{' '}
+            ©{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted underline"
+            >
+              {t('map.osm')}
+            </a>
+          </p>
         </Suspense>
       )}
       {interactive && onSelect && tasks.length > 0 && (

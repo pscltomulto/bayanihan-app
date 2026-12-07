@@ -732,6 +732,7 @@ export const en = {
     errorTitle: 'Tasks didn’t load on the map',
     close: 'Close card',
     selected: 'Selected area',
+    osm: 'OpenStreetMap contributors',
   },
   browse: {
     allDumaguete: 'All Dumaguete',

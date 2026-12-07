@@ -75,7 +75,8 @@ export default function MapCanvas({
       zoom,
       interactive,
       keyboard: false,
-      attributionControl: { compact: true },
+      // MapView shows the credit itself, outside this aria-hidden box and never collapsed.
+      attributionControl: false,
     });
     map.current = made;
     // The canvas sits in an aria-hidden box; keyboard users reach the areas through the list of area buttons.
