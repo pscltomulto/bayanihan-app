@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { MapView } from '@/map/MapView';
 import { cityCenter } from '@/map/areas';
-import { nextRadius, useFeed, type Filters, type Position } from '@/tasks/feed';
+import { nextRadius, roughly, useFeed, type Filters, type Position } from '@/tasks/feed';
 import { TaskCard } from '@/tasks/TaskCard';
 
 const zoomFor = (filters: Filters) =>
@@ -44,7 +44,7 @@ export function MapPanel({
             place: task.barangay.name,
             approx_location: task.approx_location,
           }))}
-          center={near ? position : cityCenter}
+          center={near ? roughly(position) : cityCenter}
           zoom={zoomFor(filters)}
           me={near ? position : null}
           selected={selected}

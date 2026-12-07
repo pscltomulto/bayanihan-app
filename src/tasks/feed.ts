@@ -74,6 +74,11 @@ export function activeFilterCount(filters: Filters) {
 
 export type Position = { lat: number; lng: number };
 
+// About 100 m: enough for distances and Nearest, without handing over the exact spot.
+export function roughly(at: Position): Position {
+  return { lat: Number(at.lat.toFixed(3)), lng: Number(at.lng.toFixed(3)) };
+}
+
 export function feedParams(
   filters: Filters,
   position: Position | null,
@@ -82,8 +87,8 @@ export function feedParams(
 ) {
   const params = new URLSearchParams();
   if (filters.area === 'near' && position) {
-    params.set('lat', position.lat.toFixed(5));
-    params.set('lng', position.lng.toFixed(5));
+    params.set('lat', position.lat.toFixed(3));
+    params.set('lng', position.lng.toFixed(3));
     params.set('radius_km', String(filters.radius));
     params.set('sort', filters.sort);
   } else {

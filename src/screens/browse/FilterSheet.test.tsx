@@ -110,7 +110,7 @@ describe('Filter sheet', () => {
 
     await waitFor(() => expect(seen.at(-1)?.get('radius_km')).toBe('5'));
     expect(seen.at(-1)?.get('sort')).toBe('nearest');
-    expect(seen.at(-1)?.get('lat')).toBe('9.30680');
+    expect(seen.at(-1)?.get('lat')).toBe('9.307');
     expect(screen.getByRole('button', { name: 'Area: Near me · 5 km' })).toBeVisible();
   });
 

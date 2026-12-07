@@ -90,7 +90,7 @@ describe('Task detail', () => {
     );
     await renderRoute(path);
     expect(await screen.findByText('Daro · approximate area · 1.2 km')).toBeVisible();
-    expect(seen[0]!.searchParams.get('lat')).toBe('9.30680');
+    expect(seen[0]!.searchParams.get('lat')).toBe('9.307');
   });
 
   test('photos open in a viewer that names each one and returns focus', async () => {

@@ -7,8 +7,8 @@ import type { TaskDetail } from './types';
 export function taskQuery(ulid: string, at: Position | null) {
   const params = new URLSearchParams();
   if (at) {
-    params.set('lat', at.lat.toFixed(5));
-    params.set('lng', at.lng.toFixed(5));
+    params.set('lat', at.lat.toFixed(3));
+    params.set('lng', at.lng.toFixed(3));
   }
   const query = params.size > 0 ? `?${params.toString()}` : '';
   return queryOptions({

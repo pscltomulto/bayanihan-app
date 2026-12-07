@@ -90,7 +90,7 @@ describe('the feed', () => {
 
     const api = feedParams(near, { lat: 9.30681234, lng: 123.30541234 }, 20);
     expect(api.toString()).toBe(
-      'lat=9.30681&lng=123.30541&radius_km=3&sort=nearest&category=laundry&per_page=20',
+      'lat=9.307&lng=123.305&radius_km=3&sort=nearest&category=laundry&per_page=20',
     );
     expect(
       feedParams(

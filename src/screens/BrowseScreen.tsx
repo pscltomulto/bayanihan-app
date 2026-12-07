@@ -35,6 +35,7 @@ import {
   nearRemembered,
   nextRadius,
   rememberNear,
+  roughly,
   searchFromFilters,
   useFeed,
   usePosition,
@@ -369,7 +370,7 @@ export default function BrowseScreen() {
                   place: task.barangay.name,
                   approx_location: task.approx_location,
                 }))}
-                center={filters.area === 'near' && position ? position : cityCenter}
+                center={filters.area === 'near' && position ? roughly(position) : cityCenter}
                 zoom={filters.area === 'near' ? 13 : 12.3}
               />
               <div className="flex items-center justify-between gap-2 px-3 py-1.5">

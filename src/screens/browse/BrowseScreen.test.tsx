@@ -64,7 +64,7 @@ describe('Browse list', () => {
     expect(geo).toHaveBeenCalledTimes(1);
     expect(await within(list()).findByText('Piapi · 0.4 km')).toBeVisible();
     expect(seen).toHaveLength(1);
-    expect(seen[0]!.searchParams.get('lat')).toBe('9.30680');
+    expect(seen[0]!.searchParams.get('lat')).toBe('9.307');
     expect(seen[0]!.searchParams.get('sort')).toBe('nearest');
     expect(seen[0]!.searchParams.get('radius_km')).toBe('3');
     expect(router.state.location.search).toBe('?area=near');
