@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
@@ -30,11 +30,13 @@ function Bar({
   title,
   status,
   onClose,
+  headingRef,
 }: {
   step: Step | null;
   title?: string;
   status?: ReactNode;
   onClose?: () => void;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
   const n = step === 'review' ? null : step;
@@ -51,6 +53,7 @@ function Bar({
         </button>
       )}
       <h1
+        ref={headingRef}
         tabIndex={-1}
         className="m-0 flex-1 pl-2 text-[1.25rem] leading-tight font-bold focus:outline-none"
       >
@@ -117,6 +120,7 @@ function Flow({ me }: { me: Me }) {
   const [posted, setPosted] = useState<{ task: PosterTask; photos: DraftPhoto[] } | null>(
     () => takePosted(me.ulid) ?? null,
   );
+  const heading = useRef<HTMLHeadingElement | null>(null);
   const label = (key: string | null) =>
     categories.data?.find((category) => category.key === key)?.label ?? null;
 
@@ -177,6 +181,7 @@ function Flow({ me }: { me: Me }) {
         step={step}
         title={step === 'review' ? t('post.review.heading') : undefined}
         onClose={() => void close()}
+        headingRef={heading}
         status={
           <span className="text-[0.8125rem] font-semibold text-muted" aria-live="polite">
             {!draftsPersist() ? t('post.notSaved') : draft.saved ? t('post.saved') : ''}
@@ -239,6 +244,7 @@ function Flow({ me }: { me: Me }) {
           category={label(draft.waiting.category)}
           onContinue={draft.resume}
           onDiscard={() => void draft.discard()}
+          returnFocusTo={heading}
         />
       )}
     </>

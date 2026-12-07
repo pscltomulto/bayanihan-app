@@ -107,6 +107,44 @@ describe('Post entry', () => {
     },
   );
 
+  test('focus lands on the step heading when Continue closes the resume sheet', async () => {
+    as();
+    await saveDraft({ ...emptyDraft(meExample.ulid), title: 'Clean the roof gutter', step: 2 });
+    await renderRoute('/post');
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Continue your task?' })).getByRole(
+        'button',
+        { name: 'Continue' },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Post a task · step 2 of 3' }),
+      ).toHaveFocus(),
+    );
+  });
+
+  test('after Discard focus lands on step 1, and Keep it returns to the sheet', async () => {
+    as();
+    await saveDraft({ ...emptyDraft(meExample.ulid), title: 'Clean the roof gutter', step: 2 });
+    await renderRoute('/post');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start a new task' }));
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Keep it' }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Continue your task?' });
+    await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Start a new task' }));
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Post a task · step 1 of 3' }),
+      ).toHaveFocus(),
+    );
+  });
+
   test('another account’s draft on this phone is never offered', async () => {
     as();
     await saveDraft({ ...emptyDraft('01JBOTHERACCOUNT000000000'), title: 'Not yours' });

@@ -1,5 +1,5 @@
 import { AlertDialog } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { clock } from '@/lib/format';
@@ -22,14 +22,26 @@ export function ResumeSheet({
   category,
   onContinue,
   onDiscard,
+  returnFocusTo,
 }: {
   draft: Draft;
   category: string | null;
   onContinue: () => void;
   onDiscard: () => void;
+  // The sheet opens by itself, so there is no trigger to hand focus back to.
+  returnFocusTo: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
+  const leaving = useRef(false);
+  const toStep = (event: Event) => {
+    event.preventDefault();
+    if (leaving.current) returnFocusTo.current?.focus();
+  };
+  const leave = (then: () => void) => () => {
+    leaving.current = true;
+    then();
+  };
   const step = draft.step === 'review' ? 3 : draft.step;
   const summary = [
     category,
@@ -52,6 +64,7 @@ export function ResumeSheet({
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
+          onCloseAutoFocus={toStep}
           className="mx-auto max-w-[600px] gap-0 rounded-t-sheet border-t-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]"
         >
           <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-9 rounded-full bg-line" />
@@ -65,7 +78,7 @@ export function ResumeSheet({
               {t('post.resume.maybePosted')}
             </p>
           )}
-          <button type="button" onClick={onContinue} className={primaryButton}>
+          <button type="button" onClick={leave(onContinue)} className={primaryButton}>
             {t('post.resume.continue')}
           </button>
           {!maybePosted && (
@@ -78,7 +91,10 @@ export function ResumeSheet({
       <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
-          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-sheet bg-card p-5 text-fg shadow-soft">
+          <AlertDialog.Content
+            onCloseAutoFocus={toStep}
+            className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-sheet bg-card p-5 text-fg shadow-soft"
+          >
             <AlertDialog.Title className="m-0 text-[1.125rem] font-bold">
               {t('post.resume.discardTitle')}
             </AlertDialog.Title>
@@ -87,7 +103,7 @@ export function ResumeSheet({
             </AlertDialog.Description>
             <div className="mt-4 grid gap-2">
               <AlertDialog.Action
-                onClick={onDiscard}
+                onClick={leave(onDiscard)}
                 className="flex min-h-12 items-center justify-center rounded-control bg-bad px-4 text-[0.9375rem] font-bold text-bad-fg"
               >
                 {t('post.resume.discard')}
