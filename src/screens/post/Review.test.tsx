@@ -226,14 +226,19 @@ describe('Review', () => {
     expect(sent).toHaveLength(1);
   });
 
-  test('a server error says nothing was held and keeps the key', async () => {
+  test('a server error may have gone through: edits stay locked and Try again keeps the key', async () => {
     const sent = posts(() => HttpResponse.json(taskErrors.serverError, { status: 500 }));
-    show();
+    const seen = show();
     await userEvent.click(postButton());
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your task wasn’t posted. Something went wrong on our side. Your points weren’t held. Try again.',
+      'We couldn’t confirm your post. It may have gone through. Tap Try again: if it did, you’ll see it; it won’t be posted twice.',
     );
-    expect(screen.getByRole('button', { name: 'Edit what' })).toBeEnabled();
+    expect(screen.queryByText(/weren’t held/)).toBeNull();
+    for (const name of ['Edit what', 'Edit where', 'Edit done by', 'Edit photo proof']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    expect(seen.drafts.at(-1)!.attempt).toBe('unconfirmed');
+    expect(seen.drafts.at(-1)!.key).toBe(sent[0]!.key);
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]!.key).toBe(sent[0]!.key);

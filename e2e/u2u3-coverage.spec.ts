@@ -293,8 +293,14 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [reviewE2e, 'unconfirmed at 30 s, then Try again with the same key'],
     ],
     'server error': [
-      [review, 'a server error says nothing was held and keeps the key'],
-      [reviewE2e, 'a server error says nothing was held, and Try again keeps the key'],
+      [
+        review,
+        'a server error may have gone through: edits stay locked and Try again keeps the key',
+      ],
+      [
+        reviewE2e,
+        'a server error may have gone through, edits stay locked, and Try again keeps the key',
+      ],
     ],
     'balance changed (409)': [
       [review, 'a changed balance shows the real shortfall and both ways out'],

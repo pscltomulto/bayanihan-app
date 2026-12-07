@@ -68,7 +68,9 @@ test('a post with no answer: still posting at 10 s, unconfirmed at 30 s, then Tr
   expect(keys[1]).toBe(keys[0]);
 });
 
-test('a server error says nothing was held, and Try again keeps the key', async ({ page }) => {
+test('a server error may have gone through, edits stay locked, and Try again keeps the key', async ({
+  page,
+}) => {
   const keys = await onPost(page, async (route, n) => {
     if (n === 1) {
       return route.fulfill({
@@ -81,7 +83,8 @@ test('a server error says nothing was held, and Try again keeps the key', async 
   });
   await toReview(page);
   await page.getByRole('button', { name: 'Post task · hold 400 pts' }).click();
-  await expect(page.getByRole('alert')).toContainText('Your points weren’t held.');
+  await expect(page.getByRole('alert')).toContainText('It may have gone through.');
+  await expect(page.getByRole('button', { name: 'Edit what' })).toBeDisabled();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Your task is live' })).toBeVisible();
   expect(keys[1]).toBe(keys[0]);

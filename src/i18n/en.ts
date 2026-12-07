@@ -608,8 +608,6 @@ export const en = {
       unconfirmed:
         '<b>We couldn’t confirm your post.</b> It may have gone through. Tap Try again: if it did, you’ll see it; it won’t be posted twice.',
       tryAgain: 'Try again',
-      server:
-        '<b>Your task wasn’t posted.</b> Something went wrong on our side. Your points weren’t held. Try again.',
       balance:
         '<b>Your balance changed.</b> You now have {{available}} pts available, {{short}} short of this offer.',
       balanceUnknown:

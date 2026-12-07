@@ -140,13 +140,14 @@ export function Review({
       onPosted(task.data);
       return;
     } catch (error) {
-      if (error instanceof ApiError && error.kind !== 'network') {
-        // A definite answer: nothing was posted under this key. Only a conflict needs a new one.
+      // Only a 4xx is a definite answer; after a 5xx the task may still have been saved.
+      if (error instanceof ApiError && error.kind === 'http') {
+        // Nothing was posted under this key. Only a conflict needs a new one.
         update({ attempt: 'answered', key: error.code === 'IDEMPOTENCY_CONFLICT' ? null : key });
         setRefusal(error);
         setRefusedAt(Date.now());
         if (error.code === 'INSUFFICIENT_POINTS') void quote.refetch();
-        if (!shownHere.has(error.code) && error.kind !== 'server') onRefused(error);
+        if (!shownHere.has(error.code)) onRefused(error);
       } else {
         update({ attempt: 'unconfirmed' });
       }
@@ -244,9 +245,7 @@ export function Review({
       )}
       {!sending && refusal && (
         <Notice tone={refusal.code === 'TOO_MANY_REQUESTS' ? 'neutral' : 'bad'}>
-          {refusal.kind === 'server' ? (
-            <Trans i18nKey="post.review.server" components={b} />
-          ) : refusal.code === 'INSUFFICIENT_POINTS' ? (
+          {refusal.code === 'INSUFFICIENT_POINTS' ? (
             <>
               <p className="m-0">
                 {shortfall && fresh ? (
@@ -334,7 +333,7 @@ export function Review({
       >
         {sending
           ? t('post.review.posting')
-          : unconfirmed || refusal?.kind === 'server'
+          : unconfirmed
             ? t('post.review.tryAgain')
             : wait > 0
               ? t('post.review.postIn', { wait: formatCountdown(wait) })
