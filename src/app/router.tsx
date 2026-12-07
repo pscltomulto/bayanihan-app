@@ -7,12 +7,15 @@ import { AuthLayout } from './AuthLayout';
 import { ScreenError } from './ScreenError';
 import { ScreenFrame } from './ScreenFrame';
 import { SubBar } from '@/components/shell/SubBar';
-import NotFoundScreen from '@/screens/NotFoundScreen';
 
 const ulidPattern = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
 
 // An address that cannot name a task or person is not found here, and never reaches the API.
-function ulidOnly(Screen: () => React.ReactNode) {
+async function ulidOnly(screen: Promise<{ default: () => React.ReactNode }>) {
+  const [{ default: Screen }, { default: NotFoundScreen }] = await Promise.all([
+    screen,
+    import('@/screens/NotFoundScreen'),
+  ]);
   return function UlidScreen() {
     return ulidPattern.test(useParams().ulid ?? '') ? (
       <Screen />
@@ -165,24 +168,21 @@ export const routes: RouteObject[] = [
                   {
                     path: 'tasks/:ulid',
                     lazy: {
-                      Component: async () =>
-                        ulidOnly((await import('@/screens/task/TaskScreen')).default),
+                      Component: () => ulidOnly(import('@/screens/task/TaskScreen')),
                     },
                     handle: { title: 'Task', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: 'tasks/:ulid/apply',
                     lazy: {
-                      Component: async () =>
-                        ulidOnly((await import('@/screens/task/ApplyScreen')).default),
+                      Component: () => ulidOnly(import('@/screens/task/ApplyScreen')),
                     },
                     handle: { title: 'Apply', sub: true },
                   },
                   {
                     path: 'users/:ulid',
                     lazy: {
-                      Component: async () =>
-                        ulidOnly((await import('@/screens/user/UserScreen')).default),
+                      Component: () => ulidOnly(import('@/screens/user/UserScreen')),
                     },
                     handle: { title: 'Profile', sub: true, ownOfflineBanner: true },
                   },
