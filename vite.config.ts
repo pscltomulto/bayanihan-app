@@ -56,12 +56,8 @@ export default defineConfig(({ command, mode }) => {
             'assets/plus-jakarta-sans-latin-ext-wght-normal-*.woff2',
           ],
           // The map chunk (MapLibre, about 230 KB gzip) loads only on map screens and is never kept offline.
-          globIgnores: [
-            '**/node_modules/**',
-            'assets/map-*.js',
-            'assets/map-*.css',
-            'assets/maplibre-gl-worker-*.mjs',
-          ],
+          // Only MapLibre's own files: a looser pattern such as map-* also caught the map-pin-off icon.
+          globIgnores: ['**/node_modules/**', 'assets/maplibre-*'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
@@ -78,15 +74,15 @@ export default defineConfig(({ command, mode }) => {
     build: {
       rolldownOptions: {
         output: {
-          // The precache ignores assets/map-*, so the chunk holding MapLibre is named for it, not for a source file.
+          // The precache ignores assets/maplibre-*, so the chunk holding MapLibre is named for it, not for a source file.
           chunkFileNames: (chunk) =>
             chunk.moduleIds.some((id) => id.includes('/node_modules/maplibre-gl/'))
-              ? 'assets/map-[hash].js'
+              ? 'assets/maplibre-[hash].js'
               : 'assets/[name]-[hash].js',
           assetFileNames: (asset) =>
             asset.names.some((name) => name.endsWith('.css')) &&
             String(asset.source).includes('.maplibregl-')
-              ? 'assets/map-[hash][extname]'
+              ? 'assets/maplibre-[hash][extname]'
               : 'assets/[name]-[hash][extname]',
         },
       },

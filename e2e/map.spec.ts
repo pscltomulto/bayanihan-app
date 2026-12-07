@@ -1,7 +1,7 @@
 import { feed, myTask } from './fixtures/tasks';
 import { expect, test } from './support/test';
 
-const isMapChunk = (url: string) => /\/assets\/map-[\w-]+\.js$/.test(url);
+const isMapChunk = (url: string) => /\/assets\/maplibre-(?!gl-worker)[\w-]+\.js$/.test(url);
 
 test('the map chunk loads only when a map surface opens', async ({ page }) => {
   const chunks: string[] = [];

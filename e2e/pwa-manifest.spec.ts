@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type APIRequestContext } from './support/test';
 import { splashScreens } from './fixtures/splash';
@@ -140,8 +141,19 @@ test('the precache stays under 340 KB as downloaded, gzip-compressed', async ({ 
 test('the map chunk is not in the precache', async ({ request }) => {
   const urls = await precacheUrls(request);
   expect(urls.length).toBeGreaterThan(0);
-  expect(urls.filter((url) => /(^|\/)map-[\w-]+\.(js|css)$/.test(url))).toEqual([]);
+  expect(urls.filter((url) => /(^|\/)maplibre-[\w-]+\.(js|css|mjs)$/.test(url))).toEqual([]);
   expect(urls.filter((url) => /maplibre/i.test(url))).toEqual([]);
+});
+
+// A chunk left out by mistake would break that screen offline, so only the MapLibre files may be missing.
+test('every other script and style the build makes is precached', async ({ request }) => {
+  const urls = await precacheUrls(request);
+  const built = readdirSync('dist/assets')
+    .filter((file) => /\.(js|css)$/.test(file))
+    .map((file) => `assets/${file}`);
+  const mapFiles = built.filter((url) => /^assets\/maplibre-[\w-]+\.(js|css)$/.test(url));
+  expect(mapFiles.map((url) => url.split('.').pop()).sort()).toEqual(['css', 'js']);
+  expect(built.filter((url) => !mapFiles.includes(url) && !urls.includes(url))).toEqual([]);
 });
 
 test('the entry scripts stay under 200 KB gzip-compressed, with screens in their own files', async ({
