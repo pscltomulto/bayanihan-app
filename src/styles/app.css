@@ -76,15 +76,20 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    /* Focus scrolling keeps targets clear of the sticky tab bar, its raised post button and the update prompt (WCAG 2.4.11). */
-    scroll-padding-bottom: calc(
-      5.5rem + env(safe-area-inset-bottom) + var(--update-prompt-space, 0px)
+  }
+
+  /* A target focused in the page scrolls clear of the sticky tab bar, its raised post button and the
+     update prompt (WCAG 2.4.11). On the elements, not html: scroll-padding on html upsets Back's
+     scroll restoration. */
+  main :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-bottom: calc(
+      6rem + env(safe-area-inset-bottom) + var(--update-prompt-space, 0px)
     );
   }
 
   @media (width >= 64rem) {
-    html {
-      scroll-padding-bottom: var(--update-prompt-space, 0px);
+    main :is(a, button, input, select, textarea, [tabindex]) {
+      scroll-margin-bottom: var(--update-prompt-space, 0px);
     }
   }
 
