@@ -83,6 +83,20 @@ describe('Step 2 · Where', () => {
     expect(onNext).toHaveBeenCalledOnce();
   });
 
+  test('Use my location asks the browser once for a fresh, precise reading, and a second tap while it asks does not ask again', async () => {
+    const asked = mockGeolocation('never');
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: 'Use my location' }));
+    expect(asked).toHaveBeenCalledOnce();
+    expect(asked.mock.calls[0]![2]).toEqual({
+      enableHighAccuracy: true,
+      timeout: 20_000,
+      maximumAge: 0,
+    });
+    expect(screen.queryByRole('button', { name: 'Use my location' })).toBeNull();
+    expect(asked).toHaveBeenCalledOnce();
+  });
+
   test('while finding, the wait is said out loud', async () => {
     mockGeolocation('never');
     render(<Harness />);

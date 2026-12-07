@@ -49,6 +49,23 @@ function show(props: Parameters<typeof Harness>[0] = {}) {
 const jpg = (name: string) => new File(['x'], name, { type: 'image/jpeg' });
 
 describe('Step 1 · What', () => {
+  test('a new form starts empty: no category, no errors, counters at zero and no photos', async () => {
+    show();
+    await screen.findByRole('radio', { name: 'Repairs' });
+    expect(
+      screen.getAllByRole('radio').filter((radio) => radio.getAttribute('aria-checked') === 'true'),
+    ).toEqual([]);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('');
+    expect(screen.getByText('0 / 60')).toBeVisible();
+    expect(screen.getByText('0 / 1,000')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Pick a category.')).toBeNull();
+    expect(screen.queryAllByRole('img', { name: /^Photo/ })).toEqual([]);
+    expect(screen.getByLabelText('Add a photo')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next: where' })).toBeEnabled();
+  });
+
   test('Next with blanks names each missing field and does not move on', async () => {
     const next = vi.fn();
     show({ onNext: next });
