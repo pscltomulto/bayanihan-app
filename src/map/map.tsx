@@ -28,8 +28,21 @@ export type MapCanvasProps = {
   onError?: () => void;
 };
 
+const darkQuery = '(prefers-color-scheme: dark)';
+
 function dark() {
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+  return window.matchMedia?.(darkQuery).matches === true;
+}
+
+// Before load only the style or a whole source failing means the map cannot start; one tile or glyph does not.
+function fatal(event: unknown) {
+  const { sourceId, tile, error } = event as {
+    sourceId?: string;
+    tile?: unknown;
+    error?: { url?: string };
+  };
+  if (tile) return false;
+  return Boolean(sourceId) || (error?.url ?? '').includes('/styles/');
 }
 
 function point(at: { lat: number; lng: number } | null | undefined) {
@@ -60,6 +73,7 @@ export default function MapCanvas({
   const box = useRef<HTMLDivElement | null>(null);
   const map = useRef<MapLibre | null>(null);
   const ready = useRef(false);
+  const drawn = useRef(false);
   const latest = useRef({ areas, me, selected, onSelect, onError });
   useLayoutEffect(() => {
     latest.current = { areas, me, selected, onSelect, onError };
@@ -87,11 +101,14 @@ export default function MapCanvas({
     map.current = made;
     // The canvas sits in an aria-hidden box; keyboard users reach the areas through the list of area buttons.
     made.getCanvas().tabIndex = -1;
-    // Only a map that cannot start (style or host down) falls back to text; a missing tile is no reason.
-    made.on('error', () => {
-      if (!ready.current) latest.current.onError?.();
+    made.on('error', (event) => {
+      if (!ready.current && fatal(event)) latest.current.onError?.();
     });
     made.on('load', () => {
+      ready.current = true;
+    });
+    // A new style drops the areas, so they are drawn again after every style, including a theme change.
+    made.on('style.load', () => {
       const color = dark() ? '#7FB89A' : '#2F6F4E';
       made.addSource('areas', { type: 'geojson', data: latest.current.areas });
       made.addSource('me', { type: 'geojson', data: point(latest.current.me) });
@@ -125,9 +142,15 @@ export default function MapCanvas({
           'circle-stroke-width': 2,
         },
       });
-      ready.current = true;
+      drawn.current = true;
       if (box.current) box.current.dataset.map = 'loaded';
     });
+    const scheme = window.matchMedia?.(darkQuery);
+    const restyle = () => {
+      drawn.current = false;
+      made.setStyle(dark() ? styles.dark : styles.light, { diff: false });
+    };
+    scheme?.addEventListener('change', restyle);
     if (interactive) {
       made.on('click', 'areas-fill', (event: MapLayerMouseEvent) => {
         const ulid: unknown = event.features?.[0]?.properties.ulid;
@@ -137,7 +160,9 @@ export default function MapCanvas({
       made.on('mouseleave', 'areas-fill', () => (made.getCanvas().style.cursor = ''));
     }
     return () => {
+      scheme?.removeEventListener('change', restyle);
       ready.current = false;
+      drawn.current = false;
       made.remove();
       map.current = null;
     };
@@ -146,7 +171,7 @@ export default function MapCanvas({
   }, []);
 
   useEffect(() => {
-    if (!ready.current || !map.current) return;
+    if (!drawn.current || !map.current) return;
     void map.current.getSource<GeoJSONSource>('areas')?.setData(areas);
     void map.current.getSource<GeoJSONSource>('me')?.setData(point(me));
     map.current.setFilter('areas-selected', ['==', ['get', 'ulid'], selected ?? '']);

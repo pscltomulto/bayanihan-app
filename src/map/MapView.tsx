@@ -7,7 +7,8 @@ import { points } from '@/tasks/format';
 import type { ApproxLocation } from '@/tasks/types';
 import { areasOf } from './areas';
 
-const MapCanvas = lazy(() => import('./map'));
+const load = () => import('./map');
+let MapCanvas = lazy(load);
 
 // A map chunk that fails to load, or a map that throws while drawing, falls back like a map that is down.
 class MapFailure extends Component<{ onError: () => void; children: ReactNode }> {
@@ -16,6 +17,8 @@ class MapFailure extends Component<{ onError: () => void; children: ReactNode }>
     return { failed: true };
   }
   componentDidCatch() {
+    // A failed chunk stays failed inside lazy(), so the next try needs a fresh one.
+    MapCanvas = lazy(load);
     this.props.onError();
   }
   render() {
@@ -56,6 +59,11 @@ export function MapView({
   const { t } = useTranslation();
   const online = useOnlineStatus();
   const [failed, setFailed] = useState(false);
+  const [wasOnline, setWasOnline] = useState(online);
+  if (online !== wasOnline) {
+    setWasOnline(online);
+    if (online) setFailed(false);
+  }
   const areas = useMemo(() => areasOf(tasks), [tasks]);
 
   const down = !online || failed;

@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const canvas = vi.hoisted((): { mode: 'renders' | 'throws' | 'missing' } => ({ mode: 'renders' }));
 
-vi.mock('@/map/map', () => {
+function canvasModule() {
   if (canvas.mode === 'missing') throw new Error('Failed to fetch dynamically imported module');
   return {
     default: () => {
@@ -11,7 +11,7 @@ vi.mock('@/map/map', () => {
       return null;
     },
   };
-});
+}
 
 const tasks = [
   {
@@ -25,6 +25,7 @@ const tasks = [
 
 async function view() {
   vi.resetModules();
+  vi.doMock('@/map/map', canvasModule);
   const { MapView } = await import('./MapView');
   render(<MapView tasks={tasks} center={{ lat: 9.3, lng: 123.3 }} zoom={13} />);
 }
@@ -49,4 +50,22 @@ describe('MapView when the map cannot start', () => {
       await screen.findByText('The map needs a connection. The list still works.'),
     ).toBeVisible();
   });
+
+  it.each(['missing', 'throws'] as const)(
+    'tries the map again when the phone comes back online (%s)',
+    async (mode) => {
+      canvas.mode = mode;
+      await view();
+      await screen.findByText('The map needs a connection. The list still works.');
+      canvas.mode = 'renders';
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      act(() => void window.dispatchEvent(new Event('offline')));
+      onLine.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event('online')));
+      expect(await screen.findByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
+      expect(
+        screen.queryByText('The map needs a connection. The list still works.'),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
