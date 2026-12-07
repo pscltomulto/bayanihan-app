@@ -77,18 +77,26 @@ function request<T>(build: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTr
     const open = indexedDB.open('bayanihan', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('drafts');
     open.onerror = () => reject(open.error ?? new Error('IndexedDB did not open.'));
+    // Another tab holding an older version would otherwise keep this open forever.
+    open.onblocked = () => reject(new Error('IndexedDB is blocked by another tab.'));
     open.onsuccess = () => {
       const db = open.result;
-      const tx = db.transaction('drafts', mode);
-      const req = build(tx.objectStore('drafts'));
-      tx.oncomplete = () => {
+      const fail = (error: unknown) => {
         db.close();
-        resolve(req.result);
+        reject(error instanceof Error ? error : new Error('IndexedDB refused the change.'));
       };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error ?? new Error('IndexedDB refused the change.'));
-      };
+      try {
+        const tx = db.transaction('drafts', mode);
+        const req = build(tx.objectStore('drafts'));
+        tx.oncomplete = () => {
+          db.close();
+          resolve(req.result);
+        };
+        tx.onerror = () => fail(tx.error);
+        tx.onabort = () => fail(tx.error);
+      } catch (error) {
+        fail(error);
+      }
     };
   });
 }

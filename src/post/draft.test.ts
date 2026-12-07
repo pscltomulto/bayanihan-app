@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   clearDrafts,
   discardDraft,
@@ -45,4 +45,59 @@ describe('drafts', () => {
     expect(hasContent(emptyDraft('ana'))).toBe(false);
     expect(hasContent({ ...emptyDraft('ana'), title: 'x' })).toBe(true);
   });
+});
+
+// A stand-in for IndexedDB that misbehaves in the ways phones do: blocked, throwing or aborting.
+function brokenIndexedDb(fault: 'blocked' | 'throws' | 'aborts') {
+  return {
+    open() {
+      const open: Record<string, unknown> = {};
+      queueMicrotask(() => {
+        if (fault === 'blocked') {
+          (open.onblocked as (() => void) | undefined)?.();
+          return;
+        }
+        open.result = {
+          close() {},
+          transaction() {
+            if (fault === 'throws')
+              throw new DOMException('The database is closing.', 'InvalidStateError');
+            const tx: Record<string, unknown> = {
+              error: null,
+              objectStore: () => ({
+                get: () => ({}),
+                put: () => ({}),
+                delete: () => ({}),
+                clear: () => ({}),
+              }),
+            };
+            queueMicrotask(() => (tx.onabort as (() => void) | undefined)?.());
+            return tx;
+          },
+        };
+        (open.onsuccess as (() => void) | undefined)?.();
+      });
+      return open;
+    },
+  };
+}
+
+describe('a phone whose IndexedDB misbehaves', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  test.each(['blocked', 'throws', 'aborts'] as const)(
+    'drafts still save and load for this visit when IndexedDB %s',
+    async (fault) => {
+      vi.stubGlobal('indexedDB', brokenIndexedDb(fault));
+      vi.resetModules();
+      const drafts = await import('./draft');
+      await drafts.saveDraft({ ...drafts.emptyDraft('ana'), title: 'Kept for this visit' });
+      expect(await drafts.loadDraft('ana')).toMatchObject({ title: 'Kept for this visit' });
+      expect(drafts.draftsPersist()).toBe(false);
+    },
+    2_000,
+  );
 });
