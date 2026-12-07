@@ -444,6 +444,8 @@ export const en = {
       step: 'step {{step}} of 3',
       continue: 'Continue',
       new: 'Start a new task',
+      maybePosted:
+        'This task may already be posted. Continue to check it: Try again never posts it twice.',
       discardTitle: 'Discard your saved task?',
       discardBody: '“{{title}}” and its photos will be deleted from this phone.',
       discard: 'Discard',

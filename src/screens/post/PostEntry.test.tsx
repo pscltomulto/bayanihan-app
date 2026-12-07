@@ -77,6 +77,36 @@ describe('Post entry', () => {
     expect(await loadDraft(meExample.ulid)).toBeUndefined();
   });
 
+  test.each(['sending', 'unconfirmed'] as const)(
+    'a post that may have gone through (%s) can only be continued, never discarded',
+    async (attempt) => {
+      as();
+      await saveDraft({
+        ...emptyDraft(meExample.ulid),
+        title: 'Clean the roof gutter before the rains',
+        category: 'repairs',
+        points: 400,
+        description: 'One-storey house, about 12 m of gutter along the front.',
+        spot: { lat: 9.3068, lng: 123.3054, accuracy: 40, at: Date.now() },
+        deadline: `${new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)}T17:00`,
+        step: 'review',
+        key: '6f1c2a7e-2b6d-4a53-9a8e-0d2f4b7c9e11',
+        attempt,
+      });
+      await renderRoute('/post');
+      const sheet = await screen.findByRole('dialog', { name: 'Continue your task?' });
+      expect(sheet).toHaveTextContent(
+        'This task may already be posted. Continue to check it: Try again never posts it twice.',
+      );
+      expect(within(sheet).queryByRole('button', { name: 'Start a new task' })).toBeNull();
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
+      expect(await screen.findByRole('button', { name: 'Try again' })).toBeVisible();
+      expect(await loadDraft(meExample.ulid)).toMatchObject({
+        key: '6f1c2a7e-2b6d-4a53-9a8e-0d2f4b7c9e11',
+      });
+    },
+  );
+
   test('another account’s draft on this phone is never offered', async () => {
     as();
     await saveDraft({ ...emptyDraft('01JBOTHERACCOUNT000000000'), title: 'Not yours' });

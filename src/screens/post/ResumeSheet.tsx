@@ -40,6 +40,8 @@ export function ResumeSheet({
     .filter(Boolean)
     .join(' · ');
   const title = draft.title.trim() || t('post.resume.untitled');
+  // Discarding would drop the key that keeps a retry from posting twice, so only Continue is offered.
+  const maybePosted = draft.attempt === 'sending' || draft.attempt === 'unconfirmed';
 
   return (
     <>
@@ -58,12 +60,19 @@ export function ResumeSheet({
           </SheetTitle>
           <p className="m-0 mt-2 text-[1rem] font-semibold wrap-anywhere">{title}</p>
           <p className="m-0 mt-1 text-[0.875rem] text-muted">{summary}</p>
+          {maybePosted && (
+            <p className="m-0 mt-3 rounded-control bg-soft px-3 py-2 text-[0.875rem]">
+              {t('post.resume.maybePosted')}
+            </p>
+          )}
           <button type="button" onClick={onContinue} className={primaryButton}>
             {t('post.resume.continue')}
           </button>
-          <button type="button" onClick={() => setConfirming(true)} className={outline}>
-            {t('post.resume.new')}
-          </button>
+          {!maybePosted && (
+            <button type="button" onClick={() => setConfirming(true)} className={outline}>
+              {t('post.resume.new')}
+            </button>
+          )}
         </SheetContent>
       </Sheet>
       <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
