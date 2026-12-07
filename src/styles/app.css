@@ -76,6 +76,16 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Focus scrolling keeps targets clear of the sticky tab bar, its raised post button and the update prompt (WCAG 2.4.11). */
+    scroll-padding-bottom: calc(
+      5.5rem + env(safe-area-inset-bottom) + var(--update-prompt-space, 0px)
+    );
+  }
+
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-bottom: var(--update-prompt-space, 0px);
+    }
   }
 
   body {

@@ -67,10 +67,7 @@ for (const { width, height } of frames) {
         ).toBeVisible();
         await noSideScroll(page);
         await shot(page, name('browse'));
-        // At first paint a card can peek a few pixels above the fixed tab bar, which axe reads as an obscured target.
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await axe(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
 
         await page.getByRole('button', { name: 'Filters', exact: true }).click();
         await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
@@ -137,6 +134,34 @@ for (const { width, height } of frames) {
     });
   }
 }
+
+test.describe('keyboard only, 360 × 640', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test('no focused target on Browse hides under the tab bar (WCAG 2.4.11)', async ({ page }) => {
+    await page.goto('/');
+    const cards = page.getByRole('region', { name: 'Open tasks' }).getByRole('article');
+    await expect(cards.first()).toBeVisible();
+    const bar = await page.getByTestId('tab-bar').boundingBox();
+    let checked = 0;
+    for (let n = 0; n < 60; n++) {
+      await page.keyboard.press('Tab');
+      const focused = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!element || !element.closest('main article')) return null;
+        const { top, bottom } = element.getBoundingClientRect();
+        return { top, bottom, name: element.textContent?.trim().slice(0, 40) ?? '' };
+      });
+      if (!focused) continue;
+      checked += 1;
+      expect(focused.bottom, `"${focused.name}" ends under the tab bar`).toBeLessThanOrEqual(
+        bar!.y,
+      );
+      expect(focused.top).toBeGreaterThanOrEqual(0);
+    }
+    expect(checked).toBeGreaterThan(3);
+  });
+});
 
 test.describe('keyboard only, 360 px', () => {
   test.use({ viewport: { width: 360, height: 760 } });
