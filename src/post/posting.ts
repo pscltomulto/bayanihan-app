@@ -2,7 +2,8 @@ import { deadlineAt } from './deadline';
 import type { Draft } from './draft';
 
 // The posting answer: no answer in 10 s says so; none in 30 s stops waiting and keeps the key.
-export const timing = { slow: 10_000, giveUp: 30_000 };
+// The draft save before sending gets 2 s; a stuck save must not hold the post back.
+export const timing = { slow: 10_000, giveUp: 30_000, flush: 2_000 };
 
 export function taskBody(draft: Draft) {
   return {

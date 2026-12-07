@@ -100,6 +100,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   timing.slow = 10_000;
   timing.giveUp = 30_000;
+  timing.flush = 2_000;
 });
 
 describe('Review', () => {
@@ -186,6 +187,29 @@ describe('Review', () => {
     act(() => saved!());
     await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
     expect(sent).toHaveLength(1);
+  });
+
+  test('a save that never finishes holds the post back for at most the flush limit', async () => {
+    timing.flush = 50;
+    const sent = posts();
+    const onPosted = vi.fn();
+    show({ onPosted, flush: () => new Promise<void>(() => {}) });
+    fireEvent.click(postButton());
+    await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
+    expect(sent).toHaveLength(1);
+  });
+
+  test('a save the phone refuses does not stop the post', async () => {
+    const sent = posts();
+    const onPosted = vi.fn();
+    show({ onPosted, flush: () => Promise.reject(new Error('QuotaExceededError')) });
+    fireEvent.click(postButton());
+    await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
+    expect(sent).toHaveLength(1);
+  });
+
+  test('the flush limit is about two seconds', () => {
+    expect(timing.flush).toBe(2_000);
   });
 
   test('slow, then unconfirmed: Try again uses the same key and edits stay locked', async () => {

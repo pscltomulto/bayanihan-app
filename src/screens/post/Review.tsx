@@ -174,7 +174,10 @@ export function Review({
     setRefusal(null);
     const sent = { ...draft, key, attempt: 'sending' as const };
     update({ key, attempt: 'sending' });
-    await flush();
+    await Promise.race([
+      flush().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, timing.flush)),
+    ]);
     await follow(sendTask(sent, key), key);
   };
 
