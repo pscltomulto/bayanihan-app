@@ -12,6 +12,7 @@ import type { ToastState } from '@/components/shell/Toast';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { draftsPersist, type Draft, type DraftPhoto, type Step } from '@/post/draft';
 import { changesPost } from '@/post/posting';
+import { takePosted } from '@/post/sending';
 import { useDraft } from '@/post/useDraft';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { categoriesQuery } from '@/screens/profile/lists';
@@ -113,7 +114,9 @@ function Flow({ me }: { me: Me }) {
   const draft = useDraft(me.ulid, { resume: !!state?.resume });
   const categories = useQuery(categoriesQuery(me.language));
   const [server, setServer] = useState<ServerErrors>({});
-  const [posted, setPosted] = useState<{ task: PosterTask; photos: DraftPhoto[] } | null>(null);
+  const [posted, setPosted] = useState<{ task: PosterTask; photos: DraftPhoto[] } | null>(
+    () => takePosted(me.ulid) ?? null,
+  );
   const label = (key: string | null) =>
     categories.data?.find((category) => category.key === key)?.label ?? null;
 
@@ -151,7 +154,7 @@ function Flow({ me }: { me: Me }) {
   };
 
   const done = async (task: PosterTask) => {
-    setPosted({ task, photos: draft.draft.photos });
+    setPosted(takePosted(me.ulid) ?? { task, photos: draft.draft.photos });
     await draft.discard();
     void client.invalidateQueries({ queryKey: ['quote'] });
     void client.invalidateQueries({ queryKey: ['wallet'] });

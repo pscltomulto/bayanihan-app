@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Clock, WifiOff } from 'lucide-react';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '@/api/client';
-import { ApiError, isApiError } from '@/api/errors';
+import { isApiError, type ApiError } from '@/api/errors';
 import type { Language } from '@/api/types';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,8 @@ import { primaryButton } from '@/screens/auth/AuthScreen';
 import { categoriesQuery } from '@/screens/profile/lists';
 import { deadlineLabel } from '@/post/deadline';
 import type { Draft } from '@/post/draft';
-import { taskBody, timing } from '@/post/posting';
+import { timing } from '@/post/posting';
+import { postingFor, sendTask, type Outcome } from '@/post/sending';
 import { quoteQuery } from '@/post/quote';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { points as format } from '@/tasks/format';
@@ -99,7 +99,9 @@ export function Review({
   const categories = useQuery(categoriesQuery(language));
   const quote = useQuery({ ...quoteQuery(draft.points), enabled: online && draft.points !== null });
   const inFlight = useRef(false);
-  const [phase, setPhase] = useState<'idle' | 'sending' | 'slow'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'slow'>(() =>
+    postingFor(draft.user) ? 'sending' : 'idle',
+  );
   const [refusal, setRefusal] = useState<ApiError | null>(null);
 
   const tooMany = isApiError(refusal, 'TOO_MANY_REQUESTS') ? refusal : null;
@@ -117,6 +119,52 @@ export function Review({
   const points = draft.points ?? 0;
   const fresh = quote.data?.points === draft.points ? quote.data : null;
 
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  // The phase is already 'sending' when this starts.
+  const follow = async (work: Promise<Outcome>, key: string | null) => {
+    inFlight.current = true;
+    const slow = setTimeout(() => setPhase('slow'), timing.slow);
+    try {
+      const outcome = await work;
+      // A screen that was left records nothing; the posting service already has.
+      if (!live.current) return;
+      if (outcome.kind === 'posted') {
+        onPosted(outcome.task);
+        return;
+      }
+      if (outcome.kind === 'unconfirmed') {
+        update({ attempt: 'unconfirmed' });
+        return;
+      }
+      const error = outcome.error;
+      // Nothing was posted under this key. Only a conflict needs a new one.
+      update({ attempt: 'answered', key: error.code === 'IDEMPOTENCY_CONFLICT' ? null : key });
+      setRefusal(error);
+      setRefusedAt(Date.now());
+      if (error.code === 'INSUFFICIENT_POINTS') void quote.refetch();
+      if (!shownHere.has(error.code)) onRefused(error);
+    } finally {
+      clearTimeout(slow);
+      inFlight.current = false;
+      if (live.current) setPhase('idle');
+    }
+  };
+
+  // Back on the form while an earlier tap is still waiting for its answer: follow that one.
+  useEffect(() => {
+    const work = postingFor(draft.user);
+    if (work) void follow(work, draft.key);
+    // Only on opening; later taps go through post().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const post = async () => {
     if (inFlight.current || !online || wait > 0) return;
     inFlight.current = true;
@@ -124,40 +172,10 @@ export function Review({
     // Sending starts before the save, or the draft's 'sending' would read as unconfirmed while it saves.
     setPhase('sending');
     setRefusal(null);
+    const sent = { ...draft, key, attempt: 'sending' as const };
     update({ key, attempt: 'sending' });
     await flush();
-    const controller = new AbortController();
-    const slow = setTimeout(() => setPhase('slow'), timing.slow);
-    const giveUp = setTimeout(() => controller.abort(), timing.giveUp);
-    try {
-      const task = await api<{ data: PosterTask }>('/tasks', {
-        method: 'POST',
-        body: taskBody(draft),
-        idempotencyKey: key,
-        signal: controller.signal,
-      });
-      // Flow discards the draft; nothing more is saved from here.
-      onPosted(task.data);
-      return;
-    } catch (error) {
-      // Only a 4xx is a definite answer; after a 5xx the task may still have been saved.
-      if (error instanceof ApiError && error.kind === 'http') {
-        // Nothing was posted under this key. Only a conflict needs a new one.
-        update({ attempt: 'answered', key: error.code === 'IDEMPOTENCY_CONFLICT' ? null : key });
-        setRefusal(error);
-        setRefusedAt(Date.now());
-        if (error.code === 'INSUFFICIENT_POINTS') void quote.refetch();
-        if (!shownHere.has(error.code)) onRefused(error);
-      } else {
-        update({ attempt: 'unconfirmed' });
-      }
-      void flush();
-    } finally {
-      clearTimeout(slow);
-      clearTimeout(giveUp);
-      inFlight.current = false;
-      setPhase('idle');
-    }
+    await follow(sendTask(sent, key), key);
   };
 
   const category =
