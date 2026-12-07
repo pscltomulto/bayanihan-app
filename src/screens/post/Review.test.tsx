@@ -40,9 +40,11 @@ function Harness({
   onPosted,
   onRefused,
   onEdit,
+  flush,
 }: {
   start?: Partial<Draft>;
   seen: Seen;
+  flush?: () => Promise<void>;
   onPosted?: () => void;
   onRefused?: (error: ApiError) => void;
   onEdit?: (step: 1 | 2 | 3) => void;
@@ -54,7 +56,7 @@ function Harness({
       draft={draft}
       language="en"
       update={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-      flush={() => Promise.resolve()}
+      flush={flush ?? (() => Promise.resolve())}
       onEdit={onEdit ?? (() => undefined)}
       onPosted={onPosted ?? (() => undefined)}
       onRefused={onRefused ?? (() => undefined)}
@@ -161,6 +163,28 @@ describe('Review', () => {
     expect(await screen.findByRole('button', { name: 'Posting…' })).toBeVisible();
     await waitFor(() => expect(sent).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(sent).toHaveLength(1);
+  });
+
+  test('while the draft is being saved before sending, it already says Posting and never Couldn’t confirm', async () => {
+    const sent = posts();
+    let saved: (() => void) | undefined;
+    const onPosted = vi.fn();
+    show({
+      onPosted,
+      flush: () =>
+        new Promise<void>((resolve) => {
+          saved ??= resolve;
+          if (saved !== resolve) resolve();
+        }),
+    });
+    fireEvent.click(postButton());
+    expect(await screen.findByRole('button', { name: 'Posting…' })).toBeVisible();
+    expect(screen.queryByText(/We couldn’t confirm your post\./)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(sent).toHaveLength(0);
+    act(() => saved!());
+    await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
     expect(sent).toHaveLength(1);
   });
 

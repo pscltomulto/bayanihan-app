@@ -121,10 +121,11 @@ export function Review({
     if (inFlight.current || !online || wait > 0) return;
     inFlight.current = true;
     const key = draft.key ?? crypto.randomUUID();
-    update({ key, attempt: 'sending' });
-    await flush();
+    // Sending starts before the save, or the draft's 'sending' would read as unconfirmed while it saves.
     setPhase('sending');
     setRefusal(null);
+    update({ key, attempt: 'sending' });
+    await flush();
     const controller = new AbortController();
     const slow = setTimeout(() => setPhase('slow'), timing.slow);
     const giveUp = setTimeout(() => controller.abort(), timing.giveUp);
