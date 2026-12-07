@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { useParams, type RouteObject } from 'react-router';
 import { AuthRoot } from '@/auth/AuthRoot';
 import { RequireAuth, RequireConsentPending, RequireGuest } from '@/auth/guards';
 import { VerifyFlow } from '@/screens/verify/flow';
@@ -6,6 +6,24 @@ import { AppShell } from './AppShell';
 import { AuthLayout } from './AuthLayout';
 import { ScreenError } from './ScreenError';
 import { ScreenFrame } from './ScreenFrame';
+import { SubBar } from '@/components/shell/SubBar';
+import NotFoundScreen from '@/screens/NotFoundScreen';
+
+const ulidPattern = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+
+// An address that cannot name a task or person is not found here, and never reaches the API.
+function ulidOnly(Screen: () => React.ReactNode) {
+  return function UlidScreen() {
+    return ulidPattern.test(useParams().ulid ?? '') ? (
+      <Screen />
+    ) : (
+      <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
+        <SubBar title="Page not found" />
+        <NotFoundScreen />
+      </div>
+    );
+  };
+}
 
 export const routes: RouteObject[] = [
   {
@@ -147,21 +165,24 @@ export const routes: RouteObject[] = [
                   {
                     path: 'tasks/:ulid',
                     lazy: {
-                      Component: async () => (await import('@/screens/task/TaskScreen')).default,
+                      Component: async () =>
+                        ulidOnly((await import('@/screens/task/TaskScreen')).default),
                     },
                     handle: { title: 'Task', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: 'tasks/:ulid/apply',
                     lazy: {
-                      Component: async () => (await import('@/screens/task/ApplyScreen')).default,
+                      Component: async () =>
+                        ulidOnly((await import('@/screens/task/ApplyScreen')).default),
                     },
                     handle: { title: 'Apply', sub: true },
                   },
                   {
                     path: 'users/:ulid',
                     lazy: {
-                      Component: async () => (await import('@/screens/user/UserScreen')).default,
+                      Component: async () =>
+                        ulidOnly((await import('@/screens/user/UserScreen')).default),
                     },
                     handle: { title: 'Profile', sub: true, ownOfflineBanner: true },
                   },

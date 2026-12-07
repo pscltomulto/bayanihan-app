@@ -14,6 +14,7 @@ export function taskQuery(ulid: string, at: Position | null) {
   return queryOptions({
     queryKey: ['task', ulid, at ? 'near' : 'any'],
     queryFn: async ({ signal }) =>
-      (await api<{ data: TaskDetail }>(`/tasks/${ulid}${query}`, { signal })).data,
+      (await api<{ data: TaskDetail }>(`/tasks/${encodeURIComponent(ulid)}${query}`, { signal }))
+        .data,
   });
 }

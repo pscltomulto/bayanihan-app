@@ -65,7 +65,7 @@ function Reviews({ ulid, count }: { ulid: string; count: number }) {
     queryKey: ['ratings', ulid],
     queryFn: ({ pageParam, signal }) =>
       api<Page<Review>>(
-        `/users/${ulid}/ratings${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`,
+        `/users/${encodeURIComponent(ulid)}/ratings${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`,
         { signal },
       ),
     initialPageParam: null as string | null,
@@ -190,7 +190,7 @@ export default function UserScreen() {
   const person = useQuery({
     queryKey: ['user', ulid],
     queryFn: async ({ signal }) =>
-      (await api<{ data: PublicProfile }>(`/users/${ulid}`, { signal })).data,
+      (await api<{ data: PublicProfile }>(`/users/${encodeURIComponent(ulid)}`, { signal })).data,
   });
   const [reporting, setReporting] = useState(false);
   const more = useRef<HTMLButtonElement | null>(null);
