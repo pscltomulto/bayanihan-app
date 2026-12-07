@@ -86,9 +86,12 @@ export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
     image.release();
     throw new ImageError('unreadable');
   }
+  // A new canvas is already 300 × 150, so the size it has says nothing about what was drawn on it.
+  let drawn = '';
   const encodeAt = (edge: number, quality: number) => {
     const { width, height } = scaledSize(image.width, image.height, edge);
-    if (canvas.width !== width || canvas.height !== height) {
+    if (drawn !== `${width}x${height}`) {
+      drawn = `${width}x${height}`;
       canvas.width = width;
       canvas.height = height;
       context.fillStyle = '#FFFFFF';
@@ -103,15 +106,17 @@ export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
       ),
     );
   };
+  // Edges at or above the photo's own size would encode the same picture again.
+  const native = Math.max(image.width, image.height);
+  const edges = [
+    ...(native <= maxEdge ? [native] : []),
+    ...taskEdges.filter((edge) => edge <= maxEdge && edge < native),
+  ];
   let blob: Blob;
   try {
     blob =
       kind === 'task'
-        ? await pickSized(
-            encodeAt,
-            taskEdges.filter((edge) => edge <= maxEdge),
-            maxBytes,
-          )
+        ? await pickSized(encodeAt, edges, maxBytes)
         : await pickQuality(
             (quality) => encodeAt(maxEdge, quality),
             targetBytes ?? maxBytes,
@@ -119,6 +124,9 @@ export async function prepareImage(file: File, kind: ImageKind): Promise<File> {
           );
   } finally {
     image.release();
+    // iOS Safari keeps a canvas's memory until it is sized to zero.
+    canvas.width = 0;
+    canvas.height = 0;
   }
   const name = file.name.replace(/\.[^.]*$/, '') || 'photo';
   return new File([blob], `${name}.jpg`, { type: 'image/jpeg' });

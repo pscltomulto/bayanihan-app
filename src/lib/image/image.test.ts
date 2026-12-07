@@ -156,3 +156,56 @@ describe('task photos: a hard 300 KB cap', () => {
     });
   });
 });
+
+describe('prepareImage draws what it encodes', () => {
+  function fakeCanvas(bytes: number) {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => Promise.reject(new TypeError('options not supported'))),
+    );
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect: vi.fn(),
+      drawImage,
+    } as never);
+    const canvases = new Set<HTMLCanvasElement>();
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      callback,
+    ) {
+      canvases.add(this);
+      callback(new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' }));
+    });
+    return { drawImage, toBlob, canvases };
+  }
+
+  test('a 300 × 150 photo, the size of a new canvas, is still drawn', async () => {
+    stubImage({ width: 300, height: 150 });
+    const { drawImage } = fakeCanvas(1000);
+    await prepareImage(new File(['x'], 'small.jpg', { type: 'image/jpeg' }), 'task');
+    expect(drawImage).toHaveBeenCalledOnce();
+    expect(drawImage.mock.calls[0]!.slice(1)).toEqual([0, 0, 300, 150]);
+  });
+
+  test('edges at or above the photo’s own size are tried once, as the photo itself', async () => {
+    stubImage({ width: 1000, height: 750 });
+    const { toBlob, drawImage } = fakeCanvas(400 * 1024);
+    await expect(
+      prepareImage(new File(['x'], 'mid.jpg', { type: 'image/jpeg' }), 'task'),
+    ).rejects.toMatchObject({ reason: 'size' });
+    expect(drawImage.mock.calls.map((call): unknown[] => (call as unknown[]).slice(3))).toEqual([
+      [1000, 750],
+      [800, 600],
+    ]);
+    expect(toBlob).toHaveBeenCalledTimes(2 * 5);
+  });
+
+  test('the canvas is emptied afterwards, even when the photo cannot fit', async () => {
+    stubImage({ width: 4000, height: 3000 });
+    const { canvases } = fakeCanvas(400 * 1024);
+    await expect(
+      prepareImage(new File(['x'], 'big.jpg', { type: 'image/jpeg' }), 'task'),
+    ).rejects.toMatchObject({ reason: 'size' });
+    expect([...canvases].map((canvas) => [canvas.width, canvas.height])).toEqual([[0, 0]]);
+  });
+});
