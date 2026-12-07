@@ -9,7 +9,6 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { areasOf } from './areas';
 
-// The lazy map chunk (Q6): kept out of the precache, loaded only when a map surface opens.
 // MapLibre looks for its worker next to its own file, which a bundle does not keep; a same-origin URL also keeps the CSP at worker-src 'self'.
 setWorkerUrl(workerUrl);
 
@@ -68,16 +67,23 @@ export default function MapCanvas({
 
   useEffect(() => {
     if (!box.current) return;
-    const made = new MapLibre({
-      container: box.current,
-      style: dark() ? styles.dark : styles.light,
-      center: [center.lng, center.lat],
-      zoom,
-      interactive,
-      keyboard: false,
-      // MapView shows the credit itself, outside this aria-hidden box and never collapsed.
-      attributionControl: false,
-    });
+    let made: MapLibre;
+    try {
+      made = new MapLibre({
+        container: box.current,
+        style: dark() ? styles.dark : styles.light,
+        center: [center.lng, center.lat],
+        zoom,
+        interactive,
+        keyboard: false,
+        // MapView shows the credit itself, outside this aria-hidden box and never collapsed.
+        attributionControl: false,
+      });
+    } catch {
+      // No WebGL on this phone: the list and the place names still work.
+      latest.current.onError?.();
+      return;
+    }
     map.current = made;
     // The canvas sits in an aria-hidden box; keyboard users reach the areas through the list of area buttons.
     made.getCanvas().tabIndex = -1;

@@ -127,3 +127,18 @@ test('map attribution stays visible and reachable, with nothing focusable hidden
     }),
   ).toBeVisible();
 });
+
+test('a phone without WebGL gets the fallback line instead of a broken map', async ({ page }) => {
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype;
+    const getContext = Reflect.get(proto, 'getContext') as (...args: unknown[]) => unknown;
+    Reflect.set(proto, 'getContext', function (this: HTMLCanvasElement, ...args: unknown[]) {
+      if (String(args[0]).startsWith('webgl')) return null;
+      return Reflect.apply(getContext, this, args);
+    });
+  });
+  await page.goto('/?view=map');
+  const region = page.getByRole('region', { name: 'Map of approximate task areas' });
+  await expect(region.getByText('The map needs a connection. The list still works.')).toBeVisible();
+  await expect(region.locator('canvas')).toHaveCount(0);
+});

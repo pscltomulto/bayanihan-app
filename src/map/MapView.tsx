@@ -1,5 +1,5 @@
 import { MapPinOff } from 'lucide-react';
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
@@ -8,6 +8,20 @@ import type { ApproxLocation } from '@/tasks/types';
 import { areasOf } from './areas';
 
 const MapCanvas = lazy(() => import('./map'));
+
+// A map chunk that fails to load, or a map that throws while drawing, falls back like a map that is down.
+class MapFailure extends Component<{ onError: () => void; children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export type MapArea = {
   ulid: string;
@@ -60,43 +74,45 @@ export function MapView({
           </p>
         ))
       ) : (
-        <Suspense
-          fallback={
-            <p role="status" className="sr-only">
-              {t('map.loading')}
+        <MapFailure onError={() => setFailed(true)}>
+          <Suspense
+            fallback={
+              <p role="status" className="sr-only">
+                {t('map.loading')}
+              </p>
+            }
+          >
+            <MapCanvas
+              areas={areas}
+              center={center}
+              zoom={zoom}
+              interactive={interactive}
+              me={me}
+              selected={selected}
+              onSelect={onSelect}
+              onError={() => setFailed(true)}
+            />
+            <p className="absolute right-1 bottom-1 z-10 m-0 rounded-full bg-card/90 px-2 py-0.5 text-[0.6875rem] leading-tight text-muted">
+              <a
+                href="https://openfreemap.org"
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted underline"
+              >
+                OpenFreeMap
+              </a>{' '}
+              ©{' '}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted underline"
+              >
+                {t('map.osm')}
+              </a>
             </p>
-          }
-        >
-          <MapCanvas
-            areas={areas}
-            center={center}
-            zoom={zoom}
-            interactive={interactive}
-            me={me}
-            selected={selected}
-            onSelect={onSelect}
-            onError={() => setFailed(true)}
-          />
-          <p className="absolute right-1 bottom-1 z-10 m-0 rounded-full bg-card/90 px-2 py-0.5 text-[0.6875rem] leading-tight text-muted">
-            <a
-              href="https://openfreemap.org"
-              target="_blank"
-              rel="noreferrer"
-              className="text-muted underline"
-            >
-              OpenFreeMap
-            </a>{' '}
-            ©{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              className="text-muted underline"
-            >
-              {t('map.osm')}
-            </a>
-          </p>
-        </Suspense>
+          </Suspense>
+        </MapFailure>
       )}
       {interactive && onSelect && tasks.length > 0 && (
         <ul aria-label={t('map.areas')} className="m-0 list-none p-0">
