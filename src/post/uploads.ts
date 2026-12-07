@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { api } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import { upload } from '@/api/upload';
 import type { PosterTask } from '@/tasks/types';
 import type { DraftPhoto } from './draft';
@@ -13,12 +14,21 @@ type Batch = {
   view: Uploads;
   // How many photos the API is known to hold, to tell a lost answer from a failed upload.
   stored: number;
+  // Photos whose upload may have been stored: the answer was lost or was a server error.
+  doubt: Set<number>;
 };
 
 // Photos go up from here, not from the screen, so leaving the screen does not stop them.
 const batches = new Map<string, Batch>();
 const listeners = new Set<() => void>();
 const empty: Uploads = { items: [], busy: false };
+
+// Closing the tab would drop photos that are not up yet; moving around the app does not.
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (event) => {
+    if ([...batches.values()].some((batch) => batch.view.busy)) event.preventDefault();
+  });
+}
 
 function notify() {
   for (const listener of listeners) listener();
@@ -33,19 +43,27 @@ function set(batch: Batch, change: Partial<Uploads> & { index?: number; item?: U
   notify();
 }
 
+function added(batch: Batch, index: number) {
+  batch.doubt.delete(index);
+  set(batch, { index, item: { state: 'added', progress: 1 } });
+}
+
 async function send(batch: Batch, index: number) {
   const photo = batch.photos[index]!;
   set(batch, { index, item: { state: 'sending', progress: 0 } });
   const form = new FormData();
-  form.append('photo', new File([photo.blob], photo.name, { type: photo.blob.type }));
+  // The name on the phone can carry a person's name or a date; the API needs neither.
+  form.append('photo', new File([photo.blob], 'photo.jpg', { type: photo.blob.type }));
   try {
-    await upload(`/tasks/${batch.task}/photos`, form, {
+    await upload(`/tasks/${encodeURIComponent(batch.task)}/photos`, form, {
       onProgress: (fraction) =>
         set(batch, { index, item: { state: 'sending', progress: fraction } }),
     });
     batch.stored += 1;
-    set(batch, { index, item: { state: 'added', progress: 1 } });
-  } catch {
+    added(batch, index);
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'http') batch.doubt.delete(index);
+    else batch.doubt.add(index);
     set(batch, { index, item: { state: 'failed', progress: 0 } });
   }
 }
@@ -56,7 +74,8 @@ export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
     task: task.ulid,
     photos,
     view: { items: photos.map(() => ({ state: 'waiting', progress: 0 })), busy: true },
-    stored: 0,
+    stored: task.photos.length,
+    doubt: new Set(),
   };
   batches.set(task.ulid, batch);
   notify();
@@ -71,10 +90,18 @@ export async function retryUpload(task: string, index: number) {
   if (!batch || batch.view.busy) return;
   set(batch, { busy: true });
   try {
-    const fresh = (await api<{ data: PosterTask }>(`/tasks/${task}`)).data;
-    if (fresh.photos.length > batch.stored) {
-      batch.stored += 1;
-      set(batch, { index, item: { state: 'added', progress: 1 } });
+    if (!batch.doubt.has(index)) {
+      await send(batch, index);
+      return;
+    }
+    const fresh = (await api<{ data: PosterTask }>(`/tasks/${encodeURIComponent(task)}`)).data;
+    const surplus = fresh.photos.length - batch.stored;
+    // A surplus can be credited only when it covers every photo in doubt; otherwise we cannot tell which one landed.
+    if (surplus > 0 && surplus >= batch.doubt.size) {
+      for (const landed of [...batch.doubt]) {
+        batch.stored += 1;
+        added(batch, landed);
+      }
     } else {
       await send(batch, index);
     }

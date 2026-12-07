@@ -37,18 +37,33 @@ function show(task: PosterTask = posterTask, photos: DraftPhoto[] = []) {
 }
 
 // The API's side of the photos: what it stored, and what each upload answers.
-function photosApi(answer: (n: number) => 'ok' | 'fail' | 'lost' | 'slow' = () => 'ok') {
+type Answer = 'ok' | 'fail' | 'refused' | 'lost' | 'dropped' | 'slow';
+
+function photosApi(answer: (n: number) => Answer = () => 'ok', existing = 0) {
   const stored: number[] = [];
+  // Which photo each stored upload held (its first letter), and the file name it came with.
+  const held: string[] = [];
+  const names: string[] = [];
   let calls = 0;
   server.use(
     http.post(apiUrl('/tasks/:ulid/photos'), async ({ request }) => {
       calls += 1;
       const kind = answer(calls);
+      const file = (await request.formData()).get('photo') as File;
+      names.push(file.name);
       if (kind === 'fail') {
         return HttpResponse.json(taskErrors.serverError, { status: 500, headers: cors(request) });
       }
+      if (kind === 'refused') {
+        return HttpResponse.json(
+          { message: 'The photo is too large.', code: 'VALIDATION_FAILED', errors: {} },
+          { status: 422, headers: cors(request) },
+        );
+      }
+      if (kind === 'dropped') return HttpResponse.error();
       if (kind === 'slow') await delay(80);
       stored.push(calls);
+      held.push((await file.text())[0]!);
       if (kind === 'lost') return HttpResponse.error();
       return HttpResponse.json(
         { data: { url: 'http://localhost:8000/storage/p.jpg', sort: stored.length - 1 } },
@@ -59,12 +74,15 @@ function photosApi(answer: (n: number) => 'ok' | 'fail' | 'lost' | 'slow' = () =
       HttpResponse.json({
         data: {
           ...posterTask,
-          photos: stored.map((_, sort) => ({ url: 'http://localhost:8000/storage/p.jpg', sort })),
+          photos: [...Array(existing).keys(), ...stored].map((_, sort) => ({
+            url: 'http://localhost:8000/storage/p.jpg',
+            sort,
+          })),
         },
       }),
     ),
   );
-  return { stored, calls: () => calls };
+  return { stored, held, names, calls: () => calls };
 }
 
 beforeEach(() => {
@@ -115,6 +133,48 @@ describe('After posting', () => {
     expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
     expect(api.calls()).toBe(2);
     expect(api.stored).toHaveLength(2);
+  });
+
+  test('a refused photo is sent again, and only the photo whose answer was lost is credited', async () => {
+    const api = photosApi((n) => (n === 2 ? 'refused' : n === 3 ? 'lost' : 'ok'));
+    show(posterTask, [photo('a'), photo('b'), photo('c')]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 3' }));
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    expect([...api.held].sort()).toEqual(['a', 'b', 'c']);
+    expect(api.calls()).toBe(4);
+  });
+
+  test('photos the task already had are not taken for a lost answer', async () => {
+    const api = photosApi((n) => (n === 1 ? 'dropped' : 'ok'), 1);
+    show({ ...posterTask, photos: [{ url: 'http://localhost:8000/storage/p.jpg', sort: 0 }] }, [
+      photo('a'),
+    ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 1' }));
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    expect(api.held).toEqual(['a']);
+  });
+
+  test('photos go up as photo.jpg, never under the name they had on the phone', async () => {
+    const api = photosApi();
+    show(posterTask, [
+      { ...photo('a'), name: 'IMG_20250114_Juan_dela_Cruz.jpg' },
+      { ...photo('b'), name: 'Screenshot 2025-01-14 at 09.12.jpg' },
+    ]);
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    expect(api.names).toEqual(['photo.jpg', 'photo.jpg']);
+  });
+
+  test('leaving the page while photos go up asks first, and stops asking once they are done', async () => {
+    photosApi((n) => (n === 1 ? 'slow' : 'ok'));
+    show(posterTask, [photo('a')]);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    const later = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(later);
+    expect(later.defaultPrevented).toBe(false);
   });
 
   test('a task held for review says so', () => {
