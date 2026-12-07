@@ -33,13 +33,31 @@ export const stubUser = {
 
 const tileHost = 'https://tiles.openfreemap.org';
 
-// A local stand-in for OpenFreeMap: a background-only style, and empty tiles, glyphs and sprites.
+// A local stand-in for OpenFreeMap: a style with one local source and its attribution, and empty tiles, glyphs and sprites.
 export const stubStyle = {
   version: 8,
   name: 'stub',
   glyphs: `${tileHost}/fonts/{fontstack}/{range}.pbf`,
-  sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#EFEDEA' } }],
+  sources: {
+    base: {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [123.3054, 9.3068] },
+            properties: {},
+          },
+        ],
+      },
+      attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
+    },
+  },
+  layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': '#EFEDEA' } },
+    { id: 'base', type: 'circle', source: 'base', paint: { 'circle-radius': 2 } },
+  ],
 };
 
 export async function stubMapHost(context: BrowserContext) {

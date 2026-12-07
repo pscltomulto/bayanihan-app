@@ -1,9 +1,18 @@
-import { Map as MapLibre, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl';
+import {
+  Map as MapLibre,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type MapLayerMouseEvent,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { areasOf } from './areas';
 
 // The lazy map chunk (Q6): kept out of the precache, loaded only when a map surface opens.
+// MapLibre looks for its worker next to its own file, which a bundle does not keep; a same-origin URL also keeps the CSP at worker-src 'self'.
+setWorkerUrl(workerUrl);
+
 const styles = {
   light: 'https://tiles.openfreemap.org/styles/positron',
   dark: 'https://tiles.openfreemap.org/styles/dark',
@@ -110,6 +119,7 @@ export default function MapCanvas({
         },
       });
       ready.current = true;
+      if (box.current) box.current.dataset.map = 'loaded';
     });
     if (interactive) {
       made.on('click', 'areas-fill', (event: MapLayerMouseEvent) => {

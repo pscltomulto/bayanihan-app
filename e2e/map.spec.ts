@@ -79,3 +79,23 @@ test('no request to the tile host carries a position, on any map surface', async
   ]);
   expect(tileUrls.filter((url) => positions.some((part) => url.includes(part)))).toEqual([]);
 });
+
+test('the built map starts its worker and loads, with no offline line while online', async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (/worker/i.test(message.text()) || message.type() === 'error') problems.push(message.text());
+  });
+  const workers: string[] = [];
+  page.on('worker', (worker) => workers.push(worker.url()));
+  await page.goto('/?view=map');
+  const region = page.getByRole('region', { name: 'Map of approximate task areas' });
+  await expect(region.locator('[data-map="loaded"]')).toHaveCount(1, { timeout: 15_000 });
+  expect(workers.filter((url) => /\/assets\/maplibre-gl-worker-[\w-]+\.mjs/.test(url))).not.toEqual(
+    [],
+  );
+  expect(workers.filter((url) => url.startsWith('blob:'))).toEqual([]);
+  await expect(page.getByText('The map needs a connection. The list still works.')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
