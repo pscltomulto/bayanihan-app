@@ -22,6 +22,8 @@ type Batch = {
 
 // Photos go up from here, not from the screen, so leaving the screen does not stop them.
 const batches = new Map<string, Batch>();
+// A batch with every photo added keeps only its result, so the photos themselves can go.
+const finished = new Map<string, Uploads>();
 const listeners = new Set<() => void>();
 const empty: Uploads = { items: [], busy: false };
 
@@ -52,6 +54,13 @@ function added(batch: Batch, index: number) {
 
 const gone = (batch: Batch) => batch.stop.signal.aborted;
 
+function idle(batch: Batch) {
+  set(batch, { busy: false });
+  if (gone(batch) || !batch.view.items.every((item) => item.state === 'added')) return;
+  batches.delete(batch.task);
+  finished.set(batch.task, batch.view);
+}
+
 async function send(batch: Batch, index: number) {
   if (gone(batch)) return;
   const photo = batch.photos[index]!;
@@ -76,7 +85,7 @@ async function send(batch: Batch, index: number) {
 }
 
 export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
-  if (batches.has(task.ulid) || photos.length === 0) return;
+  if (batches.has(task.ulid) || finished.has(task.ulid) || photos.length === 0) return;
   // A replayed post (the same key answered again) already holds the photos that went up the first time.
   const already = Math.min(task.photos.length, photos.length);
   const batch: Batch = {
@@ -96,7 +105,7 @@ export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
   notify();
   void (async () => {
     for (let index = already; index < photos.length; index++) await send(batch, index);
-    set(batch, { busy: false });
+    idle(batch);
   })();
 }
 
@@ -125,7 +134,7 @@ export async function retryUpload(task: string, index: number) {
   } catch {
     set(batch, { index, item: { state: 'failed', progress: 0 } });
   } finally {
-    set(batch, { busy: false });
+    idle(batch);
   }
 }
 
@@ -135,12 +144,13 @@ export function useUploads(task: string): Uploads {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => batches.get(task)?.view ?? empty,
+    () => batches.get(task)?.view ?? finished.get(task) ?? empty,
   );
 }
 
 export function forgetUploads() {
   for (const batch of batches.values()) batch.stop.abort();
   batches.clear();
+  finished.clear();
   notify();
 }

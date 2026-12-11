@@ -13,7 +13,9 @@ export type Outcome = { key: string } & (
 
 // A post outlives the screen that sent it: the answer is recorded even after the poster leaves the form.
 const running = new Map<string, Promise<Outcome>>();
-const posted = new Map<string, { task: PosterTask; photos: DraftPhoto[] }>();
+const posted = new Map<string, { task: PosterTask; photos: DraftPhoto[]; at: number }>();
+// Long after, the form opens fresh: the task is on My tasks by then.
+const postedFor = 10 * 60_000;
 let session = 0;
 // The account signed in now; an answer for any other account is not written to this phone.
 let owner: string | null = null;
@@ -27,8 +29,15 @@ export function postingFor(user: string) {
 }
 
 // A post that went through while its form was closed, shown the next time the form opens.
-export function takePosted(user: string) {
+// Read during render; removed only once that screen is shown, since React may throw a render away.
+export function peekPosted(user: string) {
   const found = posted.get(user);
+  if (!found || Date.now() - found.at > postedFor) return undefined;
+  return { task: found.task, photos: found.photos };
+}
+
+export function takePosted(user: string) {
+  const found = peekPosted(user);
   posted.delete(user);
   return found;
 }
@@ -45,7 +54,7 @@ async function record(draft: Draft, key: string, outcome: Outcome) {
   try {
     if (outcome.kind !== 'unconfirmed') releaseKey(draft.user);
     if (outcome.kind === 'posted') {
-      posted.set(draft.user, { task: outcome.task, photos: outcome.photos });
+      posted.set(draft.user, { task: outcome.task, photos: outcome.photos, at: Date.now() });
       startUploads(outcome.task, outcome.photos);
       await discardDraft(draft.user);
     } else if (outcome.kind === 'unconfirmed') {

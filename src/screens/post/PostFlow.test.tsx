@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
 import { signOut } from '@/auth/signOut';
 import {
@@ -190,6 +190,24 @@ describe('Posting from Review', () => {
     await act(() => router.navigate('/post'));
     expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
     expect(post.keys).toHaveLength(1);
+  });
+
+  test('a post that went through while the form was closed is not shown again much later', async () => {
+    const post = held();
+    const { router } = await openSaved(atReview());
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
+    await waitFor(async () => expect(await loadDraft(meExample.ulid)).toBeUndefined());
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60_000);
+    try {
+      await act(() => router.navigate('/post'));
+      expect(await screen.findByText('Step 1 of 3 · What')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Your task is live' })).toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   test('leaving while the post is in flight, a lost answer waits as Couldn’t confirm with the same key', async () => {

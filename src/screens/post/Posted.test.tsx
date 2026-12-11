@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { delay } from 'msw';
@@ -180,6 +180,17 @@ describe('After posting', () => {
         .map((item) => item.textContent),
     ).toEqual(['Photo 1Added', 'Photo 2Added']);
     expect(api.calls()).toBe(0);
+  });
+
+  test('a batch whose photos are all added is not sent again when the screen opens again', async () => {
+    const api = photosApi();
+    show(posterTask, [photo('a'), photo('b')]);
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    cleanup();
+    show(posterTask, [photo('a'), photo('b')]);
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(api.calls()).toBe(2);
   });
 
   test('photos go up as photo.jpg, never under the name they had on the phone', async () => {
