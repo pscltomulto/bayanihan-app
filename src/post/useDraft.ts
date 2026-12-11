@@ -43,9 +43,13 @@ export function useDraft(user: string, { resume: skipAsking = false } = {}) {
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    if (!hasContent(latest.current)) return;
-    await saveDraft(latest.current).catch(() => undefined);
-    setState((current) => ({ ...current, saved: true }));
+    if (!hasContent(latest.current)) return true;
+    const stored = await saveDraft(latest.current).then(
+      () => true,
+      () => false,
+    );
+    if (stored) setState((current) => ({ ...current, saved: true }));
+    return stored;
   }, []);
 
   useEffect(

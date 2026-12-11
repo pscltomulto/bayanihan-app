@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { categoriesQuery } from '@/screens/profile/lists';
 import { deadlineLabel } from '@/post/deadline';
-import type { Draft } from '@/post/draft';
+import { holdKey, type Draft } from '@/post/draft';
 import { timing } from '@/post/posting';
 import { postingFor, sendTask, type Outcome } from '@/post/sending';
 import { quoteQuery } from '@/post/quote';
@@ -89,7 +89,8 @@ export function Review({
   draft: Draft;
   language: Language;
   update: (patch: Partial<Draft>) => void;
-  flush: () => Promise<void>;
+  // Resolves false when the phone refused the save.
+  flush: () => Promise<boolean | void>;
   onEdit: (step: 1 | 2 | 3) => void;
   onPosted: (task: PosterTask) => void;
   onRefused: (error: ApiError) => void;
@@ -128,7 +129,7 @@ export function Review({
   }, []);
 
   // The phase is already 'sending' when this starts.
-  const follow = async (work: Promise<Outcome>, key: string | null) => {
+  const follow = async (work: Promise<Outcome>) => {
     inFlight.current = true;
     const slow = setTimeout(() => setPhase('slow'), timing.slow);
     try {
@@ -139,13 +140,17 @@ export function Review({
         onPosted(outcome.task);
         return;
       }
+      // The answer names its key: a form reopened mid-post may hold an older copy of the draft.
       if (outcome.kind === 'unconfirmed') {
-        update({ attempt: 'unconfirmed' });
+        update({ key: outcome.key, attempt: 'unconfirmed' });
         return;
       }
       const error = outcome.error;
       // Nothing was posted under this key. Only a conflict needs a new one.
-      update({ attempt: 'answered', key: error.code === 'IDEMPOTENCY_CONFLICT' ? null : key });
+      update({
+        attempt: 'answered',
+        key: error.code === 'IDEMPOTENCY_CONFLICT' ? null : outcome.key,
+      });
       setRefusal(error);
       setRefusedAt(Date.now());
       if (error.code === 'INSUFFICIENT_POINTS') void quote.refetch();
@@ -160,7 +165,7 @@ export function Review({
   // Back on the form while an earlier tap is still waiting for its answer: follow that one.
   useEffect(() => {
     const work = postingFor(draft.user);
-    if (work) void follow(work, draft.key);
+    if (work) void follow(work);
     // Only on opening; later taps go through post().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -174,11 +179,15 @@ export function Review({
     setRefusal(null);
     const sent = { ...draft, key, attempt: 'sending' as const };
     update({ key, attempt: 'sending' });
-    await Promise.race([
-      flush().catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, timing.flush)),
+    const saved = await Promise.race([
+      flush().then(
+        (stored) => stored !== false,
+        () => false,
+      ),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), timing.flush)),
     ]);
-    await follow(sendTask(sent, key), key);
+    if (!saved) holdKey(draft.user, key);
+    await follow(sendTask(sent, key));
   };
 
   const category =

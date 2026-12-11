@@ -1,14 +1,15 @@
 import { api } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import type { PosterTask } from '@/tasks/types';
-import { discardDraft, saveDraft, type Draft, type DraftPhoto } from './draft';
+import { discardDraft, releaseKey, saveDraft, type Draft, type DraftPhoto } from './draft';
 import { taskBody, timing } from './posting';
 import { startUploads } from './uploads';
 
-export type Outcome =
+export type Outcome = { key: string } & (
   | { kind: 'posted'; task: PosterTask; photos: DraftPhoto[] }
   | { kind: 'refused'; error: ApiError }
-  | { kind: 'unconfirmed' };
+  | { kind: 'unconfirmed' }
+);
 
 // A post outlives the screen that sent it: the answer is recorded even after the poster leaves the form.
 const running = new Map<string, Promise<Outcome>>();
@@ -42,6 +43,7 @@ export function forgetPosting() {
 async function record(draft: Draft, key: string, outcome: Outcome) {
   if (owner !== draft.user) return;
   try {
+    if (outcome.kind !== 'unconfirmed') releaseKey(draft.user);
     if (outcome.kind === 'posted') {
       posted.set(draft.user, { task: outcome.task, photos: outcome.photos });
       startUploads(outcome.task, outcome.photos);
@@ -72,17 +74,23 @@ export function sendTask(draft: Draft, key: string): Promise<Outcome> {
         idempotencyKey: key,
         signal: controller.signal,
       });
-      outcome = { kind: 'posted', task: task.data, photos: draft.photos };
+      outcome = { key, kind: 'posted', task: task.data, photos: draft.photos };
     } catch (error) {
       // Only a 4xx is a definite answer; after a 5xx or a lost answer the task may have been saved.
       outcome =
         error instanceof ApiError && error.kind === 'http'
-          ? { kind: 'refused', error }
-          : { kind: 'unconfirmed' };
+          ? { key, kind: 'refused', error }
+          : { key, kind: 'unconfirmed' };
     } finally {
       clearTimeout(giveUp);
     }
-    if (started === session) await record(draft, key, outcome);
+    // A stuck save must not keep the answer from the screen; the held key covers a reopen.
+    if (started === session) {
+      await Promise.race([
+        record(draft, key, outcome),
+        new Promise((resolve) => setTimeout(resolve, timing.flush)),
+      ]);
+    }
     return outcome;
   })();
   running.set(draft.user, work);

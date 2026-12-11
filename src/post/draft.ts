@@ -149,6 +149,36 @@ export function draftsPersist() {
 const id = (user: string) => `draft:${user}`;
 const maxAge = 30 * 24 * 60 * 60 * 1000;
 
+// When the save before sending is cut off, the key of a post that may have gone through waits here,
+// so a reopened draft still tries again with it.
+const heldKeyName = 'bayanihan.posting-key';
+type HeldKey = { user: string; key: string; attempt: 'sending' };
+
+function heldKey(user: string): HeldKey | null {
+  try {
+    const held = JSON.parse(localStorage.getItem(heldKeyName) ?? 'null') as HeldKey | null;
+    return held?.user === user && typeof held.key === 'string' ? held : null;
+  } catch {
+    return null;
+  }
+}
+
+export function holdKey(user: string, key: string) {
+  try {
+    localStorage.setItem(heldKeyName, JSON.stringify({ user, key, attempt: 'sending' }));
+  } catch {
+    // Nothing more can be kept; the screen still has the key while it is open.
+  }
+}
+
+export function releaseKey(user?: string) {
+  try {
+    if (user === undefined || heldKey(user)) localStorage.removeItem(heldKeyName);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 export async function loadDraft(user: string) {
   const drafts = await usable();
   const draft = await drafts.get(id(user));
@@ -156,11 +186,21 @@ export async function loadDraft(user: string) {
     await drafts.remove(id(user));
     return undefined;
   }
+  const held = heldKey(user);
+  if (draft && held && draft.key !== held.key) {
+    return { ...draft, key: held.key, attempt: held.attempt };
+  }
   return draft;
 }
 
 export async function discardOtherDrafts(user: string) {
   const drafts = await usable();
+  try {
+    const held = JSON.parse(localStorage.getItem(heldKeyName) ?? 'null') as HeldKey | null;
+    if (held && held.user !== user) localStorage.removeItem(heldKeyName);
+  } catch {
+    // Nothing was kept.
+  }
   for (const key of await drafts.keys()) {
     if (key.startsWith('draft:') && key !== id(user)) await drafts.remove(key);
   }
@@ -168,13 +208,16 @@ export async function discardOtherDrafts(user: string) {
 
 export async function saveDraft(draft: Draft) {
   await (await usable()).put(id(draft.user), { ...draft, savedAt: Date.now() });
+  if (draft.key !== null && heldKey(draft.user)?.key === draft.key) releaseKey(draft.user);
 }
 
 export async function discardDraft(user: string) {
+  releaseKey(user);
   await (await usable()).remove(id(user));
 }
 
 export async function clearDrafts() {
+  releaseKey();
   await (await usable()).clear();
 }
 

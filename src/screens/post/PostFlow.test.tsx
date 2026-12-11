@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Me } from '@/api/types';
 import { signOut } from '@/auth/signOut';
 import {
@@ -12,6 +12,7 @@ import {
   setDraftStore,
   type Draft,
 } from '@/post/draft';
+import { timing } from '@/post/posting';
 import { meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -75,7 +76,30 @@ function held() {
   };
 }
 
+// A phone whose storage stops answering writes for a while, as a stuck IndexedDB does.
+function stallingStore() {
+  const inner = memoryStore();
+  let stalled = false;
+  const wait = <T,>(write: () => Promise<T>) => (stalled ? new Promise<T>(() => {}) : write());
+  return {
+    ...inner,
+    put: (id: string, draft: Draft) => wait(() => inner.put(id, draft)),
+    remove: (id: string) => wait(() => inner.remove(id)),
+    stall: () => {
+      stalled = true;
+    },
+    resume: () => {
+      stalled = false;
+    },
+  };
+}
+
+afterEach(() => {
+  timing.flush = 2_000;
+});
+
 beforeEach(() => {
+  localStorage.clear();
   setDraftStore(memoryStore());
   as();
 });
@@ -194,6 +218,47 @@ describe('Posting from Review', () => {
     await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
     expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
     expect(post.keys).toHaveLength(1);
+  });
+
+  test('when the save before sending is cut off, the key survives a reopen and Try again reuses it', async () => {
+    const store = stallingStore();
+    setDraftStore(store);
+    timing.flush = 50;
+    const keys = posting(() => HttpResponse.error());
+    const view = await openSaved(atReview());
+    store.stall();
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    expect(await screen.findByText(/^We couldn’t confirm your post\./)).toBeVisible();
+    expect(keys).toHaveLength(1);
+    view.unmount();
+    store.resume();
+    const sent = posting(() => HttpResponse.json({ data: posterTask }, { status: 200 }));
+    await renderRoute({ pathname: '/post', state: { resume: true } });
+    expect(await screen.findByText(/^We couldn’t confirm your post\./)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
+    expect(sent).toEqual([keys[0]]);
+  });
+
+  test('coming back to a post whose save was cut off keeps its key when the answer is lost', async () => {
+    const store = stallingStore();
+    setDraftStore(store);
+    timing.flush = 50;
+    const post = held();
+    const { router } = await openSaved(atReview());
+    store.stall();
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await waitFor(() => expect(post.keys).toHaveLength(1));
+    await act(() => router.navigate('/me'));
+    store.resume();
+    await act(() => router.navigate('/post', { state: { resume: true } }));
+    expect(await screen.findByRole('button', { name: 'Posting…' })).toBeVisible();
+    await post.answer(HttpResponse.error());
+    expect(await screen.findByText(/^We couldn’t confirm your post\./)).toBeVisible();
+    const again = posting(() => HttpResponse.json({ data: posterTask }, { status: 200 }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
+    expect(again).toEqual([post.keys[0]]);
   });
 
   test('after signing out, a late answer writes no draft back', async () => {
