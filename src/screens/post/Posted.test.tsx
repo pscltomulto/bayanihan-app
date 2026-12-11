@@ -158,13 +158,28 @@ describe('After posting', () => {
   });
 
   test('photos the task already had are not taken for a lost answer', async () => {
+    // A replayed post already holds photo 1; photo 2's upload is dropped before it lands.
     const api = photosApi((n) => (n === 1 ? 'dropped' : 'ok'), 1);
     show({ ...posterTask, photos: [{ url: 'http://localhost:8000/storage/p.jpg', sort: 0 }] }, [
       photo('a'),
+      photo('b'),
     ]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 2' }));
     expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
-    expect(api.held).toEqual(['a']);
+    expect(api.held).toEqual(['b']);
+  });
+
+  test('a post replayed with its photos already up sends none of them again', async () => {
+    const api = photosApi();
+    const stored = [0, 1].map((sort) => ({ url: 'http://localhost:8000/storage/p.jpg', sort }));
+    show({ ...posterTask, photos: stored }, [photo('a'), photo('b')]);
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Photos' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Photo 1Added', 'Photo 2Added']);
+    expect(api.calls()).toBe(0);
   });
 
   test('photos go up as photo.jpg, never under the name they had on the phone', async () => {

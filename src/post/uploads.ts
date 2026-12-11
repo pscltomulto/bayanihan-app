@@ -77,10 +77,17 @@ async function send(batch: Batch, index: number) {
 
 export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
   if (batches.has(task.ulid) || photos.length === 0) return;
+  // A replayed post (the same key answered again) already holds the photos that went up the first time.
+  const already = Math.min(task.photos.length, photos.length);
   const batch: Batch = {
     task: task.ulid,
     photos,
-    view: { items: photos.map(() => ({ state: 'waiting', progress: 0 })), busy: true },
+    view: {
+      items: photos.map((_, index) =>
+        index < already ? { state: 'added', progress: 1 } : { state: 'waiting', progress: 0 },
+      ),
+      busy: already < photos.length,
+    },
     stored: task.photos.length,
     doubt: new Set(),
     stop: new AbortController(),
@@ -88,7 +95,7 @@ export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
   batches.set(task.ulid, batch);
   notify();
   void (async () => {
-    for (let index = 0; index < photos.length; index++) await send(batch, index);
+    for (let index = already; index < photos.length; index++) await send(batch, index);
     set(batch, { busy: false });
   })();
 }
