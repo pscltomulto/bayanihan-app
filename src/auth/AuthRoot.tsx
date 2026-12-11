@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { onConsentRequired, onUnauthenticated } from '@/api/client';
 import type { Me } from '@/api/types';
+import { forgetPosting, postingAs } from '@/post/sending';
+import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
 import { rememberSignedIn } from './keep';
@@ -21,6 +23,8 @@ export function AuthRoot() {
       onUnauthenticated(() => {
         forgetVisit();
         forgetPosition();
+        forgetPosting();
+        forgetUploads();
         if (!client.getQueryData(meQuery.queryKey)) return;
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
         client.setQueryData(meQuery.queryKey, null);
@@ -40,6 +44,10 @@ export function AuthRoot() {
   );
 
   const signedIn = session.kind === 'signed-in' && session.me !== undefined;
+  const owner = session.kind === 'signed-in' ? (session.me?.ulid ?? null) : null;
+  useEffect(() => {
+    if (owner) postingAs(owner);
+  }, [owner]);
   useEffect(() => {
     if (signedIn) rememberSignedIn();
   }, [signedIn]);

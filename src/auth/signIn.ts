@@ -4,6 +4,8 @@ import { setCsrfToken } from '@/api/csrf';
 import type { SignedIn } from '@/api/types';
 import { syncLanguageAfterSignIn } from '@/i18n';
 import { discardOtherDrafts } from '@/post/draft';
+import { forgetPosting, postingAs } from '@/post/sending';
+import { forgetUploads } from '@/post/uploads';
 import { localPhone } from '@/screens/auth/phone';
 import { landAfterSignIn, landingFor } from './guards';
 import { keepPhone, rememberSignedIn } from './keep';
@@ -23,6 +25,10 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   keepPhone(digits);
   rememberSignedIn();
   const { user } = signedIn;
+  // A post or uploads still running belong to whoever was here before.
+  forgetPosting();
+  forgetUploads();
+  postingAs(user.ulid);
   // A shared phone must not show one account's draft, photos or pin to the next.
   await discardOtherDrafts(user.ulid).catch(() => undefined);
   landAfterSignIn(landingFor(user));

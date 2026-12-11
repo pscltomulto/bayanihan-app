@@ -4,7 +4,9 @@ import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '@/api/client';
 import { resetCsrfToken } from '@/api/csrf';
-import { errors } from '@/test/msw/fixtures';
+import { emptyDraft, loadDraft, memoryStore, setDraftStore } from '@/post/draft';
+import { postingFor, sendTask } from '@/post/sending';
+import { errors, meExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
@@ -22,6 +24,7 @@ function setOnline(online: boolean) {
 }
 
 beforeEach(() => {
+  setDraftStore(memoryStore());
   localStorage.clear();
   resetCsrfToken();
 });
@@ -127,6 +130,39 @@ describe('signed in', () => {
       await api('/me', { method: 'PATCH', body: {} }).catch(() => undefined);
     });
     await waitFor(() => expect(nearRemembered()).toBe(false));
+  });
+
+  test('a 401 forgets a post still on its way, so its late answer writes nothing', async () => {
+    await renderRoute('/wallet');
+    let release = () => {};
+    let arrived = false;
+    server.use(
+      http.post(apiUrl('/tasks'), async () => {
+        arrived = true;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.error();
+      }),
+    );
+    const deadline = `${new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)}T17:00`;
+    const work = sendTask(
+      { ...emptyDraft(meExample.ulid), title: 'Clean the gutter', deadline },
+      'key-1',
+    );
+    expect(postingFor(meExample.ulid)).toBe(work);
+    await waitFor(() => expect(arrived).toBe(true));
+    server.use(
+      http.patch(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    await act(async () => {
+      await api('/me', { method: 'PATCH', body: {} }).catch(() => undefined);
+    });
+    await waitFor(() => expect(postingFor(meExample.ulid)).toBeUndefined());
+    release();
+    await work;
+    expect(await loadDraft(meExample.ulid)).toBeUndefined();
   });
 
   test('a device that was signed in and finds its session gone opens the signed-out notice', async () => {

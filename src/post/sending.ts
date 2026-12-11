@@ -14,6 +14,12 @@ export type Outcome =
 const running = new Map<string, Promise<Outcome>>();
 const posted = new Map<string, { task: PosterTask; photos: DraftPhoto[] }>();
 let session = 0;
+// The account signed in now; an answer for any other account is not written to this phone.
+let owner: string | null = null;
+
+export function postingAs(user: string | null) {
+  owner = user;
+}
 
 export function postingFor(user: string) {
   return running.get(user);
@@ -28,11 +34,13 @@ export function takePosted(user: string) {
 
 export function forgetPosting() {
   session += 1;
+  owner = null;
   running.clear();
   posted.clear();
 }
 
 async function record(draft: Draft, key: string, outcome: Outcome) {
+  if (owner !== draft.user) return;
   try {
     if (outcome.kind === 'posted') {
       posted.set(draft.user, { task: outcome.task, photos: outcome.photos });
