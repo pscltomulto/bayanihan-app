@@ -103,6 +103,8 @@ export async function retryUpload(task: string, index: number) {
         added(batch, landed);
       }
     } else {
+      // A surplus we cannot attribute is absorbed once: the worst case is a duplicate, never a lost photo shown as added.
+      batch.stored = fresh.photos.length;
       await send(batch, index);
     }
   } catch {

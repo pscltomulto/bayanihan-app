@@ -145,6 +145,17 @@ describe('After posting', () => {
     expect(api.calls()).toBe(4);
   });
 
+  test('a surplus that cannot be told apart is absorbed once, so a photo that never landed is sent, not credited', async () => {
+    // A lands; B's answer is lost though B landed; C's answer is lost and C never landed.
+    const api = photosApi((n) => (n === 2 ? 'lost' : n === 3 ? 'dropped' : 'ok'));
+    show(posterTask, [photo('a'), photo('b'), photo('c')]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry photo 3' }));
+    expect(await screen.findByText('Photos sent.')).toBeInTheDocument();
+    expect(api.held).toContain('c');
+    expect([...api.held].sort()).toEqual(['a', 'b', 'b', 'c']);
+  });
+
   test('photos the task already had are not taken for a lost answer', async () => {
     const api = photosApi((n) => (n === 1 ? 'dropped' : 'ok'), 1);
     show({ ...posterTask, photos: [{ url: 'http://localhost:8000/storage/p.jpg', sort: 0 }] }, [
