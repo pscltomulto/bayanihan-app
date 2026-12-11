@@ -82,45 +82,48 @@ export function MapView({
           </p>
         ))
       ) : (
-        <MapFailure onError={() => setFailed(true)}>
-          <Suspense
-            fallback={
-              <p role="status" className="sr-only">
-                {t('map.loading')}
-              </p>
-            }
-          >
-            <MapCanvas
-              areas={areas}
-              center={center}
-              zoom={zoom}
-              interactive={interactive}
-              me={me}
-              selected={selected}
-              onSelect={onSelect}
-              onError={() => setFailed(true)}
-            />
-            <p className="absolute right-1 bottom-1 z-10 m-0 rounded-full bg-card/90 px-2 py-0.5 text-[0.6875rem] leading-tight text-muted">
-              <a
-                href="https://openfreemap.org"
-                target="_blank"
-                rel="noreferrer"
-                className="text-muted underline"
-              >
-                OpenFreeMap
-              </a>{' '}
-              ©{' '}
-              <a
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noreferrer"
-                className="text-muted underline"
-              >
-                {t('map.osm')}
-              </a>
-            </p>
-          </Suspense>
-        </MapFailure>
+        <>
+          <MapFailure onError={() => setFailed(true)}>
+            <Suspense
+              fallback={
+                <p role="status" className="sr-only">
+                  {t('map.loading')}
+                </p>
+              }
+            >
+              <MapCanvas
+                areas={areas}
+                center={center}
+                zoom={zoom}
+                interactive={interactive}
+                me={me}
+                selected={selected}
+                onSelect={onSelect}
+                onError={() => setFailed(true)}
+              />
+            </Suspense>
+          </MapFailure>
+          {/* Credits stay put while the map loads, so the page's controls do not change under the keyboard. */}
+          <p className="absolute right-1 bottom-1 z-10 m-0 rounded-full bg-card/90 px-2 py-0.5 text-[0.6875rem] leading-tight text-muted">
+            <a
+              href="https://openfreemap.org"
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted underline"
+            >
+              OpenFreeMap
+            </a>{' '}
+            ©{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted underline"
+            >
+              {t('map.osm')}
+            </a>
+          </p>
+        </>
       )}
       {interactive && onSelect && tasks.length > 0 && (
         <ul aria-label={t('map.areas')} className="m-0 list-none p-0">

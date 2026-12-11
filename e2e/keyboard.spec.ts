@@ -15,6 +15,8 @@ const orders = {
     'Area: All Dumaguete',
     'Filters',
     'List',
+    'OpenFreeMap',
+    'OpenStreetMap contributors',
     'Open map',
     'Carry groceries from Lee Plaza to my house',
     'Fix a leaking kitchen faucet',
@@ -41,6 +43,9 @@ for (const [width, order] of Object.entries(orders)) {
     test.use({ viewport: { width: Number(width), height: 800 } });
 
     test.beforeEach(async ({ page }) => {
+      // The map is held loading so the stops never depend on the machine having WebGL; a drawn
+      // map adds none (its canvas is out of the tab order), and its credits show either way.
+      await page.route(/\/assets\/maplibre-/, () => {});
       await openApp(page);
     });
 

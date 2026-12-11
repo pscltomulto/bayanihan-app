@@ -1,9 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const canvas = vi.hoisted((): { mode: 'renders' | 'throws' | 'missing' } => ({ mode: 'renders' }));
+const canvas = vi.hoisted((): { mode: 'renders' | 'throws' | 'missing' | 'loading' } => ({
+  mode: 'renders',
+}));
 
 function canvasModule() {
+  if (canvas.mode === 'loading') return new Promise<never>(() => {});
   if (canvas.mode === 'missing') throw new Error('Failed to fetch dynamically imported module');
   return {
     default: () => {
@@ -30,6 +33,16 @@ async function view() {
   render(<MapView tasks={tasks} center={{ lat: 9.3, lng: 123.3 }} zoom={13} />);
 }
 
+describe('MapView credits', () => {
+  it('are shown while the map is still loading, so the page has the same stops either way', async () => {
+    canvas.mode = 'loading';
+    await view();
+    expect(screen.getByRole('status')).toHaveTextContent(/./);
+    expect(screen.getByRole('link', { name: 'OpenFreeMap' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
+  });
+});
+
 describe('MapView when the map cannot start', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -41,6 +54,10 @@ describe('MapView when the map cannot start', () => {
     expect(
       await screen.findByText('The map needs a connection. The list still works.'),
     ).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'OpenFreeMap' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'OpenStreetMap contributors' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the fallback line when the map throws while starting', async () => {
