@@ -4,6 +4,7 @@ import { renewCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
 import { clearDrafts } from '@/post/draft';
 import { forgetPosting } from '@/post/sending';
+import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
@@ -14,6 +15,7 @@ export async function signOut(client: QueryClient) {
   forgetDevice();
   forgetVisit();
   forgetPosting();
+  forgetUploads();
   forgetPosition();
   await clearDrafts().catch(() => undefined);
   try {

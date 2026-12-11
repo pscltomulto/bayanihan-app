@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { delay } from 'msw';
@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw/http';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createQueryClient } from '@/auth/queryClient';
+import { signOut } from '@/auth/signOut';
 import type { DraftPhoto } from '@/post/draft';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -186,6 +187,18 @@ describe('After posting', () => {
     const later = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(later);
     expect(later.defaultPrevented).toBe(false);
+  });
+
+  test('signing out while photos go up stops them, and leaving no longer asks', async () => {
+    const api = photosApi(() => 'slow');
+    show(posterTask, [photo('a'), photo('b'), photo('c')]);
+    await waitFor(() => expect(api.calls()).toBe(1));
+    await act(() => signOut(createQueryClient()));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(api.calls()).toBe(1);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
   });
 
   test('a task held for review says so', () => {

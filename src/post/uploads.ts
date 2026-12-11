@@ -16,6 +16,8 @@ type Batch = {
   stored: number;
   // Photos whose upload may have been stored: the answer was lost or was a server error.
   doubt: Set<number>;
+  // Aborted on sign-out, so another account never sends this one's photos.
+  stop: AbortController;
 };
 
 // Photos go up from here, not from the screen, so leaving the screen does not stop them.
@@ -48,7 +50,10 @@ function added(batch: Batch, index: number) {
   set(batch, { index, item: { state: 'added', progress: 1 } });
 }
 
+const gone = (batch: Batch) => batch.stop.signal.aborted;
+
 async function send(batch: Batch, index: number) {
+  if (gone(batch)) return;
   const photo = batch.photos[index]!;
   set(batch, { index, item: { state: 'sending', progress: 0 } });
   const form = new FormData();
@@ -58,10 +63,12 @@ async function send(batch: Batch, index: number) {
     await upload(`/tasks/${encodeURIComponent(batch.task)}/photos`, form, {
       onProgress: (fraction) =>
         set(batch, { index, item: { state: 'sending', progress: fraction } }),
+      signal: batch.stop.signal,
     });
     batch.stored += 1;
     added(batch, index);
   } catch (error) {
+    if (gone(batch)) return;
     if (error instanceof ApiError && error.kind === 'http') batch.doubt.delete(index);
     else batch.doubt.add(index);
     set(batch, { index, item: { state: 'failed', progress: 0 } });
@@ -76,6 +83,7 @@ export function startUploads(task: PosterTask, photos: DraftPhoto[]) {
     view: { items: photos.map(() => ({ state: 'waiting', progress: 0 })), busy: true },
     stored: task.photos.length,
     doubt: new Set(),
+    stop: new AbortController(),
   };
   batches.set(task.ulid, batch);
   notify();
@@ -125,6 +133,7 @@ export function useUploads(task: string): Uploads {
 }
 
 export function forgetUploads() {
+  for (const batch of batches.values()) batch.stop.abort();
   batches.clear();
   notify();
 }
