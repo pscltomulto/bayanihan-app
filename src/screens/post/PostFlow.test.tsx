@@ -1,8 +1,12 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
+import { meQuery } from '@/auth/session';
+import { createQueryClient } from '@/auth/queryClient';
 import { signOut } from '@/auth/signOut';
 import {
   emptyDraft,
@@ -17,7 +21,7 @@ import { meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { posterTask, taskErrors } from '@/test/msw/tasks';
-import { renderRoute } from '@/test/renderRoute';
+import { freshRoutes, renderRoute } from '@/test/renderRoute';
 
 const later = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
 
@@ -208,6 +212,39 @@ describe('Posting from Review', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  test('a post that went through while the form was closed stays on screen when the form remounts', async () => {
+    const post = held();
+    const view = await openSaved(atReview());
+    const { router } = view;
+    await userEvent.click(screen.getByRole('button', { name: 'Post task · hold 400 pts' }));
+    await act(() => router.navigate('/me'));
+    await post.answer(HttpResponse.json({ data: posterTask }, { status: 201 }));
+    await waitFor(async () => expect(await loadDraft(meExample.ulid)).toBeUndefined());
+    // React throws away a render that fails once and renders the whole form again.
+    view.unmount();
+    const account: Me = { ...meExample, language: 'en' };
+    const client = createQueryClient();
+    client.setQueryData(meQuery.queryKey, account);
+    client.setQueryData(['post-check'], account);
+    const fresh = createMemoryRouter(freshRoutes(), { initialEntries: ['/post'] });
+    await waitFor(() => expect(fresh.state.initialized).toBe(true));
+    let failed = false;
+    function FailsOnce() {
+      if (!failed) {
+        failed = true;
+        throw new Error('a render React throws away');
+      }
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={fresh} />
+        <FailsOnce />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
   });
 
   test('leaving while the post is in flight, a lost answer waits as Couldn’t confirm with the same key', async () => {

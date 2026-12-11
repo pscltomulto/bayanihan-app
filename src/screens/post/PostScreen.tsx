@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, X } from 'lucide-react';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
@@ -12,7 +12,7 @@ import type { ToastState } from '@/components/shell/Toast';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { draftsPersist, type Draft, type DraftPhoto, type Step } from '@/post/draft';
 import { changesPost } from '@/post/posting';
-import { takePosted } from '@/post/sending';
+import { peekPosted, takePosted } from '@/post/sending';
 import { useDraft } from '@/post/useDraft';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { categoriesQuery } from '@/screens/profile/lists';
@@ -118,8 +118,11 @@ function Flow({ me }: { me: Me }) {
   const categories = useQuery(categoriesQuery(me.language));
   const [server, setServer] = useState<ServerErrors>({});
   const [posted, setPosted] = useState<{ task: PosterTask; photos: DraftPhoto[] } | null>(
-    () => takePosted(me.ulid) ?? null,
+    () => peekPosted(me.ulid) ?? null,
   );
+  useEffect(() => {
+    if (posted) takePosted(me.ulid);
+  }, [posted, me.ulid]);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const label = (key: string | null) =>
     categories.data?.find((category) => category.key === key)?.label ?? null;
