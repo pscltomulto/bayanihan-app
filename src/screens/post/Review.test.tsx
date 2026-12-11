@@ -213,8 +213,9 @@ describe('Review', () => {
   });
 
   test('slow, then unconfirmed: Try again uses the same key and edits stay locked', async () => {
+    // Wide enough apart that a loaded test run still sees the Still posting stage.
     timing.slow = 50;
-    timing.giveUp = 150;
+    timing.giveUp = 600;
     let hang = true;
     const sent = posts(async () => {
       if (hang) await delay('infinite');
