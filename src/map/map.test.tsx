@@ -112,6 +112,27 @@ describe('MapCanvas', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('falls back when the new style for a theme change cannot be fetched', async () => {
+    const { onError, map } = await canvas();
+    map.fire('style.load');
+    map.fire('load');
+    scheme.matches = true;
+    act(() => scheme.listeners.forEach((listener) => listener()));
+    map.fire('error', fetchFailed('https://tiles.openfreemap.org/styles/dark'));
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a loaded map whose theme change went through when a later source fails', async () => {
+    const { onError, map } = await canvas();
+    map.fire('style.load');
+    map.fire('load');
+    scheme.matches = true;
+    act(() => scheme.listeners.forEach((listener) => listener()));
+    map.fire('style.load');
+    map.fire('error', { sourceId: 'openmaptiles', error: new Error('Failed to fetch') });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('follows a theme change and draws the areas again on the new style', async () => {
     const { map } = await canvas();
     map.fire('style.load');

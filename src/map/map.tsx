@@ -101,14 +101,17 @@ export default function MapCanvas({
     map.current = made;
     // The canvas sits in an aria-hidden box; keyboard users reach the areas through the list of area buttons.
     made.getCanvas().tabIndex = -1;
+    // A theme change loads a whole new style; until it arrives, a failure leaves no map to keep.
+    let restyling = false;
     made.on('error', (event) => {
-      if (!ready.current && fatal(event)) latest.current.onError?.();
+      if ((!ready.current || restyling) && fatal(event)) latest.current.onError?.();
     });
     made.on('load', () => {
       ready.current = true;
     });
     // A new style drops the areas, so they are drawn again after every style, including a theme change.
     made.on('style.load', () => {
+      restyling = false;
       const color = dark() ? '#7FB89A' : '#2F6F4E';
       made.addSource('areas', { type: 'geojson', data: latest.current.areas });
       made.addSource('me', { type: 'geojson', data: point(latest.current.me) });
@@ -148,6 +151,7 @@ export default function MapCanvas({
     const scheme = window.matchMedia?.(darkQuery);
     const restyle = () => {
       drawn.current = false;
+      restyling = true;
       made.setStyle(dark() ? styles.dark : styles.light, { diff: false });
     };
     scheme?.addEventListener('change', restyle);
