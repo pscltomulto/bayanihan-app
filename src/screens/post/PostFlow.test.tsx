@@ -231,6 +231,7 @@ describe('Posting from Review', () => {
     const fresh = createMemoryRouter(freshRoutes(), { initialEntries: ['/post'] });
     await waitFor(() => expect(fresh.state.initialized).toBe(true));
     let failed = false;
+    const recovered: unknown[] = [];
     function FailsOnce() {
       if (!failed) {
         failed = true;
@@ -243,8 +244,10 @@ describe('Posting from Review', () => {
         <RouterProvider router={fresh} />
         <FailsOnce />
       </QueryClientProvider>,
+      { onRecoverableError: (error) => recovered.push(error) },
     );
     expect(await screen.findByRole('heading', { name: 'Your task is live' })).toBeVisible();
+    expect(recovered).toHaveLength(1);
   });
 
   test('leaving while the post is in flight, a lost answer waits as Couldn’t confirm with the same key', async () => {
