@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { renewCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
-import { clearDrafts } from '@/post/draft';
+import { clearDrafts, discardDraft, discardOtherDrafts, loadDraft } from '@/post/draft';
 import { forgetPosting } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
@@ -10,20 +10,31 @@ import { forgetDevice } from './keep';
 import { meQuery } from './session';
 import { forgetVisit } from './visit';
 
+// A post that may have gone through keeps its key until the sign-out is answered, so a failed
+// sign-out never makes the poster send the same task again under a new key.
+async function postInDoubt(user: string | undefined) {
+  if (!user) return false;
+  const draft = await loadDraft(user).catch(() => undefined);
+  return draft?.attempt === 'sending' || draft?.attempt === 'unconfirmed';
+}
+
 export async function signOut(client: QueryClient) {
+  const user = client.getQueryData(meQuery.queryKey)?.ulid;
+  const keep = await postInDoubt(user);
   // The phone forgets first, so a sign-out that fails on the network still leaves nothing behind.
   forgetDevice();
   forgetVisit();
   forgetPosting();
   forgetUploads();
   forgetPosition();
-  await clearDrafts().catch(() => undefined);
+  await (keep ? discardOtherDrafts(user!) : clearDrafts()).catch(() => undefined);
   try {
     await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
   } catch (error) {
     // A session that already ended is as signed out as one ended here.
     if (!isApiError(error) || error.status !== 401) throw error;
   }
+  if (keep) await discardDraft(user!).catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
   client.setQueryData(meQuery.queryKey, null);

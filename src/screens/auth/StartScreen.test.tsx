@@ -159,6 +159,13 @@ describe('Before you start', () => {
     const user = userEvent.setup();
     signedInAs(newUserExample);
     rememberSignedIn();
+    await saveDraft({ ...emptyDraft('someone-else'), title: 'Walk the dog' });
+    await saveDraft({
+      ...emptyDraft(newUserExample.ulid),
+      title: 'Clean the roof gutter',
+      key: 'kept-key',
+      attempt: 'unconfirmed',
+    });
     server.use(http.delete(apiUrl('/auth/token'), () => HttpResponse.error()));
     const { router } = await renderRoute('/start');
     await user.click(screen.getByRole('button', { name: 'Not now, sign out' }));
@@ -166,8 +173,10 @@ describe('Before you start', () => {
       'Could not sign you out. Check your connection and try again.',
     );
     expect(router.state.location.pathname).toBe('/start');
-    // The phone forgets before the request leaves, so a failed sign-out keeps nothing behind.
+    // The phone forgets before the request leaves; only a post of mine that may have gone through waits for the answer.
     expect(wasSignedIn()).toBe(false);
+    expect(await loadDraft('someone-else')).toBeUndefined();
+    expect((await loadDraft(newUserExample.ulid))?.key).toBe('kept-key');
   });
 
   test('a GET /me still on its way when I agree lands does not bring the screen back', async () => {
