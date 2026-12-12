@@ -3,7 +3,7 @@ import { api } from '@/api/client';
 import { renewCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
 import { clearDrafts, discardDraft, discardOtherDrafts, loadDraft } from '@/post/draft';
-import { forgetPosting } from '@/post/sending';
+import { forgetPosting, postingAs } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
 import { forgetDevice } from './keep';
@@ -24,7 +24,8 @@ export async function signOut(client: QueryClient) {
   // The phone forgets first, so a sign-out that fails on the network still leaves nothing behind.
   forgetDevice();
   forgetVisit();
-  forgetPosting();
+  // Nothing is recorded while the sign-out is on its way; the post itself is forgotten only once it is answered.
+  postingAs(null);
   forgetUploads();
   forgetPosition();
   await (keep ? discardOtherDrafts(user!) : clearDrafts()).catch(() => undefined);
@@ -32,8 +33,12 @@ export async function signOut(client: QueryClient) {
     await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
   } catch (error) {
     // A session that already ended is as signed out as one ended here.
-    if (!isApiError(error) || error.status !== 401) throw error;
+    if (!isApiError(error) || error.status !== 401) {
+      postingAs(user ?? null);
+      throw error;
+    }
   }
+  forgetPosting();
   if (keep) await discardDraft(user!).catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
