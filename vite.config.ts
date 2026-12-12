@@ -99,6 +99,8 @@ export default defineConfig(({ command, mode }) => {
       // Each worker transforms the lazy screens on first use; under a full parallel run that can pass 5 s.
       testTimeout: 20_000,
       css: true,
+      // The stand-in API answers on this origin; a developer's .env.local must not move the tests elsewhere.
+      env: { VITE_API_URL: 'http://localhost:8000' },
     },
   };
 });
