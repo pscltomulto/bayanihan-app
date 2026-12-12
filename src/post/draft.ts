@@ -152,12 +152,14 @@ const maxAge = 30 * 24 * 60 * 60 * 1000;
 // When the save before sending is cut off, the key of a post that may have gone through waits here,
 // so a reopened draft still tries again with it.
 const heldKeyName = 'bayanihan.posting-key';
-type HeldKey = { user: string; key: string; attempt: 'sending' };
+type HeldKey = { user: string; key: string; attempt: 'sending'; at: number };
 
 function heldKey(user: string): HeldKey | null {
   try {
     const held = JSON.parse(localStorage.getItem(heldKeyName) ?? 'null') as HeldKey | null;
-    return held?.user === user && typeof held.key === 'string' ? held : null;
+    return held?.user === user && typeof held.key === 'string' && typeof held.at === 'number'
+      ? held
+      : null;
   } catch {
     return null;
   }
@@ -165,7 +167,8 @@ function heldKey(user: string): HeldKey | null {
 
 export function holdKey(user: string, key: string) {
   try {
-    localStorage.setItem(heldKeyName, JSON.stringify({ user, key, attempt: 'sending' }));
+    const held: HeldKey = { user, key, attempt: 'sending', at: Date.now() };
+    localStorage.setItem(heldKeyName, JSON.stringify(held));
   } catch {
     // Nothing more can be kept; the screen still has the key while it is open.
   }
@@ -182,12 +185,19 @@ export function releaseKey(user?: string) {
 export async function loadDraft(user: string) {
   const drafts = await usable();
   const draft = await drafts.get(id(user));
+  const held = heldKey(user);
   if (draft && Date.now() - draft.savedAt > maxAge) {
+    releaseKey(user);
     await drafts.remove(id(user));
     return undefined;
   }
-  const held = heldKey(user);
-  if (draft && held && draft.key !== held.key) {
+  if (!held) return draft;
+  // The hold belongs to the save that was cut off; a draft saved after it has moved on.
+  if (!draft || draft.savedAt >= held.at) {
+    releaseKey(user);
+    return draft;
+  }
+  if (draft.step === 'review' && (draft.attempt === 'none' || draft.attempt === 'sending')) {
     return { ...draft, key: held.key, attempt: held.attempt };
   }
   return draft;

@@ -4,6 +4,7 @@ import {
   discardDraft,
   emptyDraft,
   hasContent,
+  holdKey,
   loadDraft,
   memoryStore,
   saveDraft,
@@ -118,4 +119,64 @@ describe('a phone whose IndexedDB misbehaves', () => {
     },
     2_000,
   );
+});
+
+describe('a key held when the save before sending was cut off', () => {
+  const heldName = 'bayanihan.posting-key';
+  const atReview = {
+    ...emptyDraft('ana'),
+    title: 'Clean the roof gutter',
+    step: 'review' as const,
+  };
+  let now = 1_000_000;
+
+  beforeEach(() => {
+    localStorage.clear();
+    now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  test('is applied to the older review draft it was held for', async () => {
+    await saveDraft(atReview);
+    now += 1_000;
+    holdKey('ana', 'held-key');
+    expect(await loadDraft('ana')).toMatchObject({ key: 'held-key', attempt: 'sending' });
+    expect(localStorage.getItem(heldName)).not.toBeNull();
+  });
+
+  test('is released, not applied, when a newer draft was saved since', async () => {
+    await saveDraft(atReview);
+    now += 1_000;
+    holdKey('ana', 'held-key');
+    now += 1_000;
+    await saveDraft({ ...atReview, title: 'Clean the roof gutter and the drain', key: null });
+    expect(await loadDraft('ana')).toMatchObject({ key: null, attempt: 'none' });
+    expect(localStorage.getItem(heldName)).toBeNull();
+  });
+
+  test('is released when its draft has expired', async () => {
+    await saveDraft(atReview);
+    now += 1_000;
+    holdKey('ana', 'held-key');
+    now += 31 * 24 * 60 * 60 * 1000;
+    expect(await loadDraft('ana')).toBeUndefined();
+    expect(localStorage.getItem(heldName)).toBeNull();
+  });
+
+  test('is released when there is no draft to apply it to', async () => {
+    holdKey('ana', 'held-key');
+    expect(await loadDraft('ana')).toBeUndefined();
+    expect(localStorage.getItem(heldName)).toBeNull();
+  });
+
+  test.each([
+    ['a draft back on an earlier step', { step: 3 as const }],
+    ['a draft already answered', { attempt: 'answered' as const }],
+  ])('is not applied to %s', async (_, patch) => {
+    await saveDraft({ ...atReview, ...patch });
+    now += 1_000;
+    holdKey('ana', 'held-key');
+    expect((await loadDraft('ana'))?.key).toBeNull();
+  });
 });
