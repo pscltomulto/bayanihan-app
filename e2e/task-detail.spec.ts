@@ -11,6 +11,15 @@ test('scrolled to the poster, their name, ID check and profile link sit clear of
   await page.goto(`/tasks/${first.ulid}`);
   await expect(page.getByRole('heading', { level: 2, name: first.title })).toBeVisible();
   await page.mouse.wheel(0, 4000);
+  // WebKit animates a wheel scroll and creeps through its last pixels; measure once the page is at its end.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const scroller = document.scrollingElement!;
+        return scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      }),
+    )
+    .toBe(0);
   const poster = page.getByRole('link', { name: new RegExp(`^${ana.display_name}`) });
   await expect(poster).toBeInViewport({ ratio: 1 });
   await expect(poster).toContainText('ID verified');
