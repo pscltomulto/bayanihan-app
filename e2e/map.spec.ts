@@ -85,6 +85,8 @@ test('the built map starts its worker and loads, with no offline line while onli
 }) => {
   const problems: string[] = [];
   page.on('console', (message) => {
+    // WebKit runs with service workers blocked (playwright.config.ts) and says so in the console.
+    if (message.text() === 'Service Worker registration blocked by Playwright') return;
     if (/worker/i.test(message.text()) || message.type() === 'error') problems.push(message.text());
   });
   const workers: string[] = [];
