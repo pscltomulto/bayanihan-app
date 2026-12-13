@@ -24,7 +24,40 @@ describe('drafts', () => {
     });
     const back = await loadDraft('ana');
     expect(back).toMatchObject({ title: 'Clean the roof gutter', step: 3 });
-    expect(back!.photos[0]!.blob).toBe(photo);
+    expect(back!.photos[0]).toMatchObject({ id: 'p1', name: 'gutter.jpg' });
+    expect(back!.photos[0]!.blob.type).toBe('image/jpeg');
+    expect(await back!.photos[0]!.blob.text()).toBe('x');
+  });
+
+  // Safari in a private or ephemeral session keeps IndexedDB but refuses to store a Blob or File in it.
+  test('a phone whose storage refuses Blobs still keeps the draft and its photo', async () => {
+    const inner = memoryStore();
+    const holdsBlob = (value: unknown): boolean =>
+      value instanceof Blob ||
+      (typeof value === 'object' && value !== null && Object.values(value).some(holdsBlob));
+    setDraftStore({
+      ...inner,
+      persistent: true,
+      put: (key, draft) =>
+        holdsBlob(draft)
+          ? Promise.reject(
+              new DOMException(
+                'Error preparing Blob/File data to be stored in object store',
+                'UnknownError',
+              ),
+            )
+          : inner.put(key, draft),
+    });
+    const photo = new File(['jpeg bytes'], 'gutter.jpg', { type: 'image/jpeg' });
+    await saveDraft({
+      ...emptyDraft('ana'),
+      title: 'Clean the roof gutter',
+      photos: [{ id: 'p1', blob: photo, name: 'gutter.jpg' }],
+    });
+    const back = await loadDraft('ana');
+    expect(back!.photos[0]!.blob).toBeInstanceOf(Blob);
+    expect(back!.photos[0]!.blob.type).toBe('image/jpeg');
+    expect(await back!.photos[0]!.blob.text()).toBe('jpeg bytes');
   });
 
   test('each account has its own draft', async () => {

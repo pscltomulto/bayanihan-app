@@ -45,17 +45,44 @@ export function emptyDraft(user: string): Draft {
   };
 }
 
+// Safari in a private or ephemeral session refuses to put a Blob or File into IndexedDB,
+// so a photo is kept as its bytes and type and turned back into a Blob when the draft is read.
+type StoredPhoto = { id: string; name: string; bytes: ArrayBuffer; type: string };
+// Drafts saved before this change still hold their photos as Blobs.
+export type StoredDraft = Omit<Draft, 'photos'> & { photos: (StoredPhoto | DraftPhoto)[] };
+
+async function toStored(draft: Draft): Promise<StoredDraft> {
+  const photos = await Promise.all(
+    draft.photos.map(async (photo) => ({
+      id: photo.id,
+      name: photo.name,
+      bytes: await photo.blob.arrayBuffer(),
+      type: photo.blob.type,
+    })),
+  );
+  return { ...draft, photos };
+}
+
+function fromStored(draft: StoredDraft): Draft {
+  const photos = draft.photos.map((photo) =>
+    'bytes' in photo
+      ? { id: photo.id, name: photo.name, blob: new Blob([photo.bytes], { type: photo.type }) }
+      : photo,
+  );
+  return { ...draft, photos };
+}
+
 export type DraftStore = {
   persistent: boolean;
-  get(id: string): Promise<Draft | undefined>;
-  put(id: string, draft: Draft): Promise<void>;
+  get(id: string): Promise<StoredDraft | undefined>;
+  put(id: string, draft: StoredDraft): Promise<void>;
   remove(id: string): Promise<void>;
   clear(): Promise<void>;
   keys(): Promise<string[]>;
 };
 
 export function memoryStore(): DraftStore {
-  const drafts = new Map<string, Draft>();
+  const drafts = new Map<string, StoredDraft>();
   return {
     persistent: false,
     get: (id) => Promise.resolve(drafts.get(id)),
@@ -107,7 +134,8 @@ function request<T>(build: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTr
 function idbStore(): DraftStore {
   return {
     persistent: true,
-    get: (id) => request((store) => store.get(id) as IDBRequest<Draft | undefined>, 'readonly'),
+    get: (id) =>
+      request((store) => store.get(id) as IDBRequest<StoredDraft | undefined>, 'readonly'),
     put: async (id, draft) => {
       await request((store) => store.put(draft, id), 'readwrite');
     },
@@ -184,8 +212,9 @@ export function releaseKey(user?: string) {
 
 export async function loadDraft(user: string) {
   const drafts = await usable();
-  const draft = await drafts.get(id(user));
+  const found = await drafts.get(id(user));
   const held = heldKey(user);
+  const draft = found && fromStored(found);
   if (draft && Date.now() - draft.savedAt > maxAge) {
     releaseKey(user);
     await drafts.remove(id(user));
@@ -217,7 +246,8 @@ export async function discardOtherDrafts(user: string) {
 }
 
 export async function saveDraft(draft: Draft) {
-  await (await usable()).put(id(draft.user), { ...draft, savedAt: Date.now() });
+  const stored = await toStored({ ...draft, savedAt: Date.now() });
+  await (await usable()).put(id(draft.user), stored);
   if (draft.key !== null && heldKey(draft.user)?.key === draft.key) releaseKey(draft.user);
 }
 
