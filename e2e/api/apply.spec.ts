@@ -175,10 +175,17 @@ test('the deadline moved before the chosen start: the real 422 shows on the star
 }) => {
   const task = taskBy('Ap buy the medicine');
   await openForm(page, next(), task);
-  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(
-    Date.now() + 86_400_000,
-  );
-  await page.getByLabel('Start date').fill(tomorrow);
+  // Twelve hours ahead is inside the deadline the form loaded (24 h) and past the moved one (3 h), at any hour.
+  const start = new Date(Date.now() + 12 * 3_600_000);
+  const manila = { timeZone: 'Asia/Manila' } as const;
+  await page.getByLabel('Start date').fill(new Intl.DateTimeFormat('en-CA', manila).format(start));
+  await page
+    .getByLabel('Start time')
+    .fill(
+      new Intl.DateTimeFormat('en-GB', { ...manila, hour: '2-digit', minute: '2-digit' }).format(
+        start,
+      ),
+    );
   setDeadline(task, new Date(Date.now() + 3 * 3_600_000).toISOString());
   await send(page);
   await expect(
@@ -190,17 +197,17 @@ test('the deadline moved before the chosen start: the real 422 shows on the star
 test('request only: the 21st apply or withdrawal in an hour is a real 429 with a wait', async () => {
   const task = taskBy('Ap rate limit', 50);
   const session = await signInByRequest(next());
+  // On the hour, twelve to thirteen hours ahead: before the 24 h deadline at any time of day.
+  const start = new Date(Math.ceil((Date.now() + 12 * 3_600_000) / 3_600_000) * 3_600_000)
+    .toISOString()
+    .replace('.000Z', 'Z');
   const statuses: number[] = [];
   let retry: string | undefined;
   let first = '';
   for (let i = 0; i < 21; i++) {
     const answer = await session.api.post(`tasks/${task}/applications`, {
       headers: { 'X-CSRF-TOKEN': session.csrf },
-      multipart: {
-        earliest_start_at: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(
-          Date.now() + 86_400_000,
-        )}T10:00:00+08:00`,
-      },
+      multipart: { earliest_start_at: start },
     });
     statuses.push(answer.status());
     if (i === 0) first = await answer.text();

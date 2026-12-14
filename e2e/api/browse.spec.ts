@@ -215,7 +215,11 @@ test('a tampered cursor gets a real 422 and the list quietly starts again from p
       );
     })
     .toBe(true);
-  await expect(page.getByText('That’s every open task in Dumaguete.')).toBeVisible();
+  const end = page.getByText('That’s every open task in Dumaguete.');
+  await expect(async () => {
+    await page.mouse.wheel(0, 4000);
+    await expect(end).toBeVisible({ timeout: 1000 });
+  }).toPass();
   expect(await ours(page)).toEqual(seeded.map((task) => task.title).reverse());
   await expect(cards.first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tasks didn’t load' })).toHaveCount(0);

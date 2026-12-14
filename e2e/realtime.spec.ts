@@ -37,8 +37,11 @@ async function openAs(
   );
 }
 
+// Going live reads the task once to catch up, and that read can land just after the subscribe,
+// so callers that count reads start counting a moment later.
 async function subscribed(hub: FakeReverb, names: string[]) {
   await expect.poll(() => hub.subscribers(`private-${channel}`).sort()).toEqual([...names].sort());
+  await new Promise((settle) => setTimeout(settle, 1_000));
 }
 
 test('a system message on the channel makes both open task pages show the new status', async ({
