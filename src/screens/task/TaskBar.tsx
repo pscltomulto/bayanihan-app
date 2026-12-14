@@ -20,7 +20,7 @@ function state(task: TaskDetail, me: Me, online: boolean, t: TFunction): State {
   if (task.my_role === 'poster') {
     return {
       note: t('bar.yours', { count: task.applicant_count }),
-      to: '/my-tasks',
+      to: task.status === 'open' ? `/tasks/${task.ulid}/applicants` : '/my-tasks',
       label: t('bar.manage'),
     };
   }

@@ -84,7 +84,7 @@ describe('"I can do this" bar', () => {
     expect(region).toHaveTextContent('This is your task · 4 applied');
     expect(within(region).getByRole('link', { name: 'Manage my task' })).toHaveAttribute(
       'href',
-      '/my-tasks',
+      `/tasks/${taskDetail.ulid}/applicants`,
     );
   });
 
