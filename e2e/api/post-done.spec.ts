@@ -57,7 +57,7 @@ async function cameraJpeg(page: Page, seed: number) {
   return Buffer.from(base64, 'base64');
 }
 
-// The photos exactly as the form keeps them for upload; the multipart file part is this Blob unchanged.
+// The photos exactly as the form keeps them for upload; the multipart file part is these bytes unchanged.
 function draftPhotoSizes(page: Page) {
   return page.evaluate(
     () =>
@@ -67,8 +67,9 @@ function draftPhotoSizes(page: Page) {
           const all = open.result.transaction('drafts').objectStore('drafts').getAll();
           all.onsuccess = () => {
             open.result.close();
-            const drafts = all.result as { photos: { blob: Blob }[] }[];
-            resolve(drafts.flatMap((draft) => draft.photos.map((photo) => photo.blob.size)));
+            // Kept as bytes since Safari's private sessions refuse a Blob (506fe8e); the upload sends these bytes.
+            const drafts = all.result as { photos: { bytes: ArrayBuffer }[] }[];
+            resolve(drafts.flatMap((draft) => draft.photos.map((photo) => photo.bytes.byteLength)));
           };
         };
       }),
