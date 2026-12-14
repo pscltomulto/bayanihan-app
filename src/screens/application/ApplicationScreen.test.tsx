@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -35,6 +35,13 @@ function asked(answer: () => Response) {
 const refused = (status: number, code: string, extra: Record<string, unknown> = {}) =>
   HttpResponse.json({ message: code, code, errors: extra }, { status });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+});
+
 describe('waiting', () => {
   test('shows the task, what was sent, the questions and how many are left', async () => {
     mine({ note: 'Malapit lang ako.' });
@@ -48,6 +55,23 @@ describe('waiting', () => {
       'href',
       `/tasks/${workUlid}`,
     );
+  });
+
+  test('offline, the copy from this visit stays and withdrawing and questions wait', async () => {
+    mine();
+    await renderRoute(path);
+    await screen.findByText('6 applied');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(
+      await screen.findByText(
+        /^Saved at \d{1,2}:\d\d [AP]M\. Withdrawing and questions need a connection\.$/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Withdraw application' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send question' })).toBeDisabled();
   });
 
   test('a question is sent and joins the thread with the new count', async () => {

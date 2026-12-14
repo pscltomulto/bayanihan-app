@@ -37,7 +37,7 @@ function given(extra: Partial<Applicant> = {}, task = openPosterTask({ applicant
   return () => reads;
 }
 
-function accept(answer: () => Response) {
+function accept(answer: () => Response | Promise<Response>) {
   server.use(http.post(apiUrl(`/applications/${benApplicationUlid}/accept`), answer));
 }
 
@@ -45,6 +45,86 @@ const refused = (status: number, code: string) =>
   HttpResponse.json({ message: code, code, errors: {} }, { status });
 
 const pickButton = () => screen.findByRole('button', { name: 'Pick Ben for this task' });
+
+function questioning(
+  answer: () => Response,
+  thread = questions,
+  meta = { poster_questions: 1, worker_questions: 1, max_questions: 3 },
+) {
+  server.use(
+    http.get(apiUrl(`/applications/${benApplicationUlid}/messages`), () =>
+      HttpResponse.json({ data: thread, meta }),
+    ),
+    http.post(apiUrl(`/applications/${benApplicationUlid}/messages`), answer),
+  );
+}
+
+async function ask(text: string) {
+  const user = userEvent.setup();
+  await renderRoute(path);
+  await user.type(await screen.findByLabelText('Your question'), text);
+  await user.click(screen.getByRole('button', { name: 'Send question' }));
+}
+
+describe('the poster’s questions', () => {
+  test('masked text shows as the API sent it', async () => {
+    given();
+    questioning(
+      () => HttpResponse.json({}, { status: 500 }),
+      [
+        {
+          from: 'worker',
+          body: 'Text me at [number hidden] po',
+          created_at: '2027-01-13T06:05:00Z',
+        },
+      ],
+    );
+    await renderRoute(path);
+    expect(await screen.findByText('Text me at [number hidden] po')).toBeVisible();
+  });
+
+  test('a 422 CONTENT_BLOCKED marks the question without naming the word', async () => {
+    given();
+    questioning(() =>
+      HttpResponse.json(
+        { message: 'x', code: 'CONTENT_BLOCKED', errors: { fields: ['body'] } },
+        { status: 422 },
+      ),
+    );
+    await ask('x');
+    expect(
+      await screen.findByText('Please reword this; it has words we don’t allow.'),
+    ).toBeVisible();
+  });
+
+  test('a 429 counts down from Retry-After', async () => {
+    given();
+    questioning(() =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { retry_after: 250 } },
+        { status: 429, headers: { 'Retry-After': '250' } },
+      ),
+    );
+    await ask('Isa pa');
+    await waitFor(() =>
+      expect(document.querySelector('[data-countdown]')).toHaveTextContent(
+        /Too many messages\. Try again in 4:1\d\./,
+      ),
+    );
+  });
+
+  test('the third question used closes the box', async () => {
+    given({ poster_questions: 3 });
+    questioning(() => HttpResponse.json({}, { status: 500 }), questions, {
+      poster_questions: 3,
+      worker_questions: 1,
+      max_questions: 3,
+    });
+    await renderRoute(path);
+    expect(await screen.findByText('You’ve asked 3 questions')).toBeVisible();
+    expect(screen.queryByLabelText('Your question')).not.toBeInTheDocument();
+  });
+});
 
 describe('the applicant', () => {
   test('shows trust, experience, distance band, start, the full note, the questions and a profile link', async () => {
@@ -205,6 +285,31 @@ describe('picking', () => {
       ),
     );
     expect(within(sheet).getByRole('button', { name: 'Pick Ben' })).toBeDisabled();
+  });
+
+  test('while picking, the sheet stays open and its buttons wait', async () => {
+    given();
+    let release = () => {};
+    accept(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve(HttpResponse.json({ data: posterWorkTask('assigned') }));
+        }),
+    );
+    const user = userEvent.setup();
+    const { router } = await renderRoute(path);
+    await user.click(await pickButton());
+    const sheet = screen.getByRole('alertdialog', { name: 'Pick Ben S.?' });
+    await user.click(within(sheet).getByRole('button', { name: 'Pick Ben' }));
+    await waitFor(() =>
+      expect(within(sheet).getByRole('button', { name: 'Pick Ben' })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    );
+    expect(within(sheet).getByRole('button', { name: 'Not yet' })).toBeDisabled();
+    release();
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/tasks/${workUlid}`));
   });
 
   test('offline, Pick waits for a connection', async () => {

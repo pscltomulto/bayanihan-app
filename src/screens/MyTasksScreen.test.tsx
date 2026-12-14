@@ -123,6 +123,27 @@ describe('My tasks › Posted', () => {
     expect(screen.queryByText(/Pick by/)).not.toBeInTheDocument();
   });
 
+  test('loading shows a placeholder until the list arrives', async () => {
+    let release = () => {};
+    server.use(
+      http.get(
+        apiUrl('/me/tasks'),
+        () =>
+          new Promise<Response>((resolve) => {
+            release = () =>
+              resolve(
+                page([cardAs('01JC4T000000000000000000L1', 'Clean the roof gutter', 'open')]),
+              );
+          }),
+      ),
+    );
+    await renderRoute('/my-tasks');
+    expect(await screen.findByRole('status', { name: 'Loading your tasks' })).toBeVisible();
+    release();
+    expect(await screen.findByText('Clean the roof gutter')).toBeVisible();
+    expect(screen.queryByRole('status', { name: 'Loading your tasks' })).not.toBeInTheDocument();
+  });
+
   test('empty Open offers to post a task', async () => {
     list('/me/tasks', () => page([]));
     await renderRoute('/my-tasks');

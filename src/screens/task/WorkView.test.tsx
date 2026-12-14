@@ -202,6 +202,15 @@ describe('the poster', () => {
     ).toBeVisible();
   });
 
+  test('disputed: the poster reads that the team is looking and has nothing to confirm', async () => {
+    given(posterWorkTask('disputed'));
+    await renderRoute(path);
+    expect(
+      await screen.findByText('Our team is looking at this. The points are on hold.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Confirm and pay/ })).not.toBeInTheDocument();
+  });
+
   test('cancelled: the refund in the poster’s own words', async () => {
     given(
       posterWorkTask('cancelled', {

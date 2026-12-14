@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { chatPage, message, thread, workerTask, workUlid } from '@/test/msw/work';
 import { renderRoute } from '@/test/renderRoute';
+import type { LiveStatus } from '@/realtime/connect';
 import type { ChatMessage, ChatPage } from '@/tasks/types';
 
 vi.mock('@/lib/image/compress', () => ({
@@ -14,9 +15,17 @@ vi.mock('@/lib/image/compress', () => ({
     Promise.resolve(new File([file], 'photo.jpg', { type: 'image/jpeg' })),
 }));
 
+const channel = vi.hoisted((): { status: LiveStatus } => ({ status: 'polling' }));
+vi.mock('@/realtime/useTaskChannel', async (original) => ({
+  ...(await original<typeof import('@/realtime/useTaskChannel')>()),
+  useTaskChannel: () => channel.status,
+}));
+
 const path = `/tasks/${workUlid}/chat`;
 
 afterEach(() => {
+  channel.status = 'polling';
+  vi.useRealTimers();
   vi.restoreAllMocks();
   act(() => {
     window.dispatchEvent(new Event('online'));
@@ -26,17 +35,21 @@ afterEach(() => {
 function given(page: ChatPage = chatPage()) {
   const current = { page };
   const reads: string[] = [];
+  const gets: URL[] = [];
   server.use(
     http.get(apiUrl(`/tasks/${workUlid}`), () =>
       HttpResponse.json({ data: workerTask('in_progress') }),
     ),
-    http.get(apiUrl(`/tasks/${workUlid}/messages`), () => HttpResponse.json(current.page)),
+    http.get(apiUrl(`/tasks/${workUlid}/messages`), ({ request }) => {
+      gets.push(new URL(request.url));
+      return HttpResponse.json(current.page);
+    }),
     http.post(apiUrl(`/tasks/${workUlid}/messages/read`), async ({ request }) => {
       reads.push(((await request.json()) as { up_to: string }).up_to);
       return HttpResponse.json({ data: { unread_count: 0 } });
     }),
   );
-  return { current, reads };
+  return { current, reads, gets };
 }
 
 function sending(answer: (body: string | null, n: number) => Response | Promise<Response>) {
@@ -306,5 +319,139 @@ describe('after the task ends', () => {
       ),
     ).toBeVisible();
     expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument();
+  });
+});
+
+describe('loading, older pages, photos and the connection', () => {
+  test('loading says so until the thread arrives', async () => {
+    given();
+    let release = () => {};
+    server.use(
+      http.get(
+        apiUrl(`/tasks/${workUlid}/messages`),
+        () =>
+          new Promise<Response>((resolve) => {
+            release = () => resolve(HttpResponse.json(chatPage()));
+          }),
+      ),
+    );
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    expect(screen.getByText('Loading the chat')).toBeVisible();
+    release();
+    expect(await screen.findByText('Nasa gate na po ako')).toBeVisible();
+    expect(screen.queryByText('Loading the chat')).not.toBeInTheDocument();
+  });
+
+  test('older messages load from next_cursor and go above', async () => {
+    const older = message(
+      '01JC4MSG00000000000000M000',
+      'poster',
+      'Kumusta po?',
+      '2027-01-13T10:00:00Z',
+    );
+    const { gets } = given(chatPage(thread, { next_cursor: 'c2' }));
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), ({ request }) => {
+        const url = new URL(request.url);
+        gets.push(url);
+        return HttpResponse.json(
+          url.searchParams.get('cursor') === 'c2'
+            ? chatPage([older])
+            : chatPage(thread, { next_cursor: 'c2' }),
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.click(await screen.findByRole('button', { name: 'Load older messages' }));
+    await waitFor(async () => expect((await bubbles())[0]).toContain('Kumusta po?'));
+    expect(gets.some((url) => url.searchParams.get('cursor') === 'c2')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Load older messages' })).not.toBeInTheDocument();
+  });
+
+  test('a photo shows its upload, then the server’s image', async () => {
+    given();
+    let release = () => {};
+    server.use(
+      http.post(
+        apiUrl(`/tasks/${workUlid}/messages`),
+        ({ request }) =>
+          new Promise<Response>((resolve) => {
+            release = () => {
+              const response = created(
+                message('01JC4MSG00000000000000M050', 'worker', null, new Date().toISOString(), {
+                  type: 'image',
+                  image_url: 'http://localhost:8000/api/v1/tasks/x/messages/M050/image?signature=s',
+                }),
+              );
+              Object.entries(cors(request)).forEach(([key, value]) =>
+                response.headers.set(key, value),
+              );
+              resolve(response);
+            };
+          }),
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.upload(
+      await screen.findByLabelText('Send a photo'),
+      new File(['x'], 'p.jpg', { type: 'image/jpeg' }),
+    );
+    expect(await screen.findByText(/^Sending \d+%$/)).toBeVisible();
+    release();
+    expect(await screen.findByRole('img', { name: 'Your photo' })).toBeVisible();
+    expect(screen.queryByText(/^Sending/)).not.toBeInTheDocument();
+  });
+
+  test('an expired photo link reads the thread again once', async () => {
+    const { gets } = given(
+      chatPage([
+        message('01JC4MSG00000000000000M060', 'poster', null, '2027-01-14T23:20:00Z', {
+          type: 'image',
+          image_url: 'http://localhost:8000/expired.jpg',
+        }),
+      ]),
+    );
+    await renderRoute(path);
+    const photo = await screen.findByRole('img', { name: 'Photo from Ana' });
+    const before = gets.length;
+    fireEvent.error(photo);
+    await waitFor(() => expect(gets.length).toBe(before + 1));
+    fireEvent.error(await screen.findByRole('img', { name: 'Photo from Ana' }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(gets.length).toBe(before + 1);
+  });
+
+  test('live: no polling', async () => {
+    channel.status = 'live';
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { gets } = given();
+    await renderRoute(path);
+    await screen.findByText('Nasa gate na po ako');
+    const before = gets.length;
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    expect(gets.length).toBe(before);
+    expect(screen.queryByText(/^Reconnecting/)).not.toBeInTheDocument();
+  });
+
+  test('reconnecting says new messages may be late', async () => {
+    channel.status = 'reconnecting';
+    given();
+    await renderRoute(path);
+    expect(
+      await screen.findByText('Reconnecting… new messages may take a few seconds'),
+    ).toBeVisible();
+  });
+
+  test('without the socket the thread is read every 15 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { gets } = given();
+    await renderRoute(path);
+    await screen.findByText('Nasa gate na po ako');
+    const before = gets.length;
+    await act(() => vi.advanceTimersByTimeAsync(15_500));
+    await waitFor(() => expect(gets.length).toBeGreaterThan(before));
   });
 });

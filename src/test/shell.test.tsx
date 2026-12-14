@@ -144,12 +144,19 @@ describe('app shell', () => {
   });
 
   test.each([
-    ['/my-tasks', 'My tasks'],
     ['/wallet', 'Wallet'],
     ['/notifications', 'Notifications'],
   ])('%s shows the %s placeholder with no data', async (path, title) => {
     await renderRoute(path);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getByText('This screen is being built.')).toBeInTheDocument();
+  });
+
+  test('/my-tasks is the real screen now, with its Posted and Applied tabs', async () => {
+    await renderRoute('/my-tasks');
+    expect(screen.getByRole('heading', { level: 1, name: 'My tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: 'Posted' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Applied' })).toBeInTheDocument();
+    expect(screen.queryByText('This screen is being built.')).not.toBeInTheDocument();
   });
 });

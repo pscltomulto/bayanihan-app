@@ -169,6 +169,92 @@ describe('Start task', () => {
     expect(within(sheet).getByRole('button', { name: 'Start task' })).toBeDisabled();
   });
 
+  test('up to 4 before photos, then the picker says it is full', async () => {
+    taskIs(workerTask('assigned'));
+    removeGeolocation();
+    const sent = posting('start', () => HttpResponse.json({ data: workerTask('in_progress') }));
+    const user = userEvent.setup();
+    const sheet = await openSheet(user);
+    for (let n = 1; n <= 4; n++) await addPhoto(user, n);
+    expect(within(sheet).queryByLabelText(/Add a photo/)).not.toBeInTheDocument();
+    expect(within(sheet).getByText('4 of 4. Remove one to add another.')).toBeVisible();
+    await user.click(within(sheet).getByRole('button', { name: 'Start task' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.files).toHaveLength(4);
+  });
+
+  test('a file that is not a photo is refused in the sheet', async () => {
+    taskIs(workerTask('assigned'));
+    const user = userEvent.setup({ applyAccept: false });
+    const sheet = await openSheet(user);
+    await user.upload(
+      within(sheet)
+        .getByLabelText(/Add a photo/)
+        .closest('label')!
+        .querySelector('input')!,
+      new File(['x'], 'notes.txt', { type: 'text/plain' }),
+    );
+    expect(
+      await within(sheet).findByText(
+        'That photo is over 5 MB or not a photo. Pick a smaller one (jpg, png or webp).',
+      ),
+    ).toBeVisible();
+  });
+
+  test('a location that times out still starts, without a reading', async () => {
+    taskIs(workerTask('assigned'));
+    mockGeolocation({ code: 3 });
+    const sent = posting('start', () => HttpResponse.json({ data: workerTask('in_progress') }));
+    const user = userEvent.setup();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole('button', { name: 'Start task' }));
+    expect(await screen.findByText('Started. Ana has been told.')).toBeVisible();
+    expect(sent[0]).toEqual({ fields: {}, files: [] });
+  });
+
+  test('while starting, the button shows the upload and the sheet stays open', async () => {
+    taskIs(workerTask('assigned'));
+    removeGeolocation();
+    let release = () => {};
+    server.use(
+      http.post(
+        apiUrl(`/tasks/${workUlid}/start`),
+        ({ request }) =>
+          new Promise<Response>((resolve) => {
+            release = () =>
+              resolve(
+                HttpResponse.json({ data: workerTask('in_progress') }, { headers: cors(request) }),
+              );
+          }),
+      ),
+    );
+    const user = userEvent.setup();
+    const sheet = await openSheet(user);
+    await user.click(within(sheet).getByRole('button', { name: 'Start task' }));
+    const busy = await within(sheet).findByRole('button', { name: /^Starting · \d+%$/ });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expect(within(sheet).getByRole('button', { name: 'Not yet' })).toBeDisabled();
+    release();
+    expect(await screen.findByText('Started. Ana has been told.')).toBeVisible();
+  });
+
+  test('a 422 on a photo asks for another', async () => {
+    taskIs(workerTask('assigned'));
+    removeGeolocation();
+    posting('start', () =>
+      refused(422, 'VALIDATION_FAILED', { 'before_photos.0': ['The file is too large.'] }),
+    );
+    const user = userEvent.setup();
+    const sheet = await openSheet(user);
+    await addPhoto(user, 1);
+    await user.click(within(sheet).getByRole('button', { name: 'Start task' }));
+    expect(
+      await within(sheet).findByText(
+        'A photo is over 5 MB or not a JPG, PNG or WebP. Pick another.',
+      ),
+    ).toBeVisible();
+  });
+
   test('offline, Start waits for a connection', async () => {
     taskIs(workerTask('assigned'));
     await renderRoute(`/tasks/${workUlid}`);
@@ -289,6 +375,75 @@ describe('Send photos of the work', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'This task changed' });
     await user.click(within(dialog).getByRole('button', { name: 'Back to the task' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/tasks/${workUlid}`));
+  });
+
+  test('while sending, a progress bar shows and the button says how far', async () => {
+    taskIs(workerTask('in_progress', { proof_photos_required: false }));
+    removeGeolocation();
+    let release = () => {};
+    server.use(
+      http.post(
+        apiUrl(`/tasks/${workUlid}/proof`),
+        ({ request }) =>
+          new Promise<Response>((resolve) => {
+            release = () =>
+              resolve(
+                HttpResponse.json(
+                  { data: workerTask('proof_submitted') },
+                  { headers: cors(request) },
+                ),
+              );
+          }),
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(proofPath);
+    await addPhoto(user, 1);
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByRole('progressbar', { name: /^Sending · \d+%$/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Sending · \d+%$/ })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expect(screen.getByText('Keep this screen open.')).toBeVisible();
+    release();
+    expect(await screen.findByText('Sent. Ana has been told.')).toBeVisible();
+  });
+
+  test('offline, the photos are kept and Send waits for signal', async () => {
+    taskIs(workerTask('in_progress', { proof_photos_required: false }));
+    const user = userEvent.setup();
+    await renderRoute(proofPath);
+    await addPhoto(user, 1);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(
+      await screen.findByText('Offline. Your photos are kept; send when you have signal.'),
+    ).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Photo 1' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeDisabled();
+  });
+
+  test('a 429 counts down with Send off', async () => {
+    taskIs(workerTask('in_progress', { proof_photos_required: false }));
+    removeGeolocation();
+    posting('proof', () =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { retry_after: 42 } },
+        { status: 429, headers: { 'Retry-After': '42' } },
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(proofPath);
+    await user.click(await screen.findByRole('button', { name: 'Send report' }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-countdown]')).toHaveTextContent(
+        /Too many actions just now\. Try again in 0:4\d\./,
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeDisabled();
   });
 
   test('a task not in progress has no form', async () => {

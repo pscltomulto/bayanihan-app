@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -99,6 +99,132 @@ describe('the list', () => {
     expect(
       await screen.findByText('Your worker dropped out before starting. Pick someone else.'),
     ).toBeVisible();
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+});
+
+describe('the header and the list’s own states', () => {
+  const header = () =>
+    screen.getByRole('heading', { name: openPosterTask().title }).closest('section')!;
+
+  test('full reads the count against 15', async () => {
+    given(
+      [ben],
+      {},
+      openPosterTask({
+        applicant_count: 15,
+        applications_open: false,
+        applications_closed_reason: 'full',
+      }),
+    );
+    await renderRoute(path);
+    await names();
+    expect(header()).toHaveTextContent('Full · 15 of 15');
+  });
+
+  test('closed by the poster says so', async () => {
+    given(
+      [ben],
+      {},
+      openPosterTask({
+        applicant_count: 1,
+        applications_open: false,
+        applications_closed_reason: 'poster_closed',
+      }),
+    );
+    await renderRoute(path);
+    await names();
+    expect(header()).toHaveTextContent('Closed by you');
+  });
+
+  test('inside the last 6 hours before the pick-by time the chip says how long is left', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-15T00:00:00Z') });
+    given([ben], {}, openPosterTask({ applicant_count: 1, deadline_at: '2027-01-15T09:00:00Z' }));
+    await renderRoute(path);
+    await names();
+    expect(header()).toHaveTextContent(/Pick by Today, 11:00 AM · 3 h left/);
+  });
+
+  test('loading says so until the list arrives', async () => {
+    let release = () => {};
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({ data: openPosterTask({ applicant_count: 1 }) }),
+      ),
+      http.get(
+        apiUrl(`/tasks/${workUlid}/applications`),
+        () =>
+          new Promise<Response>((resolve) => {
+            release = () =>
+              resolve(
+                HttpResponse.json({
+                  data: [ben],
+                  meta: { sort: 'best_match', count: 1, shortlist_count: 0, max_shortlist: 5 },
+                }),
+              );
+          }),
+      ),
+    );
+    await renderRoute(path);
+    await screen.findByRole('heading', { name: openPosterTask().title });
+    expect(screen.getByText('Loading the applicants')).toBeVisible();
+    release();
+    expect(await names()).toEqual(['Ben S.']);
+  });
+
+  test('an error offers Try again, which asks once more', async () => {
+    let calls = 0;
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({ data: openPosterTask({ applicant_count: 1 }) }),
+      ),
+      http.get(apiUrl(`/tasks/${workUlid}/applications`), () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json(
+              { message: 'Bad request.', code: 'BAD_REQUEST', errors: {} },
+              { status: 400 },
+            )
+          : HttpResponse.json({
+              data: [ben],
+              meta: { sort: 'best_match', count: 1, shortlist_count: 0, max_shortlist: 5 },
+            });
+      }),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    expect(
+      await screen.findByRole('heading', { name: 'Couldn’t load the applicants' }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await names()).toEqual(['Ben S.']);
+  });
+
+  test('offline, the list from this visit stays and the menu waits for a connection', async () => {
+    given([ben]);
+    await renderRoute(path);
+    await names();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(
+      await screen.findByText(
+        /^Applicants as of \d{1,2}:\d\d [AP]M\. Picking needs a connection\.$/,
+      ),
+    ).toBeVisible();
+    expect(await names()).toEqual(['Ben S.']);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }));
+    for (const name of ['Close applications', 'Cancel task']) {
+      expect(await screen.findByRole('menuitem', { name })).toHaveAttribute('data-disabled');
+    }
   });
 });
 

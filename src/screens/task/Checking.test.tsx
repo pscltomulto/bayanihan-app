@@ -65,6 +65,31 @@ describe('Confirm and pay', () => {
     );
   });
 
+  test('while confirming, the sheet stays open and its buttons wait', async () => {
+    given(posterWorkTask('proof_submitted'));
+    let release = () => {};
+    server.use(
+      http.post(
+        apiUrl(`/tasks/${workUlid}/confirm`),
+        () =>
+          new Promise<Response>((resolve) => {
+            release = () => resolve(HttpResponse.json({ data: posterWorkTask('completed') }));
+          }),
+      ),
+    );
+    const { user, dialog } = await openSheet();
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm and pay' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: /Confirm/ })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    );
+    expect(within(dialog).getByRole('button', { name: 'Not yet' })).toBeDisabled();
+    release();
+    expect(await screen.findByText('Ben has been paid 380 pts.')).toBeVisible();
+  });
+
   test('already paid automatically: the 200 says so, nothing more', async () => {
     given(posterWorkTask('proof_submitted'));
     confirming(() =>
