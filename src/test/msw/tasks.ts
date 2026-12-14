@@ -169,6 +169,16 @@ export const taskDetail: PublicTask = {
   my_role: null,
   my_application: null,
   proof_photos_required: true,
+  started_at: null,
+  proof_submitted_at: null,
+  auto_release_at: null,
+  completed_at: null,
+  completed_by: null,
+  worker: null,
+  work: null,
+  chat_channel: null,
+  cancel_request: null,
+  dispute: null,
   created_at: '2026-11-25T01:00:00Z',
 };
 
@@ -200,6 +210,13 @@ export const posterTask: PosterTask = {
   my_role: 'poster',
   moderation: 'clean',
   location: { ...exactPin, landmark: 'Green gate across the chapel', address_text: 'Purok 2' },
+  work: { note: null, before_photos: [], after_photos: [] },
+  applications_closed_reason: null,
+  reopen_count: 0,
+  checkin: { start_distance_m: null, proof_distance_m: null, flagged: false },
+  no_start_cancel_at: null,
+  cancel_reason: null,
+  cancelled_at: null,
 };
 
 export const quoteExample: Quote = {

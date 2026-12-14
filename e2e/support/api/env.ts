@@ -6,6 +6,24 @@ export const appUrl = process.env.E2E_APP_URL ?? 'http://localhost:4173';
 export const apiDir = resolve(process.env.BAYANIHAN_API_DIR ?? '../bayanihan-api');
 export const e2eDatabase = process.env.E2E_DB_DATABASE ?? 'bayanihan_e2e';
 
+// Test-only Reverb app on 8081, so it never meets a developer's own Reverb (8080). The same values
+// build the app, so CI's fake Reverb and the local real one are reached at one address.
+export const reverb = {
+  appId: 'bayanihan-e2e',
+  key: 'bayanihan-e2e-key',
+  secret: 'bayanihan-e2e-secret',
+  host: 'localhost',
+  port: 8081,
+  scheme: 'http',
+} as const;
+
+export const appBuildEnv: Record<string, string> = {
+  VITE_REVERB_KEY: reverb.key,
+  VITE_REVERB_HOST: reverb.host,
+  VITE_REVERB_PORT: String(reverb.port),
+  VITE_REVERB_SCHEME: reverb.scheme,
+};
+
 const herdBin = resolve(homedir(), 'Library/Application Support/Herd/bin');
 
 // Only the e2e API process writes here, so reading codes from it can't race another local API.
@@ -24,7 +42,16 @@ export const apiEnv: Record<string, string> = {
   QUEUE_CONNECTION: 'sync',
   OTP_DRIVER: 'log',
   PUSH_DRIVER: 'log',
-  BROADCAST_CONNECTION: 'log',
+  BROADCAST_CONNECTION: 'reverb',
+  REVERB_APP_ID: reverb.appId,
+  REVERB_APP_KEY: reverb.key,
+  REVERB_APP_SECRET: reverb.secret,
+  // The API posts each broadcast to Reverb itself; 127.0.0.1 is where reverb:start listens.
+  REVERB_HOST: '127.0.0.1',
+  REVERB_PORT: String(reverb.port),
+  REVERB_SCHEME: reverb.scheme,
+  REVERB_SERVER_HOST: '127.0.0.1',
+  REVERB_SERVER_PORT: String(reverb.port),
   SESSION_DRIVER: 'redis',
   CACHE_STORE: 'redis',
   REDIS_DB: '14',

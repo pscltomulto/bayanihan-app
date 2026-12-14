@@ -38,6 +38,27 @@ export type ApplicationStatus =
 export type TaskStatus =
   'open' | 'assigned' | 'in_progress' | 'proof_submitted' | 'disputed' | 'completed' | 'cancelled';
 
+export type WorkBlock = {
+  note: string | null;
+  before_photos: TaskPhoto[];
+  after_photos: TaskPhoto[];
+};
+
+export type CancelRequest = {
+  requested_by: 'poster' | 'worker' | null;
+  requested_at: string | null;
+  cooldown_until: string | null;
+};
+
+export type DisputeBlock = {
+  ulid: string;
+  status: string;
+  reason: string;
+  opened_by: 'poster' | 'worker';
+  response_due_at: string;
+  decision_due_at: string;
+};
+
 // What anyone signed in may be sent. It has no exact pin by design (golden rule 7).
 export type PublicTask = {
   ulid: string;
@@ -59,6 +80,17 @@ export type PublicTask = {
   my_role: 'poster' | 'worker' | null;
   my_application: { ulid: string; status: ApplicationStatus } | null;
   proof_photos_required: boolean;
+  started_at: string | null;
+  proof_submitted_at: string | null;
+  auto_release_at: string | null;
+  completed_at: string | null;
+  completed_by: 'poster' | 'system' | null;
+  // The rest is sent to the poster and the picked worker only; null for everyone else.
+  worker: UserBlock | null;
+  work: WorkBlock | null;
+  chat_channel: string | null;
+  cancel_request: CancelRequest | null;
+  dispute: DisputeBlock | null;
   created_at: string;
 };
 
@@ -69,17 +101,83 @@ export type ExactLocation = {
   address_text: string | null;
 };
 
+export type Checkin = {
+  start_distance_m: number | null;
+  proof_distance_m: number | null;
+  flagged: boolean;
+};
+
 export type PosterTask = PublicTask & {
   my_role: 'poster';
   moderation: 'clean' | 'held' | 'hidden';
   location: ExactLocation;
+  applications_closed_reason: 'full' | 'poster_closed' | 'accepted' | null;
+  reopen_count: number;
+  checkin: Checkin;
+  no_start_cancel_at: string | null;
+  cancel_reason: string | null;
+  cancelled_at: string | null;
 };
 
-export type TaskDetail = PublicTask | PosterTask;
+// The picked worker gets the exact pin only until the API hides it again.
+export type WorkerTask = PublicTask & { my_role: 'worker'; location?: ExactLocation };
+
+export type TaskDetail = PublicTask | PosterTask | WorkerTask;
 
 export function isPosterTask(task: TaskDetail): task is PosterTask {
   return task.my_role === 'poster' && 'location' in task;
 }
+
+export type MyTaskCard = FeedTask & { status: TaskStatus; moderation?: PosterTask['moderation'] };
+
+export type DistanceBand = 'under_1_km' | '1_3_km' | '3_5_km' | 'over_5_km' | null;
+
+export type QuestionCounts = {
+  poster_questions: number;
+  worker_questions: number;
+  max_questions: number;
+};
+
+export type Applicant = QuestionCounts & {
+  ulid: string;
+  status: ApplicationStatus;
+  note: string | null;
+  earliest_start_at: string;
+  distance_band: DistanceBand;
+  category_done: number;
+  shortlisted: boolean;
+  photos: TaskPhoto[];
+  worker: (UserBlock & { tasks_done: number }) | null;
+  created_at: string;
+  decided_at: string | null;
+};
+
+export type MyApplication = QuestionCounts & {
+  ulid: string;
+  status: ApplicationStatus;
+  note: string | null;
+  earliest_start_at: string;
+  photos: TaskPhoto[];
+  task: { ulid: string; title: string; points: number; deadline_at: string };
+  created_at: string;
+  decided_at: string | null;
+};
+
+export type Question = { from: 'poster' | 'worker'; body: string; created_at: string };
+
+export type ChatMessage = {
+  ulid: string;
+  from: 'poster' | 'worker' | 'system';
+  type: string;
+  body: string | null;
+  image_url: string | null;
+  created_at: string;
+};
+
+export type ChatPage = {
+  data: ChatMessage[];
+  meta: { next_cursor: string | null; unread_count: number; locked_at: string | null };
+};
 
 export type Quote = {
   points: number;

@@ -3,6 +3,14 @@ import { meExample } from './fixtures';
 import { apiUrl } from './handlers';
 import { takeUnhandledRequests } from './server';
 import { feedTasks, posterTask, quoteExample, taskDetail } from './tasks';
+import {
+  applicants,
+  chatChannel,
+  openPublicTask,
+  posterWorkTask,
+  workerTask,
+  workUlid,
+} from './work';
 
 async function get(path: string) {
   const response = await fetch(apiUrl(path), { credentials: 'include' });
@@ -45,5 +53,29 @@ describe('the API stand-in', () => {
   test('no non-party task example carries an exact pin', () => {
     expect(taskDetail).not.toHaveProperty('location');
     for (const task of feedTasks) expect(task).not.toHaveProperty('location');
+  });
+
+  test('answers the I6 endpoints in the shapes of the API resources', async () => {
+    expect((await get('/me/applications')).body).toMatchObject({ meta: { next_cursor: null } });
+    expect((await get('/me/jobs')).body.data).toEqual([
+      expect.objectContaining({ status: 'assigned', is_mine: false }),
+    ]);
+    expect((await get(`/tasks/${workUlid}/applications`)).body).toMatchObject({
+      data: applicants,
+      meta: { sort: 'best_match', count: 2, shortlist_count: 0, max_shortlist: 5 },
+    });
+    expect((await get(`/tasks/${workUlid}/messages`)).body).toMatchObject({
+      meta: { next_cursor: null, unread_count: 0, locked_at: null },
+    });
+  });
+
+  test('only the two parties carry the exact pin and the chat channel, and no applicant has standing', () => {
+    expect(workerTask('assigned')).toMatchObject({ chat_channel: chatChannel });
+    expect(workerTask('assigned').location).toBeDefined();
+    expect(workerTask('cancelled')).not.toHaveProperty('location');
+    expect(posterWorkTask('assigned').location).toBeDefined();
+    expect(openPublicTask()).not.toHaveProperty('location');
+    expect(openPublicTask()).toMatchObject({ chat_channel: null, worker: null, work: null });
+    for (const row of applicants) expect(row).not.toHaveProperty('standing');
   });
 });

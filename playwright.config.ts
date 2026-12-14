@@ -1,6 +1,14 @@
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { apiDir, apiEnv, apiUrl, assertSafeTarget, e2eLog } from './e2e/support/api/env';
+import {
+  apiDir,
+  apiEnv,
+  apiUrl,
+  appBuildEnv,
+  assertSafeTarget,
+  e2eLog,
+  reverb,
+} from './e2e/support/api/env';
 
 const port = 4173;
 const withApi = !!process.env.E2E_API;
@@ -51,7 +59,7 @@ export default defineConfig({
       // An already running preview may have been built for another API, so the API run always builds its own.
       reuseExistingServer: !process.env.CI && !withApi,
       timeout: 120_000,
-      env: { VITE_API_URL: apiUrl },
+      env: { VITE_API_URL: apiUrl, ...appBuildEnv },
     },
     ...(withApi
       ? [
@@ -62,6 +70,15 @@ export default defineConfig({
             cwd: join(apiDir, 'public'),
             env: apiEnv,
             url: `${apiUrl}/api/v1/health`,
+            reuseExistingServer: false,
+            timeout: 60_000,
+          },
+          {
+            // Every write that broadcasts posts to Reverb inside the request (sync queue), so it must be up first.
+            command: `php artisan reverb:start --host=127.0.0.1 --port=${reverb.port} 2>> '${e2eLog}'`,
+            cwd: apiDir,
+            env: apiEnv,
+            url: `http://127.0.0.1:${reverb.port}/up`,
             reuseExistingServer: false,
             timeout: 60_000,
           },

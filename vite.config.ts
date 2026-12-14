@@ -104,7 +104,13 @@ export default defineConfig(({ command, mode }) => {
       testTimeout: 20_000,
       css: true,
       // The stand-in API answers on this origin; a developer's .env.local must not move the tests elsewhere.
-      env: { VITE_API_URL: 'http://localhost:8000' },
+      env: {
+        VITE_API_URL: 'http://localhost:8000',
+        VITE_REVERB_KEY: 'test-key',
+        VITE_REVERB_HOST: 'localhost',
+        VITE_REVERB_PORT: '8081',
+        VITE_REVERB_SCHEME: 'http',
+      },
     },
   };
 });

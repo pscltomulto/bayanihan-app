@@ -1,7 +1,8 @@
 import { setupServer } from 'msw/node';
 import { handlers } from './handlers';
+import { workHandlers } from './work';
 
-export const server = setupServer(...handlers);
+export const server = setupServer(...handlers, ...workHandlers);
 
 let unhandled: string[] = [];
 
