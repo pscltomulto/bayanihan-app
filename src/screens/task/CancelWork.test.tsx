@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { benApplicationUlid, posterWorkTask, workerTask, workUlid } from '@/test/msw/work';
@@ -11,7 +12,13 @@ import type { CancelRequest, TaskDetail } from '@/tasks/types';
 const path = `/tasks/${workUlid}`;
 const askedAt = '2027-01-14T22:52:00Z';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+});
 
 function given(task: TaskDetail) {
   const current = { task };
@@ -267,5 +274,52 @@ describe('cancelling without the worker', () => {
         sentence(/^Ben has until 15 Jan, 7:00 PM to start\. Before then, ask Ben to cancel\.$/),
       ),
     ).toBeVisible();
+  });
+});
+
+describe('waits', () => {
+  test('a 429 counts down, and the answer buttons wait', async () => {
+    given(
+      posterWorkTask('assigned', {
+        cancel_request: request({ requested_by: 'worker', requested_at: askedAt }),
+      }),
+    );
+    answering('delete', `/tasks/${workUlid}/cancel-request`, () =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { retry_after: 42 } },
+        { status: 429, headers: { 'Retry-After': '42' } },
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    const banner = await screen.findByRole('region', { name: 'Ben asked to cancel' });
+    await user.click(within(banner).getByRole('button', { name: 'Keep the task' }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-countdown]')).toHaveTextContent(
+        /Too many actions just now\. Try again in 0:4\d\./,
+      ),
+    );
+    expect(within(banner).getByRole('button', { name: 'Agree to cancel' })).toBeDisabled();
+  });
+
+  test('offline, cancelling waits for a connection', async () => {
+    given(
+      workerTask('assigned', {
+        cancel_request: request({ requested_by: 'worker', requested_at: askedAt }),
+      }),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    const pending = await screen.findByRole('region', { name: 'Waiting for Ana' });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(await screen.findByText('Cancelling needs a connection.')).toBeVisible();
+    expect(within(pending).getByRole('button', { name: 'Withdraw request' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Ask Ana to cancel' })).toHaveAttribute(
+      'data-disabled',
+    );
   });
 });

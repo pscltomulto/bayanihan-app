@@ -110,7 +110,7 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
 
   return (
     <>
-      <div className="float-right -mt-2 -mr-2">
+      <div className="-mt-2 -mr-2 flex justify-end">
         <DropdownMenu.Root>
           <DropdownMenu.Trigger
             aria-label={t('cancelWork.more')}
@@ -168,15 +168,20 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
 
       {notice && <Notice>{notice}</Notice>}
       {!dialog && decisions.notice}
+      {!online && (mine || theirs) && (
+        <p role="status" className="m-0 mb-2 text-[0.875rem] text-fg">
+          {t('cancelWork.offline')}
+        </p>
+      )}
 
       {mine && request?.requested_at && (
         <section
           aria-label={t('cancelWork.pendingTitle', { name: other })}
           className="mb-3 rounded-card border border-line bg-card px-3 py-2.5"
         >
-          <h3 className="m-0 text-[0.9375rem] font-bold">
+          <h2 className="m-0 text-[0.9375rem] font-bold">
             {t('cancelWork.pendingTitle', { name: other })}
-          </h3>
+          </h2>
           <p className="m-0 mt-1 text-[0.875rem]">
             <Trans
               i18nKey="cancelWork.pending"
@@ -200,9 +205,9 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
           aria-label={t('cancelWork.askedTitle', { name: other })}
           className="mb-3 rounded-card border border-warn bg-warn-soft px-3 py-2.5 text-warn-ink"
         >
-          <h3 className="m-0 text-[0.9375rem] font-bold">
+          <h2 className="m-0 text-[0.9375rem] font-bold">
             {t('cancelWork.askedTitle', { name: other })}
-          </h3>
+          </h2>
           <p className="m-0 mt-1 text-[0.875rem]">
             <Trans
               i18nKey={poster ? 'cancelWork.askedPoster' : 'cancelWork.askedWorker'}
