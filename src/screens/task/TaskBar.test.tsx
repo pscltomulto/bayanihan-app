@@ -55,7 +55,7 @@ describe('"I can do this" bar', () => {
     expect(region).toHaveTextContent(/You applied\. The poster picks someone before /);
     expect(within(region).getByRole('link', { name: 'See my application' })).toHaveAttribute(
       'href',
-      '/my-tasks',
+      '/applications/01JBH0A1',
     );
   });
 

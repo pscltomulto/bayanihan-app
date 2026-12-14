@@ -31,7 +31,7 @@ function state(task: TaskDetail, me: Me, online: boolean, t: TFunction): State {
   if (application === 'pending' || application === 'accepted' || task.my_role === 'worker') {
     return {
       note: t('bar.applied', { when: deadlineLong(task.deadline_at) }),
-      to: '/my-tasks',
+      to: task.my_application ? `/applications/${task.my_application.ulid}` : '/my-tasks',
       label: t('bar.seeApplication'),
     };
   }

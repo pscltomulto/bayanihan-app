@@ -180,6 +180,13 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Apply', sub: true, ownOfflineBanner: true },
                   },
                   {
+                    path: 'applications/:ulid',
+                    lazy: {
+                      Component: () => ulidOnly(import('@/screens/application/ApplicationScreen')),
+                    },
+                    handle: { title: 'Your application', sub: true, ownOfflineBanner: true },
+                  },
+                  {
                     path: 'users/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/user/UserScreen')),
