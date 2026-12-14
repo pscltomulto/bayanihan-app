@@ -8,7 +8,15 @@ import { primaryButton } from '@/screens/auth/AuthScreen';
 import { points } from '@/tasks/format';
 import type { TaskPhoto } from '@/tasks/types';
 
-function Photo({ url, className }: { url: string; className?: string }) {
+function Photo({
+  url,
+  className,
+  onBroken,
+}: {
+  url: string;
+  className?: string;
+  onBroken?: () => void;
+}) {
   const { t } = useTranslation();
   const [broken, setBroken] = useState(false);
   if (broken) {
@@ -28,13 +36,24 @@ function Photo({ url, className }: { url: string; className?: string }) {
     <img
       src={url}
       alt=""
-      onError={() => setBroken(true)}
+      onError={() => {
+        setBroken(true);
+        onBroken?.();
+      }}
       className={cn('object-cover', className)}
     />
   );
 }
 
-export function Photos({ photos }: { photos: TaskPhoto[] }) {
+export function Photos({
+  photos,
+  label = 'detail.photo',
+  onBroken,
+}: {
+  photos: TaskPhoto[];
+  label?: 'detail.photo' | 'applicant.photo';
+  onBroken?: () => void;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -48,14 +67,14 @@ export function Photos({ photos }: { photos: TaskPhoto[] }) {
           <li key={photo.url} className="flex-none">
             <button
               type="button"
-              aria-label={t('detail.photo', { n: index + 1, count })}
+              aria-label={t(label, { n: index + 1, count })}
               onClick={(event) => {
                 opener.current = event.currentTarget;
                 setOpen(index);
               }}
               className="block size-24 overflow-hidden rounded-control"
             >
-              <Photo url={photo.url} className="size-24" />
+              <Photo url={photo.url} className="size-24" onBroken={onBroken} />
             </button>
           </li>
         ))}
@@ -79,7 +98,7 @@ export function Photos({ photos }: { photos: TaskPhoto[] }) {
                 <X size={24} aria-hidden="true" />
               </Dialog.Close>
               <Dialog.Title className="m-0 text-[1rem] font-semibold">
-                {open !== null && t('detail.photo', { n: open + 1, count })}
+                {open !== null && t(label, { n: open + 1, count })}
               </Dialog.Title>
             </div>
             <div className="relative grid min-h-0 flex-1 place-items-center px-2">
@@ -87,6 +106,7 @@ export function Photos({ photos }: { photos: TaskPhoto[] }) {
                 <Photo
                   key={current.url}
                   url={current.url}
+                  onBroken={onBroken}
                   className="max-h-full max-w-full rounded-control object-contain"
                 />
               )}

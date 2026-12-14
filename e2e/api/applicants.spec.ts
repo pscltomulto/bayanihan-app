@@ -91,3 +91,34 @@ test('Cancel task refunds the held points and tells the applicant', async ({ pag
   expect(walletOf(ana)).toEqual(before);
   expect(applicationStatus(application)).not.toBe('pending');
 });
+
+test('done when: a real pick assigns the task and the other applicant reads “Not picked”', async ({
+  page,
+}) => {
+  const task = seedOpenTask(ana, { title: 'Apc paint the gate', points: 400, at: 'piapi' });
+  const benApplication = seedApplication(task, ben, { note: 'May pintura po ako.' });
+  const carlaApplication = seedApplication(task, carla);
+  await openAs(page, ana, `/tasks/${task}/applicants`);
+  await page
+    .getByRole('link', { name: /^View / })
+    .and(page.locator(`[href*="${benApplication}"]`))
+    .click();
+  await expect(page.getByText('“May pintura po ako.”')).toBeVisible();
+  const name = (await page.getByRole('heading', { level: 2 }).first().textContent()) ?? '';
+  const first = name.split(' ')[0];
+  await page.getByRole('button', { name: `Pick ${first} for this task` }).click();
+  const sheet = page.getByRole('alertdialog');
+  await expect(sheet).toContainText('The 1 other is told they weren’t picked.');
+  await expect(sheet).toContainText(
+    /Your 400 pts stay held .* receives 380 pts after the 20 pts fee\./,
+  );
+  await sheet.getByRole('button', { name: `Pick ${first}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/tasks/${task}$`));
+  expect(taskState(task).status).toBe('assigned');
+  expect(taskState(task).worker).toBe(`+63${ben.slice(1)}`);
+  expect(applicationStatus(benApplication)).toBe('accepted');
+  expect(applicationStatus(carlaApplication)).toBe('not_selected');
+
+  await openAs(page, carla, `/applications/${carlaApplication}`);
+  await expect(page.getByText('Not picked', { exact: true })).toBeVisible();
+});

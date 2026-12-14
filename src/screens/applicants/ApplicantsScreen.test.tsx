@@ -71,7 +71,7 @@ describe('the list', () => {
     expect(card).toHaveTextContent('2 questions');
     expect(within(card).getByRole('link', { name: 'View Ben S.' })).toHaveAttribute(
       'href',
-      `/applications/${benApplicationUlid}`,
+      `/applications/${benApplicationUlid}?task=${workUlid}`,
     );
   });
 

@@ -1,6 +1,6 @@
 export const en = {
   boot: { loading: 'Opening Bayanihan…' },
-  common: { back: 'Back', tryAgain: 'Try again' },
+  common: { back: 'Back', tryAgain: 'Try again', ok: 'OK' },
   language: { label: 'Language', en: 'English', fil: 'Filipino' },
   welcome: {
     title: 'Neighbors helping neighbors in Dumaguete',

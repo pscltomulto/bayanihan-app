@@ -76,12 +76,14 @@ export function useDecisionWait() {
 
 function Card({
   applicant,
+  taskUlid,
   category,
   onStar,
   starring,
   full,
 }: {
   applicant: Applicant;
+  taskUlid: string;
   category: string;
   onStar: () => void;
   starring: boolean;
@@ -151,7 +153,7 @@ function Card({
         <div className="mt-2 flex items-center justify-between gap-2 text-[0.8125rem] text-muted">
           <span>{t('applicants.questions', { count: asked })}</span>
           <Link
-            to={`/applications/${applicant.ulid}`}
+            to={`/applications/${applicant.ulid}?task=${taskUlid}`}
             aria-label={t('applicants.viewLabel', { name })}
             className="inline-flex min-h-11 items-center px-2 font-bold text-pri-ink"
           >
@@ -455,6 +457,7 @@ function List({ task }: { task: PosterTask }) {
               <Card
                 key={row.ulid}
                 applicant={row}
+                taskUlid={task.ulid}
                 category={task.category.label}
                 full={full}
                 starring={star.isPending && star.variables?.ulid === row.ulid}

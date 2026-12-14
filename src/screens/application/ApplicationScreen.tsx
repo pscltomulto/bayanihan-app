@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, SearchX } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
 import { isApiError, type ApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -22,6 +22,7 @@ import { taskQuery } from '@/tasks/detail';
 import { deadlineLong } from '@/tasks/format';
 import { badge, Money } from '@/tasks/TaskCard';
 import type { MyApplication } from '@/tasks/types';
+import { PosterView } from './PosterView';
 import { pollEveryMs, Questions } from './Questions';
 
 const quiet =
@@ -285,6 +286,7 @@ function Worker({ application, updatedAt }: { application: MyApplication; update
 export default function ApplicationScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
+  const [search] = useSearchParams();
   const view = useQuery({
     ...applicationQuery(ulid),
     // A pick sends nothing live (API gap N4), so a waiting application checks every 15 s.
@@ -294,17 +296,22 @@ export default function ApplicationScreen() {
     },
   });
   const data = view.data;
+  const taskUlid = search.get('task');
+  const poster = data && !isMine(data);
 
   return (
     <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
-      <SubBar title={t('application.title')} fallback="/my-tasks?tab=applied" />
+      <SubBar
+        title={poster ? t('applicant.title') : t('application.title')}
+        fallback={poster && taskUlid ? `/tasks/${taskUlid}/applicants` : '/my-tasks?tab=applied'}
+      />
       {data && isMine(data) ? (
         <Worker application={data} updatedAt={view.dataUpdatedAt} />
       ) : data ? (
-        <StateBlock
-          tone="neutral"
-          icon={<SearchX size={28} aria-hidden="true" />}
-          title={t('application.goneTitle')}
+        <PosterView
+          applicant={data}
+          taskUlid={taskUlid && /^[0-9A-HJKMNP-TV-Z]{26}$/i.test(taskUlid) ? taskUlid : null}
+          onPhotoExpired={() => void view.refetch()}
         />
       ) : view.isError ? (
         isApiError(view.error, 'NOT_FOUND') ? (
