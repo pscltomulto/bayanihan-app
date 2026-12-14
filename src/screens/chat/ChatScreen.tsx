@@ -36,6 +36,7 @@ type Pending = {
   state: 'sending' | 'waiting' | 'failed' | 'blocked' | 'photo';
   progress: number | null;
   startedAt: number;
+  after: string | null;
 };
 
 type Thread = InfiniteData<ChatPage, string | null>;
@@ -180,6 +181,26 @@ function Conversation({ task }: { task: TaskDetail }) {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [messages.length, pending.length]);
 
+  // The channel also brings my own message back, often before the send answers: a sending row
+  // whose message is already in the thread (newer than when it was written) is not shown twice.
+  const shownPending = useMemo(() => {
+    const claimed = new Set<string>();
+    return pending.filter((item) => {
+      if (item.state !== 'sending') return true;
+      const arrived = messages.find(
+        (message) =>
+          message.from === me &&
+          message.body === item.body &&
+          !!message.image_url === !!item.photo &&
+          (item.after === null || message.ulid > item.after) &&
+          !claimed.has(message.ulid),
+      );
+      if (!arrived) return true;
+      claimed.add(arrived.ulid);
+      return false;
+    });
+  }, [pending, messages, me]);
+
   const update = (id: number, patch: Partial<Pending>) =>
     setPending((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   const drop = (id: number) => setPending((list) => list.filter((item) => item.id !== id));
@@ -281,6 +302,7 @@ function Conversation({ task }: { task: TaskDetail }) {
       state: online ? 'sending' : 'waiting',
       progress: null,
       startedAt: Date.now(),
+      after: newest?.ulid ?? null,
     };
     setPending((list) => [...list, item]);
     if (online) void deliver(item);
@@ -309,6 +331,7 @@ function Conversation({ task }: { task: TaskDetail }) {
           state: 'photo',
           progress: null,
           startedAt: Date.now(),
+          after: null,
         },
       ]);
     }
@@ -419,7 +442,7 @@ function Conversation({ task }: { task: TaskDetail }) {
             />
           </FragmentWithDivider>
         ))}
-        {pending.map((item) => (
+        {shownPending.map((item) => (
           <li key={`p${item.id}`} className="flex justify-end">
             <div className="max-w-[80%] rounded-card bg-pri/70 px-3 py-2 text-[0.9375rem] break-words whitespace-pre-line text-pri-fg">
               {item.photo && <span className="mb-1 block italic">{t('chat.photoMine')}</span>}

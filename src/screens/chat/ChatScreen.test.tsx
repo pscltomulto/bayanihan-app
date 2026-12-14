@@ -8,6 +8,7 @@ import { server } from '@/test/msw/server';
 import { chatPage, message, thread, workerTask, workUlid } from '@/test/msw/work';
 import { renderRoute } from '@/test/renderRoute';
 import type { LiveStatus } from '@/realtime/connect';
+import { mergeMessage } from '@/realtime/useTaskChannel';
 import type { ChatMessage, ChatPage } from '@/tasks/types';
 
 vi.mock('@/lib/image/compress', () => ({
@@ -157,6 +158,39 @@ describe('sending', () => {
     expect(sent).toEqual(['Papunta na po']);
     expect(screen.getByLabelText('Message Ana')).toHaveValue('');
     expect(screen.queryByText('Sending')).not.toBeInTheDocument();
+  });
+
+  test('my own message heard live before the send answers shows once, not twice', async () => {
+    given();
+    const back = mine('01JC4MSG00000000000000M032', 'Andito na po');
+    let answer = () => {};
+    sending(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = () => resolve(created(back));
+        }),
+    );
+    const { client } = await renderRoute(path);
+    await type('Andito na po');
+    expect(await screen.findByText('Sending')).toBeInTheDocument();
+    act(() => {
+      mergeMessage(client, workUlid, back);
+    });
+    await waitFor(() => expect(screen.queryByText('Sending')).not.toBeInTheDocument());
+    expect((await bubbles()).filter((item) => item.includes('Andito na po'))).toHaveLength(1);
+    act(() => answer());
+    await waitFor(async () =>
+      expect((await bubbles()).filter((item) => item.includes('Andito na po'))).toHaveLength(1),
+    );
+  });
+
+  test('the same words sent earlier do not hide a new message still sending', async () => {
+    given(chatPage([mine('01JC4MSG00000000000000M006', 'Okay po'), ...thread]));
+    sending(() => new Promise<Response>(() => {}));
+    await renderRoute(path);
+    await type('Okay po');
+    expect(await screen.findByText('Sending')).toBeInTheDocument();
+    expect((await bubbles()).filter((item) => item.includes('Okay po'))).toHaveLength(2);
   });
 
   test('a lost answer whose message did land is not offered again (no key, gap N3)', async () => {
