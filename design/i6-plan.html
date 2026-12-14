@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I6 applying, work and chat plan</title>
+<style>
+:root{color-scheme:light dark;--bg:#FAFAF9;--card:#FFFFFF;--fg:#1C1917;--muted:#57534E;--line:#E7E5E4;--line-strong:#8A847F;--soft:#F5F5F4;--pri:#0F766E;--pri-fg:#FFFFFF;--pri-soft:#CCFBF1;--pri-ink:#115E59;--warn-soft:#FEF3C7;--warn-ink:#92400E;--ok-soft:#DCFCE7;--ok-ink:#166534;--bad-soft:#FEE2E2;--bad-ink:#991B1B;--focus:#0F766E}
+@media (prefers-color-scheme: dark){:root{--bg:#0C0A09;--card:#1C1917;--fg:#F5F5F4;--muted:#A8A29E;--line:#292524;--line-strong:#78716C;--soft:#292524;--pri:#2DD4BF;--pri-fg:#042F2E;--pri-soft:#134E4A;--pri-ink:#5EEAD4;--warn-soft:#451A03;--warn-ink:#FBBF24;--ok-soft:#052E16;--ok-ink:#4ADE80;--bad-soft:#450A0A;--bad-ink:#FCA5A5;--focus:#2DD4BF}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--pri-ink)}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.015em;margin:48px 0 8px;scroll-margin-top:16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:75ch}
+.lede{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:16px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--card);text-decoration:none;color:var(--fg);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.in{border-left:4px solid var(--pri)}.out{border-left:4px solid var(--line-strong)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ol.tasks>li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:44px 1fr;gap:12px}
+ol.tasks .n{width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-weight:800}
+ol.tasks p{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;margin:1px 0}
+.tag.real{background:var(--ok-soft);color:var(--ok-ink)}
+.tag.sim{background:var(--warn-soft);color:var(--warn-ink)}
+.tag.unit{background:var(--pri-soft);color:var(--pri-ink)}
+.tag.req{background:var(--soft,#F5F5F4);color:inherit;border:1px solid var(--ok-ink)}
+.tag.gap{background:var(--bad-soft);color:var(--bad-ink)}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
+.qs li h3::before{content:counter(q) ". ";color:var(--pri-ink)}
+.def{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--pri);background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.flow span{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px}
+.flow i{font-style:normal;color:var(--muted)}
+.risks li{margin:6px 0}
+.flowchart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fc-row>i,.fc-col>i{font-style:normal;color:var(--muted);text-align:center}
+.fc{background:var(--soft);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px;min-width:0}
+.fc small{color:var(--muted);font-size:12px}
+.fc.pri{background:var(--pri-soft);color:var(--pri-ink);border-color:var(--pri)}
+.fc.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.fc.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.fc.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.fc-branches{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:16px;padding-top:16px;border-top:1px dashed var(--line-strong)}
+.fc-col{display:grid;gap:6px;align-content:start}
+.bar{display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line-strong);margin:8px 0 4px;background:var(--soft)}
+.bar .seg{display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.bar .code{background:var(--pri-soft);color:var(--pri-ink)}
+.bar .font{background:var(--soft);color:var(--fg);border-left:1px solid var(--line-strong)}
+.bar .new{background:var(--warn-soft);color:var(--warn-ink);border-left:1px solid var(--line-strong)}
+tbody th{color:var(--fg);font-weight:600}
+.defaults{background:var(--pri-soft);color:var(--fg);border:2px solid var(--pri);border-radius:12px;padding:16px;margin:16px 0}
+.defaults h3{color:var(--pri-ink)}
+.defaults ol{margin:0 0 8px;padding-left:22px}.defaults li{margin:4px 0}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;overflow-x:auto}
+.lh{font-weight:700;font-size:14px;padding-bottom:6px;border-bottom:2px solid var(--line-strong)}
+.lc{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0}
+.lc:nth-child(3n+2){justify-content:center;border-left:1px dashed var(--line-strong);border-right:1px dashed var(--line-strong);padding:0 6px}
+.lc:nth-child(3n){justify-content:flex-start}
+.lc:nth-child(3n+1){justify-content:flex-end}
+.lc>i{font-style:normal;color:var(--muted);font-weight:700}
+.lc .fc{width:100%}
+@media (max-width:640px){.lanes{grid-template-columns:repeat(3,minmax(140px,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<h1>I6: Applying, choosing, the work and chat</h1>
+<p class="lede">The plan for building the U4 and U5 screens you approved in <code>design/u4-apply.html</code> and <code>design/u5-work.html</code>: applying for a task, choosing a helper, starting the job, sending photos of the work, confirming, cancelling by agreement, and live chat between the two. Nothing is built yet. Please read it, then answer the questions at the end by number (or say "all recommended").</p>
+<p class="meta">Branch team/i6 · planned 14 Dec 2026 · 15 tasks, each its own commit, tests written first · fake data only</p>
+
+<div class="defaults" role="note" aria-labelledby="defaults-h">
+<h3 id="defaults-h">Recommended defaults</h3>
+<p>If you say "all recommended", the build uses:</p>
+<ol>
+<li>Install the two approved live-chat packages, loaded only when a chat can open, never in the offline copy.</li>
+<li>Raise the offline-copy limit from 340 KB to 390 KB.</li>
+<li>Run the real two-browser proof on this Mac; CI runs the same flow against a fake chat server.</li>
+<li>Build "Confirm and pay" in I6; stars and rating stay in I7.</li>
+<li>Show the exact spot in words with "Open in Google Maps", no map around the exact pin (as in I5).</li>
+<li>Messages typed offline wait in memory and go out when the signal returns.</li>
+</ol>
+<p class="small">No API change is needed for I6.</p>
+</div>
+
+<ul class="toc">
+<li><a href="#done">When I6 is done</a></li>
+<li><a href="#what">What gets built</a></li>
+<li><a href="#flow">The two-browser flow</a></li>
+<li><a href="#live">Live chat</a></li>
+<li><a href="#budget">Download budget</a></li>
+<li><a href="#endpoints">API used</a></li>
+<li><a href="#tasks">Tasks</a></li>
+<li><a href="#coverage">Every U4/U5 state</a></li>
+<li><a href="#deviations">Differences from the mockups</a></li>
+<li><a href="#gaps">API gaps</a></li>
+<li><a href="#risks">Risks</a></li>
+<li><a href="#questions">Your questions</a></li>
+</ul>
+
+<h2 id="done">When I6 is done</h2>
+<p>The build plan says: <i>two browsers run apply → pick → start → proof, with chat messages arriving live in both.</i> One browser test proves it against the real API and the real chat server (Reverb) on this Mac, with a separate test database as in I4 and I5. Two browser windows, each signed in as a different person:</p>
+<div class="grid">
+<div class="box"><h3>Apply and pick</h3><ul>
+<li>Ana R. (poster) has "Linis ng bakuran sa Calindagan" open for 400 pts.</li>
+<li>Ben S. taps "I can do this", picks a start time, writes "Kaya ko po bukas ng umaga." and applies.</li>
+<li>Ana opens her applicants, opens Ben, and picks him: held 400, fee 20, Ben receives 380.</li>
+<li>Ben's page turns to "Picked" within 20 seconds, and he sees the exact spot: "Only you and Ana see this".</li>
+</ul></div>
+<div class="box"><h3>Chat arrives live in both</h3><ul>
+<li>Ana writes "Nasa gate na po ba kayo?"; it shows on Ben's screen within 5 seconds, and the test checks Ben's page did not ask the API for messages (so it came live, not by checking).</li>
+<li>Ben answers with a photo; Ana sees it the same way.</li>
+<li>Carla, who is signed in but not part of the task, is refused when she tries to listen to it.</li>
+</ul></div>
+<div class="box"><h3>Start and proof</h3><ul>
+<li>Ben starts the task; Ana's open page changes to "In progress" by itself.</li>
+<li>Ben sends two photos of the work, each under 300 KB, in one go. Ana sees "Ben reported the work done" and the automatic payment time 24 hours ahead.</li>
+<li>Checked: no points moved yet (400 still held), the ledger adds up to zero, and a "Try again" after a lost answer keeps the photos once.</li>
+</ul></div>
+</div>
+
+<h2 id="what">What gets built</h2>
+<div class="grid">
+<div class="box in"><h3>In I6</h3><ul>
+<li>Apply form with start time, note, up to 3 past-work photos, "Show how far I am", and every refusal</li>
+<li>My tasks: Posted and Applied, each with Active and Closed; waiting count and "Pick by" on your task</li>
+<li>Your application: questions (3 each side), withdraw, drop out after the pick</li>
+<li>Your applicants, in the API's order (standing never shown), sort and filters, stars ("Starred 2/5"), applicant detail with questions</li>
+<li>Pick sheet with the money; close applications or cancel with refund</li>
+<li>The task page for both sides: 4-step bar, the other person, the exact spot (only to the two of you), Open in Google Maps</li>
+<li>Start (with before photos), Send photos of the work, Confirm and pay, "Not quite done?"</li>
+<li>Automatic payment countdown, amber in the last 2 hours</li>
+<li>Cancel by agreement, and the poster's cancel when the job wasn't started</li>
+<li>Task chat: text, photos, "New" divider, read marker, limits, closing time</li>
+</ul></div>
+<div class="box out"><h3>Not in I6, and why</h3><ul>
+<li>Stars and rating after confirming, and Report a problem: U6, built in I7 (its done-when starts at confirm). The buttons open a "next update" page.</li>
+<li>The notification list rows (new applicant, pick reminder, task started…): the notification screen is U8, built in I8.</li>
+<li>Push notifications: the API can't take a web push subscription yet.</li>
+<li>A "request changes" step: you chose chat plus Report a problem instead (decision 0007 #7).</li>
+</ul></div>
+</div>
+
+<h2 id="flow">The two-browser flow</h2>
+<p>Who does what, and how the other side finds out. Chat and status changes after the pick come live over the task's private channel; before the pick there is no channel, so the pages check every 15 seconds while open.</p>
+<div class="lanes" role="img" aria-label="Sequence: Ben applies; Ana sees him within 15 seconds and picks him; Ben sees the pick within 15 seconds; both join the private chat channel after the API checks each of them; chat messages travel live both ways; Ben starts and sends photos, and each step reaches Ana live as a line in the chat; points stay held until confirm or 24 hours.">
+<div class="lh">Ana (poster) · browser 1</div><div class="lh">API and chat server</div><div class="lh">Ben (worker) · browser 2</div>
+
+<div class="lc"></div><div class="lc"><span class="fc">POST …/applications</span></div><div class="lc"><i>←</i><span class="fc pri">1. Apply</span></div>
+<div class="lc"><span class="fc">2. Sees Ben in her list<br><small>checks every 15 s</small></span></div><div class="lc"><span class="fc">GET …/applications</span></div><div class="lc"></div>
+<div class="lc"><span class="fc pri">3. Pick Ben</span><i>→</i></div><div class="lc"><span class="fc">POST …/accept<br><small>points already held since posting</small></span></div><div class="lc"></div>
+<div class="lc"></div><div class="lc"><span class="fc">GET /applications/{ulid}</span></div><div class="lc"><span class="fc">4. "Picked" within 15 s<br><small>exact spot now shown</small></span></div>
+<div class="lc"><span class="fc ok">5. Joins the chat</span></div><div class="lc"><span class="fc warn">Is this person the poster or the worker?<br><small>POST /api/broadcasting/auth · cookie + CSRF</small></span></div><div class="lc"><span class="fc ok">5. Joins the chat</span></div>
+<div class="lc"><span class="fc pri">6. "Nasa gate na po ba kayo?"</span><i>→</i></div><div class="lc"><span class="fc">message.sent<br><small>private-task.{task}.{ben}</small></span></div><div class="lc"><i>→</i><span class="fc ok">appears live</span></div>
+<div class="lc"><span class="fc ok">appears live</span><i>←</i></div><div class="lc"><span class="fc">message.sent (photo)</span></div><div class="lc"><i>←</i><span class="fc pri">7. Replies with a photo</span></div>
+<div class="lc"><span class="fc ok">"Ben started the task"<br><small>page moves to In progress</small></span><i>←</i></div><div class="lc"><span class="fc">POST …/start · system line</span></div><div class="lc"><i>←</i><span class="fc pri">8. Start</span></div>
+<div class="lc"><span class="fc ok">"Ben reported the work done"<br><small>pays automatically in 24 h</small></span><i>←</i></div><div class="lc"><span class="fc">POST …/proof · one request, all photos</span></div><div class="lc"><i>←</i><span class="fc pri">9. Send photos</span></div>
+<div class="lc"><span class="fc">Confirm and pay (or wait 24 h)</span></div><div class="lc"><span class="fc">400 held → Ben 380, fee 20</span></div><div class="lc"></div>
+</div>
+<p class="small">If the live connection drops, the screen says "Reconnecting…" and then "Checking every 15 seconds", and keeps working. When it comes back it fetches anything missed. Nothing that moves points is ever retried by itself.</p>
+
+<h2 id="live">Live chat: how it works</h2>
+<div class="grid">
+<div class="box"><h3>Package</h3><ul>
+<li><b>laravel-echo</b> and <b>pusher-js</b>: both on your approved list (decision 0012 #5), MIT licence. The chat server (Reverb) speaks the same language as Pusher, so these connect to it directly.</li>
+<li>Loaded only when a task page or chat with a chat channel opens, as a separate file. About <b>20–25 KB</b> compressed (measured exactly when installed). Never in the offline copy: live chat can't work offline anyway.</li>
+</ul></div>
+<div class="box"><h3>Who can listen</h3><ul>
+<li>Each task has one private channel for the poster and the picked worker. The app takes its name from the API, never builds it.</li>
+<li>Before joining, the API checks the person with the same sign-in cookie and the same anti-forgery code the app already uses. Anyone else is refused.</li>
+<li>Signing out closes the connection.</li>
+</ul></div>
+<div class="box"><h3>When the signal is weak</h3><ul>
+<li>"Live", "Reconnecting…", or "Checking every 15 seconds", always in words.</li>
+<li>When the phone comes back to the app, it reconnects and fetches what it missed.</li>
+<li>Messages typed offline wait as "Waiting for signal" (question 6).</li>
+<li>A message whose answer got lost is checked against the thread before "Retry" is offered, so it isn't sent twice.</li>
+</ul></div>
+<div class="box"><h3>Limits and reading</h3><ul>
+<li>30 messages a minute, 20 photos an hour: the API now says which one was hit, so the message is specific, with the time left.</li>
+<li>The "New" divider marks what you hadn't read; reading moves your marker. No "Seen" ticks (the API doesn't share the other side's).</li>
+<li>Chat closes 7 days after the task ends and then stays readable.</li>
+</ul></div>
+</div>
+
+<h2 id="budget">Download budget</h2>
+<div class="grid">
+<div class="box"><h3>The offline copy (precache)</h3>
+<div class="bar" aria-label="Today 335.8 of 340 KB">
+<span class="seg code" style="width:84.9%">app code ~287</span><span class="seg font" style="width:14.4%">fonts 49</span>
+</div>
+<p class="small">Today: 335.8 of 340 KB compressed. About 4 KB left.</p>
+<div class="bar" aria-label="After I6 about 375 KB of 390">
+<span class="seg code" style="width:73.6%">~287</span><span class="seg font" style="width:12.6%">49</span><span class="seg new" style="width:10.3%">I6 ~40</span>
+</div>
+<p class="small">I6 adds about 35–50 KB of screens (apply, applicants, task page, start, proof, confirm, cancel, chat). That doesn't fit. Question 2: raise the limit to <b>390 KB</b> (recommended), or leave the I6 screens out of the offline copy.</p>
+</div>
+<div class="box"><h3>Files loaded only when needed</h3><ul>
+<li><b>Map</b> (from I5): about 290 KB, only on map screens.</li>
+<li><b>Live chat</b> (new): about 20–25 KB, only when a chat can open.</li>
+<li>Neither is in the offline copy. After the first time, the phone's browser keeps them.</li>
+<li>Photos: every photo (apply, before, proof, chat) is made smaller on the phone first, under 300 KB each, with the I5 code.</li>
+</ul></div>
+</div>
+
+<h2 id="endpoints">API endpoints used</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">Endpoint</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Apply form</th><td><code>POST /tasks/{ulid}/applications</code></td><td>Start time, note (300), up to 3 photos, location only if switched on. 20 applications an hour per person; a task takes 15 waiting applicants, then shows "full".</td></tr>
+<tr><th scope="row">My tasks</th><td><code>GET /me/tasks</code>, <code>/me/jobs</code>, <code>/me/applications</code></td><td>Active / Closed. Cards carry the waiting count; no countdown or unread count yet.</td></tr>
+<tr><th scope="row">Your application</th><td><code>GET /applications/{ulid}</code>, <code>…/messages</code>, <code>DELETE /applications/{ulid}</code>, <code>POST /tasks/{ulid}/withdraw</code></td><td>Questions: 3 each side. Withdraw while waiting; drop out after the pick.</td></tr>
+<tr><th scope="row">Your applicants</th><td><code>GET /tasks/{ulid}/applications</code></td><td>Sort and filters; shown in the API's order. Standing is never in the answer.</td></tr>
+<tr><th scope="row">Applicant detail</th><td><code>POST /applications/{ulid}/shortlist</code>, <code>…/messages</code>, <code>GET /applications/{ulid}/photos/{n}</code>, <code>GET /users/{ulid}</code></td><td>Up to 5 stars.</td></tr>
+<tr><th scope="row">Pick, close, cancel</th><td><code>POST /applications/{ulid}/accept</code>, <code>POST /tasks/{ulid}/applications/close</code>, <code>POST /tasks/{ulid}/cancel</code></td><td>Amounts come from the API; the app never works out the fee.</td></tr>
+<tr><th scope="row">Task page</th><td><code>GET /tasks/{ulid}</code></td><td>Exact spot only to the poster and the picked worker; it stops coming 7 days after completion.</td></tr>
+<tr><th scope="row">Start, proof, confirm</th><td><code>POST /tasks/{ulid}/start</code>, <code>/proof</code>, <code>/confirm</code></td><td>Start and proof send photos in one request each. These and the cancel requests share 30 an hour.</td></tr>
+<tr><th scope="row">Cancel by agreement</th><td><code>POST</code> / <code>DELETE /tasks/{ulid}/cancel-request</code>, <code>POST …/cancel-request/accept</code></td><td>12-hour wait after a decline or withdrawal.</td></tr>
+<tr><th scope="row">Chat</th><td><code>GET</code> / <code>POST /tasks/{ulid}/messages</code>, <code>POST …/messages/read</code></td><td>30 messages a minute, 20 photos an hour.</td></tr>
+<tr><th scope="row">Live</th><td><code>POST /api/broadcasting/auth</code>, Reverb <code>private-task.{task}.{worker}</code> · <code>message.sent</code></td><td>Checked with the sign-in cookie and the anti-forgery code.</td></tr>
+</tbody></table></div>
+
+<h2 id="tasks">Tasks</h2>
+<ol class="tasks">
+<li><span class="n">1</span><div><p><b>Live-chat packages and the download budget</b> (questions 1 and 2).</p><p class="small">Done when: the live-chat file is never in the offline copy and the budget test passes and prints the size.</p></div></li>
+<li><span class="n">2</span><div><p><b>Test kit</b>: recorded API answers for every new endpoint, fake Dumaguete people and tasks, a fake chat server for CI, and the real chat server started for the local API tests.</p><p class="small">Done when: all 74 existing real-API tests still pass twice with the chat server on.</p></div></li>
+<li><span class="n">3</span><div><p><b>Live connection</b>: join the task channel, "Live / Reconnecting / Checking every 15 s", fetch what was missed, close on sign-out.</p><p class="small">Done when: poster and worker are let in, Carla is refused, and a status change shows on the other page without reloading.</p></div></li>
+<li><span class="n">4</span><div><p><b>My tasks</b>: Posted and Applied, Active and Closed, status badges, waiting count and "Pick by".</p><p class="small">Done when: every status comes from the real API.</p></div></li>
+<li><span class="n">5</span><div><p><b>Apply form</b> with all 25 states, and the "try again in 0:42" button state from I5.</p><p class="small">Done when: every refusal (not verified, already applied, full, deadline passed, blocked word, start time) comes from the real API, and photos go up under 300 KB.</p></div></li>
+<li><span class="n">6</span><div><p><b>Your application</b>: questions, withdraw, drop out.</p><p class="small">Done when: a real pick turns the page to "Picked" within 20 seconds.</p></div></li>
+<li><span class="n">7</span><div><p><b>Your applicants</b> with sort, filters and stars.</p><p class="small">Done when: the order on screen equals the API's for every sort, and standing appears nowhere.</p></div></li>
+<li><span class="n">8</span><div><p><b>Applicant detail, Pick sheet, Close and Cancel.</b></p><p class="small">Done when: a real pick assigns the task and tells the others; a real cancel refunds the points.</p></div></li>
+<li><span class="n">9</span><div><p><b>The task page for both sides</b> (question 5).</p><p class="small">Done when: only Ana and Ben get the exact spot, and Ben stops seeing it once the API hides it.</p></div></li>
+<li><span class="n">10</span><div><p><b>Start and Send photos of the work.</b></p><p class="small">Done when: every photo is under 300 KB, and "Try again" after a lost answer keeps the photos once.</p></div></li>
+<li><span class="n">11</span><div><p><b>Confirm and pay, "Not quite done?", and the countdown</b> (question 4).</p><p class="small">Done when: a real confirm pays Ben 380 once, and the ledger adds up to zero.</p></div></li>
+<li><span class="n">12</span><div><p><b>Cancel by agreement</b> and the no-start cancel.</p><p class="small">Done when: ask → agree refunds; a decline starts the 12-hour wait; the no-start cancel opens only at its time.</p></div></li>
+<li><span class="n">13</span><div><p><b>Chat</b> (question 6).</p><p class="small">Done when: the 31st message in a minute and the 21st photo in an hour get the right message, and a lost answer never sends twice.</p></div></li>
+<li><span class="n">14</span><div><p><b>The done-when proof</b> above, for real on this Mac and with the fake chat server in CI (question 3).</p><p class="small">Done when: green twice in a row.</p></div></li>
+<li><span class="n">15</span><div><p><b>Final sweep</b>: accessibility at phone, tablet and desktop widths in light and dark, keyboard only, 200% text, Safari engine, the table below fully covered.</p><p class="small">Done when: no serious accessibility findings and every test run green.</p></div></li>
+</ol>
+
+<h2 id="coverage">Every U4/U5 state and how it is tested</h2>
+<p><span class="tag real">real API</span> produced by the real API on the real screens · <span class="tag req">real API: request only</span> checked by a direct request because the screens prevent it, with a screen test for the screen · <span class="tag unit">screen test</span> fast test with recorded answers · <span class="tag sim">simulated</span> imitated in the browser (no signal, slow server, dropped connection). Phone and desktop widths and dark mode are covered by the final sweep.</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">States</th><th scope="col">Tested by</th></tr></thead>
+<tbody>
+<tr><td>I can do this</td><td>applying refused, 429 with retry time</td><td><span class="tag req">21st apply in an hour</span> <span class="tag unit">screen test</span></td></tr>
+<tr><td>Apply form</td><td>default; empty note; start opened at the next full hour; date picker; time picker on the deadline day; time picker today; 422 start time already passed; 422 start time after the deadline; location off; location asking; location blocked; 3 photos; bad photo; sending; sent; 422 CONTENT_BLOCKED; 409 APPLICATIONS_CLOSED; 409 DEADLINE_PASSED; 409 ALREADY_APPLIED; 409 TASK_UNDER_REVIEW; 403 RELEASED_FROM_TASK; 403 TIER_TOO_LOW; offline; 429; timeout</td><td><span class="tag real">sent with 3 photos, CONTENT_BLOCKED, APPLICATIONS_CLOSED (full), DEADLINE_PASSED, ALREADY_APPLIED, RELEASED_FROM_TASK, TIER_TOO_LOW, location blocked</span> <span class="tag req">both start-time 422s, TASK_UNDER_REVIEW</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, timeout, location off</span></td></tr>
+<tr><td>My tasks</td><td>loading; empty; posted active; posted closed; applied active; applied closed; waiting; picked; not picked; withdrawn; task closed; dropped out; jobs with status badge; waiting count and pick-by chip; next page; error; offline; 429</td><td><span class="tag real">posted and applied, active and closed, each status, jobs, waiting count, next page</span> <span class="tag unit">screen test: all</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>Your application</td><td>waiting; picked, opens the job; not picked; closed; questions 0 to 3 each side; withdraw dialog; withdraw 409, picked meanwhile; drop-out dialog with reason; drop-out 409, already started; offline; 429</td><td><span class="tag real">waiting, picked, not picked, questions to the limit, withdraw, withdraw 409, drop out, drop-out 409</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Applicants (poster)</td><td>loading; no applicants; list in API order; sorted; filtered; filtered empty; starred only; full; closed by you; reopened; pick-by warning, last 6 h; error; offline; 429; 403/404</td><td><span class="tag real">no applicants, list in API order, sorted, filtered, filtered empty, starred, full, closed, reopened, 403/404</span> <span class="tag unit">screen test: all, plus standing never shown</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>Sort and filter sheet</td><td>default; a sort chosen; filters on with removable chips; show N</td><td><span class="tag unit">screen test: all</span> <span class="tag real">a sort chosen</span></td></tr>
+<tr><td>Applicant detail</td><td>default; starred; star limit 409; photo viewer; photo link expired; questions thread; masked text; limit reached; closed after pick; 422; 429; profile link</td><td><span class="tag real">default, starred, star limit, questions, masked text, limit reached, closed after pick, 422</span> <span class="tag unit">screen test: all</span> <span class="tag sim">photo link expired, 429</span></td></tr>
+<tr><td>Pick sheet</td><td>default; picking; 409 APPLICATION_NOT_PENDING; 409 WORKER_UNAVAILABLE; 409 DEADLINE_PASSED; 409 TASK_UNDER_REVIEW; 409 INVALID_TRANSITION; offline; 429; success, opens the task page</td><td><span class="tag real">default with the API's amounts, success, APPLICATION_NOT_PENDING (withdrew meanwhile)</span> <span class="tag req">WORKER_UNAVAILABLE, DEADLINE_PASSED, TASK_UNDER_REVIEW, INVALID_TRANSITION</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Close or cancel</td><td>close dialog; closed; cancel dialog with refund; cancelled, back to My tasks; 409 INVALID_TRANSITION; offline; 429</td><td><span class="tag real">closed, cancelled with refund (wallet checked)</span> <span class="tag req">INVALID_TRANSITION</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Task page (worker)</td><td>assigned; in progress; photos sent; completed; cancelled; disputed; exact spot shown; exact spot hidden; cancel request from the poster; your cancel request pending; cooldown; loading; error; offline, last copy; 404 released; 429</td><td><span class="tag real">assigned, in progress, photos sent, completed, cancelled, exact spot shown and hidden, cancel request both ways, cooldown, 404 released</span> <span class="tag unit">screen test: all</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>Task page (poster)</td><td>assigned; in progress; photos sent; completed; cancelled; disputed; check-in distance; check-in flagged; work block; countdown; countdown last 2 h; cancel without the worker off until allowed; loading; error; offline; 429</td><td><span class="tag real">each status, check-in distance and flag, work block, countdown, cancel without the worker before and after its time</span> <span class="tag unit">screen test: all, countdown with a frozen clock</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>Start sheet</td><td>default; before photos 0 to 4; photo over 5 MB or wrong type; location asked; location denied; location timeout; starting; started; 409 INVALID_TRANSITION, cancelled meanwhile; 422; offline; 429</td><td><span class="tag real">started with before photos, location denied (real refusal), cancelled meanwhile</span> <span class="tag unit">screen test: all</span> <span class="tag sim">location timeout, offline, 429</span></td></tr>
+<tr><td>Send photos of the work</td><td>default; required photos; optional photos; note counter; sending with progress; failed, try again; 422 photos; 422 CONTENT_BLOCKED; 409 INVALID_TRANSITION; sent; offline; 429</td><td><span class="tag real">required, sent, failed then try again (photos kept once), CONTENT_BLOCKED, INVALID_TRANSITION</span> <span class="tag req">422 photos</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Confirm sheet</td><td>default with money; confirming; completed; already completed (200); 409 INVALID_TRANSITION, disputed; offline; 429</td><td><span class="tag real">default, completed (worker paid once), already completed</span> <span class="tag req">disputed</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Not quite done</td><td>default with the auto-release time; to chat; to report a problem</td><td><span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Cancel by agreement</td><td>ask dialog, poster wording; ask dialog, worker wording; pending, asker; banner, other side; agree dialog; keep; withdraw; cooldown; 409 CANCEL_REQUEST_PENDING; 409 CANCEL_REQUEST_COOLDOWN; 409 INVALID_TRANSITION; no-start cancel dialog; 409 CANCEL_NEEDS_AGREEMENT; cancelled; 429</td><td><span class="tag real">ask, pending, banner, agree, keep, withdraw, cooldown, no-start cancel, CANCEL_NEEDS_AGREEMENT, cancelled</span> <span class="tag req">CANCEL_REQUEST_PENDING, CANCEL_REQUEST_COOLDOWN, INVALID_TRANSITION</span> <span class="tag unit">screen test: all</span> <span class="tag sim">429</span></td></tr>
+<tr><td>Chat</td><td>loading; empty; thread with system lines; New divider; older page; photo sending; photo sent; photo link expired; photo removed; masked text; live; reconnecting; polling; unsent, retry; offline queue; 422 CONTENT_BLOCKED; 429 texts; 429 photos; open until locked_at; 409 CHAT_LOCKED; 403 ACCOUNT_SUSPENDED; 403/404 released</td><td><span class="tag real">empty, system lines, New divider, older page, photo sent, masked text, live, CONTENT_BLOCKED, 429 texts, open until locked_at, CHAT_LOCKED, suspended, released</span> <span class="tag req">429 photos</span> <span class="tag unit">screen test: all</span> <span class="tag sim">reconnecting, polling, unsent then retry, offline queue, photo link expired, photo removed</span></td></tr>
+<tr><td>Done when</td><td>apply, pick, start and proof in two browsers; chat live both ways; a third person can't join the chat; proof try again keeps the photos once</td><td><span class="tag real">all four, with wallet and ledger checks</span> <span class="tag sim">the same flow in CI with a fake chat server</span></td></tr>
+</tbody></table></div>
+<p class="small">206 screen states and 4 done-when checks. Out of I6, so not in the table: the notification rows from U4 and U5 (I8), the stars screen after confirming and the Report a problem form (I7). A test reads this table: any state without a named test fails the build.</p>
+
+<h2 id="deviations">Where the build differs from the mockups</h2>
+<ul>
+<li><b>D1. Exact spot in words</b> (question 5): the landmark and house/purok with "Only you and Ana see this" and "Open in Google Maps", next to the approximate-area strip, instead of a map centred on the exact pin.</li>
+<li><b>D2. "Picked" shows up within 15 seconds, not instantly:</b> the API sends nothing live for a pick or a drop-out, so those pages check every 15 seconds while open.</li>
+<li><b>D3. Status changes on an open task page</b> arrive through the system lines in chat ("Ben started the task"); the page refreshes when one arrives.</li>
+<li><b>D4. Closed applications can't be opened:</b> the row shows the outcome only (the API returns "not found" for a closed task).</li>
+<li><b>D5. No countdown or unread count on My tasks cards</b>, only the status badge, until the API adds them.</li>
+<li><b>D6. The cancel dialog says it "can lower" your standing</b>; the API doesn't say whether this cancel is free.</li>
+<li><b>D7. No "the spot locks on…" date</b> for the worker; the page says the spot is hidden once the API stops sending it.</li>
+<li><b>D8. "Pick by" uses 6 hours written into the app</b>; the API doesn't share the setting.</li>
+<li><b>D9. Report a problem and rating</b> open "in the next update" pages until I7. "Disputed" shows as a status only.</li>
+<li><b>D10. Notification rows</b> wait for the notification screen in I8.</li>
+</ul>
+
+<h2 id="gaps">API gaps (nothing changed in the API)</h2>
+<ul>
+<li><b>Nothing blocks I6.</b> Joining the private chat with the sign-in cookie, the anti-forgery check, the chat server's allowed addresses and the "which limit" field on chat refusals all exist in the API and have tests there.</li>
+<li><b>For going live (I8, not this run):</b> the server must run the chat server and a background worker, because chat messages are sent out by that worker.</li>
+<li><b>New:</b> a chat message has no one-time key, so a retry after a lost answer could send it twice. The app checks the thread first.</li>
+<li><b>New:</b> a pick or a drop-out sends nothing live; the pages check every 15 seconds.</li>
+<li><b>New:</b> the "Pick by" window (6 hours) can't be read from the API.</li>
+<li><b>New (docs only):</b> the channel check and the live message aren't in the API docs, and the chat limit example is missing the "which limit" field.</li>
+<li><b>Done since U9:</b> chat refusals now say whether the message or the photo limit was hit.</li>
+<li><b>Worked around:</b> free cancel window (L8), closed applications (L9), thin My tasks cards (L10), pin lock time (L11), no notice for a declined cancel (L12), three kinds of "expired" (R12), no unread for questions (R13), status changes only through chat (R15), no read receipts (R16), before photos only with Start (R17), no request-changes step (O3).</li>
+</ul>
+
+<h2 id="risks">Risks</h2>
+<ul class="risks">
+<li><b>Download budget</b> doesn't fit without question 2. Task 1 settles it before any screen is built.</li>
+<li><b>The local API tests now need the chat server running.</b> With live chat on, an API action that sends a chat line fails if the chat server is down, so the test setup starts it on its own port (8081) and waits for it.</li>
+<li><b>Busy machine, slow tests</b> (seen in I5): live checks wait up to 10 seconds and page checks up to 20; nothing is retried to hide a failure.</li>
+<li><b>Safari engine runs only in CI:</b> the CI two-browser test uses the fake chat server, which works there.</li>
+<li><b>Phones cut connections in the background</b>, iPhones especially. Coming back to the app reconnects and fetches what was missed; the 15-second check covers the gap.</li>
+<li><b>Chat photo links expire after 30 minutes</b>: the app fetches a fresh one once, then shows "Image removed".</li>
+<li><b>The exact spot</b> never appears in the app's addresses, storage or logs; tests check that others never receive it. "Open in Google Maps" sends it to Google only when tapped (your decision 0007 #3).</li>
+<li><b>Shared API limits in tests</b> (start, proof, confirm and cancel requests share 30 an hour): every test uses fresh accounts; limits are never raised.</li>
+<li><b>Time:</b> the countdown, "Pick by" and the no-start cancel are tested with a frozen clock, and against the API with its clock moved forward.</li>
+</ul>
+
+<h2 id="questions">Your questions</h2>
+<ol class="qs">
+<li><h3>Live chat package and how it loads</h3><p>A: install laravel-echo and pusher-js, both on your approved list (about 20–25 KB, loaded only when a chat can open, never in the offline copy). B: no packages, our own small client for the chat server's protocol (about 4 KB, but we own its edge cases: reconnecting, keep-alive, the private-channel check). C: no live updates in I6, only checking every 15 seconds; this fails the done-when.</p><p class="def">Recommended: A</p></li>
+<li><h3>Download budget</h3><p>The offline copy is 335.8 of 340 KB; I6 adds about 35–50 KB. A: raise the limit to 390 KB; every screen keeps opening offline after one visit (I7 asks again). B: keep 340 KB by leaving the I6 screens out of the offline copy; they then need a connection the first time each visit. C: 360 KB, with only the chat screen left out.</p><p class="def">Recommended: A</p></li>
+<li><h3>Where the two-browser proof runs</h3><p>A: for real on this Mac (the local API tests start the chat server themselves), with the verifier running it twice; CI runs the same flow against a fake chat server on every push. B: also run the real API and chat server in CI; needs a read token for the private API repository as a CI secret, about one more task, and slower CI.</p><p class="def">Recommended: A</p></li>
+<li><h3>"Confirm and pay" in I6 or I7?</h3><p>It is drawn in U5, but rating (U6) is I7, and I7's done-when starts at confirm. A: build it in I6; afterwards the task page shows "Completed" and "Rate Ben · opens in the next update". B: stop I6 at the photos and the countdown; confirm moves to I7 with rating.</p><p class="def">Recommended: A</p></li>
+<li><h3>The exact spot on the task page</h3><p>u5 draws a small map centred on the exact pin. In I5 you accepted no map of the exact pin, because the map server would receive requests for the streets around it. A: the same here: the approximate-area strip, the spot in words, and "Open in Google Maps". B: as drawn, a small map centred on the exact pin for the two of you (the map server sees an area about 600 m square around it, no account details).</p><p class="def">Recommended: A</p></li>
+<li><h3>Messages written while offline</h3><p>A: they wait in memory as "Waiting for signal" and go out in order when the signal returns; closing the app loses them (a note says so). Photos wait for signal. B: also save them on the phone so they survive closing the app (about one more day of work). C: no waiting; the send button is off while offline.</p><p class="def">Recommended: A</p></li>
+</ol>
+<p class="small" style="margin-top:24px">Full technical plan: <code>.claude/state/i6/plan.md</code>. Sources: <code>docs/BUILD_PLAN.md</code>, decisions 0006, 0007 and 0012, <code>design/u4-apply.html</code>, <code>design/u5-work.html</code>, <code>design/u9-handoff.html</code>, <code>docs/api-gaps.md</code>, and the API's routes, channel, chat event, services, resources and <code>openapi.yaml</code>.</p>
+</main>
+</body>
+</html>
