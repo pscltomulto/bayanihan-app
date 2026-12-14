@@ -41,7 +41,7 @@ async function subscribed(hub: FakeReverb, names: string[]) {
   await expect.poll(() => hub.subscribers(`private-${channel}`).sort()).toEqual([...names].sort());
 }
 
-test('a system message on the channel makes both open task pages fetch the new status', async ({
+test('a system message on the channel makes both open task pages show the new status', async ({
   extraContext,
 }) => {
   const hub = new FakeReverb();
@@ -55,6 +55,7 @@ test('a system message on the channel makes both open task pages fetch the new s
     const page = await context.newPage();
     await page.goto(`/tasks/${task.ulid}`);
     await expect(page.getByRole('heading', { level: 2, name: task.title })).toBeVisible();
+    await expect(page.locator('[aria-current="step"]')).toContainText('Picked');
     pages.push(page);
   }
   await subscribed(hub, ['poster', 'worker']);
@@ -70,6 +71,9 @@ test('a system message on the channel makes both open task pages fetch the new s
     created_at: '2027-01-15T01:00:00Z',
   });
   await expect.poll(() => gets.slice(before).sort()).toEqual(['poster', 'worker']);
+  for (const page of pages) {
+    await expect(page.locator('[aria-current="step"]')).toContainText('Started');
+  }
 });
 
 test('a text message does not refetch the task', async ({ extraContext }) => {

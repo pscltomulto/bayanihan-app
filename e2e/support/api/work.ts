@@ -63,7 +63,7 @@ export function submitProof(taskUlid: string, workerLocal: string, env: Env = ap
 // No service moves hidden_at on demand (it follows completion by 7 days), so this is a plain model update.
 export function setHiddenAt(taskUlid: string, when: 'past' | 'future', env: Env = apiEnv) {
   tinker(
-    `App\\Models\\TaskLocation::query()->whereKey(${task(taskUlid)}->id)->firstOrFail()->forceFill(['hidden_at' => now()->${when === 'past' ? 'subMinute' : 'addDays(7)'}()])->save();`,
+    `App\\Models\\TaskLocation::query()->whereKey(${task(taskUlid)}->id)->firstOrFail()->forceFill(['hidden_at' => now()->${when === 'past' ? 'subMinute()' : 'addDays(7)'}])->save();`,
     env,
   );
 }

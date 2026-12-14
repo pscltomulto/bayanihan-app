@@ -32,6 +32,7 @@ import { isPosterTask, type PublicTask, type TaskDetail } from '@/tasks/types';
 import { useMe } from '@/auth/session';
 import { TaskBar } from './TaskBar';
 import { FeeSheet, Photos, ReportSheet } from './TaskParts';
+import { WorkView, type PartyTask } from './WorkView';
 
 // Only the public shape is accepted here, so an exact pin cannot be drawn even if one were sent (golden rule 7).
 function PublicBody({
@@ -176,6 +177,11 @@ function Skeleton() {
   );
 }
 
+// After the pick the two parties get the work page; an open task still reads like Browse.
+function isParty(task: TaskDetail): task is PartyTask {
+  return task.my_role !== null && task.status !== 'open';
+}
+
 export function Refused({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
   const tooMany = isApiError(error, 'TOO_MANY_REQUESTS') ? error : null;
@@ -263,7 +269,8 @@ export default function TaskScreen() {
         <SubBar
           title={t('detail.title')}
           actions={
-            data && (
+            data &&
+            !isParty(data) && (
               <button
                 ref={moreButton}
                 type="button"
@@ -282,7 +289,9 @@ export default function TaskScreen() {
             message={t('detail.offline', { time: clock(task.dataUpdatedAt) })}
           />
         )}
-        {data ? (
+        {data && isParty(data) ? (
+          <WorkView task={data} onPhotoExpired={() => void task.refetch()} />
+        ) : data ? (
           <>
             <div className="px-4 pt-1">
               <PublicBody task={data} onFeeInfo={() => setFeeOpen(true)} feeButton={feeButton} />
