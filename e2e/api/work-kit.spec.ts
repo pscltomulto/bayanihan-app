@@ -7,6 +7,7 @@ import { fundWallet, seedOpenTask } from '../support/api/tasks';
 import {
   afterPhotoCount,
   backdatePick,
+  confirmTask,
   messagesFor,
   pick,
   seedApplication,
@@ -15,6 +16,7 @@ import {
   submitProof,
   taskState,
   walletOf,
+  withdrawApplication,
 } from '../support/api/work';
 
 const elsewhere = { ...apiEnv, DB_DATABASE: 'bayanihan' };
@@ -32,6 +34,8 @@ test('the I6 fixture helpers refuse a database that is not an _e2e one', () => {
   expect(() => afterPhotoCount(someTask, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => taskState(someTask, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => walletOf(local, elsewhere)).toThrow(/must end in _e2e/);
+  expect(() => withdrawApplication(someTask, local, elsewhere)).toThrow(/must end in _e2e/);
+  expect(() => confirmTask(someTask, local, elsewhere)).toThrow(/must end in _e2e/);
 });
 
 test('apply, pick, start and proof through the helpers move a real task, with chat system lines', () => {

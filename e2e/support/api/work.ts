@@ -118,3 +118,21 @@ export function applicationStatus(ulid: string, env: Env = apiEnv) {
 export function userUlid(local: string, env: Env = apiEnv) {
   return tinkerJson<string>(`$result = ${user(local)}->ulid;`, env);
 }
+
+export function withdrawApplication(
+  applicationUlid: string,
+  workerLocal: string,
+  env: Env = apiEnv,
+) {
+  tinker(
+    `app(App\\Services\\ApplicationService::class)->withdraw(${user(workerLocal)}, ${application(applicationUlid)});`,
+    env,
+  );
+}
+
+export function confirmTask(taskUlid: string, posterLocal: string, env: Env = apiEnv) {
+  tinker(
+    `app(App\\Services\\TaskService::class)->confirm(${user(posterLocal)}, ${task(taskUlid)});`,
+    env,
+  );
+}
