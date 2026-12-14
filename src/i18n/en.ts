@@ -845,8 +845,6 @@ export const en = {
     tooMany: 'You’ve applied or withdrawn a lot this hour. Try again in <time></time>.',
     lost: 'We couldn’t confirm it was sent. Check My tasks › Applied before trying again.',
     error: 'Something went wrong on our side. Nothing was sent.',
-    notFound: 'This task is gone',
-    notFoundText: 'It was cancelled or removed.',
   },
   work: {
     yourJob: 'Your job',
@@ -865,7 +863,6 @@ export const en = {
     directionsNote: 'Opens Google Maps. If the app isn’t installed it opens in your browser.',
     hidden: 'The exact spot is hidden now.',
     hiddenArea: '{{place}} · approximate area',
-    chatWith: 'Chat with {{name}}',
     assignedWorker: '{{name}} gets a notice when you start.',
     assignedPoster: 'Waiting for {{name}} to start.',
     noStartFrom:
@@ -880,8 +877,6 @@ export const en = {
     reportBy: '{{name}}’s report · <time>{{when}}</time>',
     yourReport: 'Your report · <time>{{when}}</time>',
     waitingWorker: 'Nothing to do. {{name}} checks your photos.',
-    paidAuto: 'Paid to you automatically',
-    payAuto: '{{name}} is paid automatically',
     completedPoster:
       'You confirmed on <time>{{when}}</time>. {{name}} received {{receives}} pts; the {{fee}} pts fee went to Bayanihan.',
     completedWorker:
@@ -1077,9 +1072,6 @@ export const en = {
     hold: 'You can read this chat but not send. See Me for what to do.',
     goneTitle: 'This chat is closed to you',
     gone: 'You’re no longer on this task, so its chat closed. Other messages are private to the new pairing.',
-    errorTitle: 'Couldn’t load the chat',
-    newMessages_one: '{{count}} new message',
-    newMessages_other: '{{count}} new messages',
   },
   applicants: {
     title: 'Your task',
@@ -1113,7 +1105,6 @@ export const en = {
     remove: 'Remove filter: {{filter}}',
     show: 'Show applicants',
     starred: 'Starred {{count}}/{{max}}',
-    starredOnly: 'Starred only',
     star: 'Star {{name}}',
     starredNote: 'Starred. {{name}} doesn’t see this.',
     starLimit: 'You can star up to {{max}}. Remove one first.',
@@ -1166,14 +1157,11 @@ export const en = {
       'Cancelling while people are waiting can lower your standing (only you see it).',
     keepTask: 'Keep task',
     cancelConfirm: 'Cancel task',
-    cancelledTitle: 'Task cancelled',
     cancelled:
       '{{points}} pts · ₱{{points}} are back in your available points. The people who applied were told.',
     notHereTitle: 'This task can’t be cancelled here',
     notHere: 'It was assigned a moment ago. Open it to see your options.',
     openTask: 'Open the task',
-    actionsOffline: 'Closing and cancelling need a connection.',
-    error409: 'Something changed meanwhile. The list is updated.',
   },
   applicant: {
     title: 'Applicant',
