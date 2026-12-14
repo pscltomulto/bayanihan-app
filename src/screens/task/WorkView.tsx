@@ -8,6 +8,7 @@ import { Avatar } from '@/screens/applicants/ApplicantsScreen';
 import { deadlineLong, points } from '@/tasks/format';
 import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
+import { CancelWork } from './CancelWork';
 import { AutoRelease } from './Checking';
 import { Photos } from './TaskParts';
 import { WorkDock } from './WorkDock';
@@ -345,6 +346,9 @@ export function WorkView({
 
   return (
     <div className="px-4 pt-1 pb-4">
+      {task.status !== 'completed' && task.status !== 'cancelled' && (
+        <CancelWork task={task} other={other} />
+      )}
       <p className="m-0 mb-2 text-[0.8125rem] font-bold tracking-wide text-muted uppercase">
         {poster ? t('work.yourTask') : t('work.yourJob')}
       </p>
