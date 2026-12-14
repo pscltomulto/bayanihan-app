@@ -104,7 +104,9 @@ function Form({ task }: { task: TaskDetail }) {
   const wait = useCountdown(waitUntil);
 
   const deadline = manilaParts(Date.parse(task.deadline_at));
-  const today = manilaParts(opened).date;
+  const now = manilaParts(opened);
+  const today = now.date;
+  const lastStart = manilaParts(Date.parse(task.deadline_at) - 5 * 60_000);
   const startError =
     !date || !time
       ? t('apply.startMissing')
@@ -263,6 +265,8 @@ function Form({ task }: { task: TaskDetail }) {
             type="time"
             aria-label={t('apply.time')}
             step={300}
+            min={date === today ? now.time : undefined}
+            max={date === lastStart.date ? lastStart.time : undefined}
             value={time}
             required
             aria-invalid={!!shownStartError || undefined}

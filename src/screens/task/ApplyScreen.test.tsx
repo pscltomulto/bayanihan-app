@@ -109,6 +109,64 @@ describe('the form', () => {
     expect(await screen.findByText('Application sent.')).toBeInTheDocument();
   });
 
+  test('an empty note sends only the start', async () => {
+    const sent = applying(() => HttpResponse.json({ data: myApplication() }, { status: 201 }));
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.click(await screen.findByRole('button', { name: 'Send application' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      fields: { earliest_start_at: '2027-01-14T10:00:00+08:00' },
+      photos: 0,
+    });
+  });
+
+  test('the date runs from today; the time starts at now today and stops before the deadline on its last day', async () => {
+    const user = userEvent.setup();
+    await renderRoute(path);
+    const date = await screen.findByLabelText('Start date');
+    const time = screen.getByLabelText('Start time');
+    expect(date).toHaveAttribute('min', '2027-01-14');
+    expect(time).toHaveAttribute('min', '09:41');
+    expect(time).not.toHaveAttribute('max');
+    await user.clear(date);
+    await user.type(date, '2027-01-15');
+    expect(time).not.toHaveAttribute('min');
+    expect(time).toHaveAttribute('max', '16:55');
+  });
+
+  test('a file that is not a photo is refused before anything is sent', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    await renderRoute(path);
+    await user.upload(
+      (await screen.findByLabelText(/Add a photo/)).closest('label')!.querySelector('input')!,
+      new File(['x'], 'notes.txt', { type: 'text/plain' }),
+    );
+    expect(
+      await screen.findByText(
+        'That photo is over 5 MB or not a photo. Pick a smaller one (jpg, png or webp).',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole('img', { name: 'Photo 1' })).not.toBeInTheDocument();
+  });
+
+  test('while sending, the button says so and is busy', async () => {
+    let release = () => {};
+    applying(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve(HttpResponse.json({ data: myApplication() }, { status: 201 }));
+        }),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.click(await screen.findByRole('button', { name: 'Send application' }));
+    const busy = await screen.findByRole('button', { name: 'Sending…' });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    release();
+    expect(await screen.findByText('Application sent.')).toBeInTheDocument();
+  });
+
   test('a start at or after the deadline is caught before sending', async () => {
     const sent = applying(() => HttpResponse.json({ data: myApplication() }, { status: 201 }));
     const user = userEvent.setup();
@@ -217,6 +275,23 @@ describe('every refusal comes from the API', () => {
       await screen.findByText(
         'The start time must be before the task deadline. Pick an earlier time.',
       ),
+    ).toBeInTheDocument();
+  });
+
+  test('a start that passed while the form was open is the API’s 422, read as too early', async () => {
+    applying(() =>
+      HttpResponse.json(
+        { message: 'x', code: 'VALIDATION_FAILED', errors: { earliest_start_at: ['after'] } },
+        { status: 422 },
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await screen.findByLabelText('Start time');
+    vi.setSystemTime(Date.parse('2027-01-14T03:30:00Z'));
+    await user.click(screen.getByRole('button', { name: 'Send application' }));
+    expect(
+      await screen.findByText('The start time cannot be before today. Pick a new date.'),
     ).toBeInTheDocument();
   });
 
