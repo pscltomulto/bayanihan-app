@@ -57,7 +57,8 @@ export default defineConfig(({ command, mode }) => {
           ],
           // The map chunk (MapLibre, about 230 KB gzip) loads only on map screens and is never kept offline.
           // Only MapLibre's own files: a looser pattern such as map-* also caught the map-pin-off icon.
-          globIgnores: ['**/node_modules/**', 'assets/maplibre-*'],
+          // Live chat (Echo and pusher-js) can't work offline, so its chunk is left out too.
+          globIgnores: ['**/node_modules/**', 'assets/maplibre-*', 'assets/realtime-*'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
@@ -74,11 +75,14 @@ export default defineConfig(({ command, mode }) => {
     build: {
       rolldownOptions: {
         output: {
-          // The precache ignores assets/maplibre-*, so the chunk holding MapLibre is named for it, not for a source file.
+          // The precache ignores assets/maplibre-* and assets/realtime-*, so those chunks are named for the
+          // packages they hold, not for a source file.
           chunkFileNames: (chunk) =>
             chunk.moduleIds.some((id) => id.includes('/node_modules/maplibre-gl/'))
               ? 'assets/maplibre-[hash].js'
-              : 'assets/[name]-[hash].js',
+              : chunk.moduleIds.some((id) => /\/node_modules\/(laravel-echo|pusher-js)\//.test(id))
+                ? 'assets/realtime-[hash].js'
+                : 'assets/[name]-[hash].js',
           assetFileNames: (asset) =>
             asset.names.some((name) => name.endsWith('.css')) &&
             String(asset.source).includes('.maplibregl-')

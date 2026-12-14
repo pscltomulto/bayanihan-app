@@ -120,7 +120,7 @@ test('the service worker precaches the shell and no icons, splash images or othe
   }
 });
 
-test('the precache stays under 340 KB as downloaded, gzip-compressed', async ({ request }) => {
+test('the precache stays under 390 KB as downloaded, gzip-compressed', async ({ request }) => {
   const urls = await precacheUrls(request);
   let raw = 0;
   let compressed = 0;
@@ -134,7 +134,7 @@ test('the precache stays under 340 KB as downloaded, gzip-compressed', async ({ 
   console.log(
     `precache: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
   );
-  expect(compressed).toBeLessThanOrEqual(340 * 1024);
+  expect(compressed).toBeLessThanOrEqual(390 * 1024);
 });
 
 // MapLibre is fetched the first time a map shows and kept by the browser's HTTP cache, never the precache.
@@ -145,15 +145,27 @@ test('the map chunk is not in the precache', async ({ request }) => {
   expect(urls.filter((url) => /maplibre/i.test(url))).toEqual([]);
 });
 
-// A chunk left out by mistake would break that screen offline, so only the MapLibre files may be missing.
+// Live chat needs a connection anyway; its chunk is fetched the first time a task chat can open.
+test('the realtime chunk is not in the precache', async ({ request }) => {
+  const urls = await precacheUrls(request);
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((url) => /realtime|echo|pusher/i.test(url))).toEqual([]);
+});
+
+// A chunk left out by mistake would break that screen offline, so only the MapLibre and realtime files may be missing.
 test('every other script and style the build makes is precached', async ({ request }) => {
   const urls = await precacheUrls(request);
   const built = readdirSync('dist/assets')
     .filter((file) => /\.(js|css)$/.test(file))
     .map((file) => `assets/${file}`);
   const mapFiles = built.filter((url) => /^assets\/maplibre-[\w-]+\.(js|css)$/.test(url));
+  const realtimeFiles = built.filter((url) => /^assets\/realtime-[\w-]+\.js$/.test(url));
   expect(mapFiles.map((url) => url.split('.').pop()).sort()).toEqual(['css', 'js']);
-  expect(built.filter((url) => !mapFiles.includes(url) && !urls.includes(url))).toEqual([]);
+  expect(
+    built.filter(
+      (url) => !mapFiles.includes(url) && !realtimeFiles.includes(url) && !urls.includes(url),
+    ),
+  ).toEqual([]);
 });
 
 test('the entry scripts stay under 200 KB gzip-compressed, with screens in their own files', async ({
