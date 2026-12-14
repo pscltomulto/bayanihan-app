@@ -95,7 +95,7 @@ function Row({
       >
         {icon && <CategoryThumb icon={icon} photo={photo} />}
         <div className="min-w-0">
-          <h3 className="m-0 line-clamp-2 text-base leading-[1.3] font-semibold">
+          <h2 className="m-0 line-clamp-2 text-base leading-[1.3] font-semibold">
             {to ? (
               <Link
                 to={to}
@@ -106,7 +106,7 @@ function Row({
             ) : (
               title
             )}
-          </h3>
+          </h2>
           <Money value={points} className="mt-1 text-[0.9375rem]" />
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">
             {children}

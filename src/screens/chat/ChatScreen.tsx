@@ -102,7 +102,7 @@ function Bubble({
         {message.body}
         <time
           dateTime={message.created_at}
-          className={cn('ml-2 text-[0.6875rem]', mine ? 'text-pri-fg/80' : 'text-muted')}
+          className={cn('ml-2 text-[0.6875rem]', mine ? 'text-pri-fg' : 'text-muted')}
         >
           {clock(message.created_at)}
         </time>
@@ -335,7 +335,7 @@ function Conversation({ task }: { task: TaskDetail }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-8rem)] flex-col px-4 pb-4 lg:px-6">
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col px-4 lg:px-6">
       <Link
         to={`/tasks/${task.ulid}`}
         className="mb-2 flex items-center gap-3 rounded-card border border-line bg-card px-3 py-2 text-fg"
@@ -503,7 +503,7 @@ function Conversation({ task }: { task: TaskDetail }) {
       ) : (
         <form
           onSubmit={submit}
-          className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-auto border-t border-line bg-bg/95 pt-3 lg:bottom-0"
+          className="sticky bottom-0 mt-auto border-t border-line bg-bg/95 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         >
           {left > 0 && wait && (
             <RetryNotice seconds={left} deadline={until} className="mb-2">

@@ -107,7 +107,7 @@ export function Questions({
                 )}
               >
                 <p className="m-0 break-words">{item.body}</p>
-                <p className="m-0 mt-0.5 text-[0.75rem] text-muted">
+                <p className={cn('m-0 mt-0.5 text-[0.75rem]', own ? 'text-pri-ink' : 'text-muted')}>
                   {own ? t('application.you') : other} · {clock(item.created_at)}
                 </p>
               </li>

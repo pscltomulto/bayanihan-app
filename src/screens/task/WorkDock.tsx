@@ -9,7 +9,7 @@ import { StartSheet } from './StartSheet';
 import type { PartyTask } from './WorkView';
 
 const dockClass =
-  'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none';
+  'sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none';
 
 // The one action the status asks of this side, docked above the tab bar.
 export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
