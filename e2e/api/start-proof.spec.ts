@@ -3,7 +3,7 @@ import { apiUrl } from '../support/api/env';
 import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
 import { phone } from '../support/api/phones';
 import { signInByRequest } from '../support/api/sign-in';
-import { cancelTask, fundWallet, seedOpenTask } from '../support/api/tasks';
+import { cancelTask, fundWallet, ledgerForTask, seedOpenTask } from '../support/api/tasks';
 import { cameraJpeg } from '../support/api/ui';
 import {
   afterPhotoCount,
@@ -11,7 +11,9 @@ import {
   pick,
   seedApplication,
   startTask,
+  submitProof,
   taskState,
+  walletOf,
 } from '../support/api/work';
 
 test.describe.configure({ mode: 'serial' });
@@ -143,4 +145,39 @@ test('done when: a start after the poster cancelled meets the real 409', async (
   expect((await answer).status()).toBe(409);
   await expect(page.getByRole('alertdialog', { name: /^\S+ cancelled this task$/ })).toBeVisible();
   expect(taskState(task).status).toBe('cancelled');
+});
+
+test('done when: a real confirm pays once, the ledger group sums to 0, and a second confirm answers the completed task', async ({
+  page,
+}) => {
+  const task = assigned('Stp paint the gate');
+  startTask(task, ben, null);
+  submitProof(task, ben);
+  const before = walletOf(ben);
+  const session = await signInByRequest(ana);
+  await page.context().addCookies((await session.api.storageState()).cookies);
+  await page.goto(`/tasks/${task}`);
+  await expect(page.getByRole('region', { name: /is paid automatically$/ })).toContainText(
+    /2[34] h \d+ m left/,
+  );
+  await page.getByRole('button', { name: /^Confirm and pay / }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Held for this task400 pts · ₱400');
+  await expect(dialog).toContainText(/receives380 pts · ₱380/);
+  await dialog.getByRole('button', { name: 'Confirm and pay' }).click();
+  await expect(page.getByText(/^\S+ has been paid 380 pts\.$/)).toBeVisible();
+  expect(taskState(task).status).toBe('completed');
+  expect(walletOf(ben).available).toBe(before.available + 380);
+
+  const groups = ledgerForTask(task);
+  for (const group of groups) expect(group.sum).toBe(0);
+
+  const again = await session.api.post(`tasks/${task}/confirm`, {
+    headers: { 'X-CSRF-TOKEN': session.csrf },
+  });
+  expect(again.status()).toBe(200);
+  expect(((await again.json()) as { data: { status: string } }).data.status).toBe('completed');
+  expect(walletOf(ben).available).toBe(before.available + 380);
+  expect(ledgerForTask(task)).toHaveLength(groups.length);
+  await session.api.dispose();
 });

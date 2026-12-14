@@ -8,6 +8,7 @@ import { Avatar } from '@/screens/applicants/ApplicantsScreen';
 import { deadlineLong, points } from '@/tasks/format';
 import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
+import { AutoRelease } from './Checking';
 import { Photos } from './TaskParts';
 import { WorkDock } from './WorkDock';
 
@@ -259,6 +260,7 @@ function StatusNote({
     case 'proof_submitted':
       return (
         <>
+          <AutoRelease task={task} other={other} />
           <Report task={task} other={other} onPhotoExpired={onPhotoExpired} />
           {poster && <Checkin task={task} />}
           {!poster && <p className={box}>{t('work.waitingWorker', { name: other })}</p>}

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import type { ToastState } from '@/components/shell/Toast';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton } from '@/screens/auth/AuthScreen';
+import { ConfirmDock } from './Checking';
 import { StartSheet } from './StartSheet';
 import type { PartyTask } from './WorkView';
 
@@ -55,6 +56,13 @@ export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
         <p className="m-0 mt-1.5 text-center text-[0.8125rem] text-muted">
           {online ? t('proof.openNote', { name: other }) : t('work.needsConnection')}
         </p>
+      </div>
+    );
+  }
+  if (!worker && task.status === 'proof_submitted') {
+    return (
+      <div className={dockClass}>
+        <ConfirmDock task={task} other={other} />
       </div>
     );
   }
