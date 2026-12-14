@@ -11,7 +11,7 @@ How to read it:
 - **Status:** *open* (nothing in the design covers it), *worked around in the design* (the approved screens work without it, with less), *owner call* (needs a product decision first).
 - **From:** the decision number(s) that raised it. Where several decisions raised the same gap, it appears once with all of them.
 
-Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 26 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5), 3 owner calls, 5 docs only.
+Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 31 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5; N3–N7 added by I6), 3 owner calls, 5 docs only.
 
 ## Blocks the pilot
 
@@ -19,7 +19,7 @@ Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public
 Area: platform · Status: done (API run I1, decision 0011-browser-sessions) · From: 0001
 
 **P2. A 429 retry time the browser can read.** Send `Retry-After` on every 429 and expose it through CORS, or add `errors.retry_after`. Chat 429s should also say which limit was hit (30 texts a minute or 20 photos an hour).
-Area: platform · Status: done (API run I1, decision 0011-browser-sessions) · From: 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010
+Area: platform · Status: done (API run I1, decision 0011-browser-sessions; the chat limit is read from `errors.limit`, proved against the real API in I6) · From: 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010
 
 **P3. Rate limits keyed by IP behind carrier NAT.** `health` and the OTP limits are keyed by IP, and many phones on one carrier share an address. Check them against real PWA traffic before the pilot, since a shared limit would lock people out of sign-in.
 Area: auth · Status: done (API run I1, decision 0011-browser-sessions) · From: 0001
@@ -123,6 +123,21 @@ Area: tasks · Status: worked around in the app · From: I5
 
 **N2. No lookup of a task by its Idempotency-Key.** If someone discards a draft while a post is unconfirmed, a task that did go through only shows up later in My tasks. Locking edits after "Couldn't confirm" makes this rare.
 Area: tasks · Status: worked around in the app · From: I5
+
+**N3. Chat send has no Idempotency-Key or client id.** A retry after a lost answer to `POST /tasks/{ulid}/messages` can post the message twice. The app re-reads the thread and counts a message of mine with the same text since the send started as sent before it offers "Tap to retry". Photos have no text to match, so a lost photo answer can still be sent twice by hand.
+Area: work/chat · Status: worked around in the app · From: I6
+
+**N4. A pick and a drop-out send nothing live.** No event or system message reaches the applicant when they are picked, or the poster when the worker drops out. The application and task pages re-read every 15 s while open and on focus.
+Area: work/chat · Status: worked around in the app · From: I6
+
+**N5. Realtime docs.** `/api/broadcasting/auth` and the `message.sent` and `task.updated` payloads aren't in `openapi.yaml`, and the chat 429 example lacks `errors.limit`.
+Area: docs · Status: open · From: I6
+
+**N6. The pick-by window can't be read.** `timers.deadline_reminder_hours` (6) is written into the app for "Pick by"; the applicants header also writes in "Full · n of 15" and the −10 standing cost of a drop-out.
+Area: applications · Status: worked around in the app · From: I6
+
+**N7. An applicant has no task.** `ApplicantResource` (`GET /applications/{ulid}` as the poster) doesn't say which task it belongs to, so the applicant page carries `?task=` from the list to load the task for Pick.
+Area: applications · Status: worked around in the app · From: I6
 
 **R4. Unread count without the full list.** The count only comes with the notifications list; the bell asks for one item to get it.
 Area: notifications · Status: worked around in the design · From: 0002, 0010

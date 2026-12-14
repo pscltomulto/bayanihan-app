@@ -295,6 +295,18 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D8. "Pick by" uses 6 hours written into the app</b>; the API doesn't share the setting.</li>
 <li><b>D9. Report a problem and rating</b> open "in the next update" pages until I7. "Disputed" shows as a status only.</li>
 <li><b>D10. Notification rows</b> wait for the notification screen in I8.</li>
+<li><b>D11. My tasks filters:</b> Posted uses the API's four groups (Open, Active, Done, Cancelled, as U4 §8 draws). Applied shows Active and Closed as one list each: jobs first, then applications; a picked application shows as its job.</li>
+<li><b>D12. The two-browser "status changes" check</b> moved from the realtime task to the work page task, where a status is visible on screen. The realtime task proves the refresh and the 15-second check by counting requests.</li>
+<li><b>D13. No "Rules" link on the apply form:</b> there is no rules page yet.</li>
+<li><b>D14. The drop-out cost "−10 standing"</b> is written into the app; the API doesn't share it.</li>
+<li><b>D15. The applicant page carries the task in its address</b> (<code>?task=</code>) from the applicants list, because the API's applicant has no task. Opened without it, the page shows the applicant and the questions but no Pick button.</li>
+<li><b>D16. "Full · n of 15"</b> uses 15 written into the app; the API doesn't share the limit.</li>
+<li><b>D17. "The others" on the Pick sheet</b> are counted as applicants minus one.</li>
+<li><b>D18. Someone else opening a picked task</b> gets the API's "not found", shown as "no longer open".</li>
+<li><b>D19. The automatic-payment bar</b> assumes a 24-hour window; the API sends the end time, not the length.</li>
+<li><b>D20. "Not quite done?"</b> sends the poster to the chat; Report a problem is text only until I7.</li>
+<li><b>D21. A photo whose answer was lost</b> offers "Tap to retry" without a check: a photo has no text to match in the thread, so it can be sent twice by hand (gap N3).</li>
+<li><b>D22. The sort sheet's button reads "Show applicants"</b>, not "Show 6": the API counts the matches only when the list is asked for.</li>
 </ul>
 
 <h2 id="gaps">API gaps (nothing changed in the API)</h2>
@@ -304,6 +316,7 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>New:</b> a chat message has no one-time key, so a retry after a lost answer could send it twice. The app checks the thread first.</li>
 <li><b>New:</b> a pick or a drop-out sends nothing live; the pages check every 15 seconds.</li>
 <li><b>New:</b> the "Pick by" window (6 hours) can't be read from the API.</li>
+<li><b>New (found while building):</b> the API's applicant doesn't say which task it belongs to (N7, D15).</li>
 <li><b>New (docs only):</b> the channel check and the live message aren't in the API docs, and the chat limit example is missing the "which limit" field.</li>
 <li><b>Done since U9:</b> chat refusals now say whether the message or the photo limit was hit.</li>
 <li><b>Worked around:</b> free cancel window (L8), closed applications (L9), thin My tasks cards (L10), pin lock time (L11), no notice for a declined cancel (L12), three kinds of "expired" (R12), no unread for questions (R13), status changes only through chat (R15), no read receipts (R16), before photos only with Start (R17), no request-changes step (O3).</li>
