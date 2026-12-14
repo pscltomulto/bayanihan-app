@@ -136,3 +136,40 @@ export function confirmTask(taskUlid: string, posterLocal: string, env: Env = ap
     env,
   );
 }
+
+export function closeApplications(taskUlid: string, env: Env = apiEnv) {
+  tinker(
+    `app(App\\Services\\ApplicationService::class)->closeApplications(${task(taskUlid)});`,
+    env,
+  );
+}
+
+export function releaseWorker(taskUlid: string, workerLocal: string, env: Env = apiEnv) {
+  tinker(
+    `app(App\\Services\\TaskService::class)->releaseWorker(${user(workerLocal)}, ${task(taskUlid)}, null);`,
+    env,
+  );
+}
+
+// Moves the deadline as the clock would, for a form left open past it.
+export function setDeadline(taskUlid: string, iso: string, env: Env = apiEnv) {
+  tinker(`${task(taskUlid)}->forceFill(['deadline_at' => ${php(iso)}])->save();`, env);
+}
+
+export function applicationPhotoSizes(applicationUlid: string, env: Env = apiEnv) {
+  return tinkerJson<number[]>(
+    `$disk = Illuminate\\Support\\Facades\\Storage::disk(App\\Services\\ApplicationService::PHOTO_DISK); $result = ${application(applicationUlid)}->photos()->orderBy('sort')->get()->map(fn ($p) => $disk->size($p->path))->values();`,
+    env,
+  );
+}
+
+export function applicationOf(taskUlid: string, workerLocal: string, env: Env = apiEnv) {
+  return tinkerJson<string | null>(
+    `$result = App\\Models\\Application::query()->where('task_id', ${task(taskUlid)}->id)->where('worker_id', ${user(workerLocal)}->id)->value('ulid');`,
+    env,
+  );
+}
+
+export function setTier(local: string, tier: 0 | 1 | 2, env: Env = apiEnv) {
+  tinker(`${user(local)}->forceFill(['tier' => ${tier}])->save();`, env);
+}

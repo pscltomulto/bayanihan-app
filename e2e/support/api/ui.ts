@@ -36,3 +36,44 @@ export async function jpeg(page: Page, width = 1200, height = 900) {
   );
   return Buffer.from(bytes);
 }
+
+// A large camera-like JPEG (gradient with fine grain), made by the page, under the 5 MB pick limit.
+export async function cameraJpeg(page: Page, seed: number) {
+  const base64 = await page.evaluate(async (start) => {
+    // A 4000×3000 gradient under a tiled grain: as heavy as a phone photo, fast to make.
+    const tile = document.createElement('canvas');
+    tile.width = 512;
+    tile.height = 512;
+    const tileContext = tile.getContext('2d')!;
+    const grain = tileContext.createImageData(512, 512);
+    let value = start;
+    for (let i = 0; i < grain.data.length; i += 4) {
+      value = (value * 1103515245 + 12345) & 0x7fffffff;
+      grain.data.fill(value % 256, i, i + 3);
+      grain.data[i + 3] = 255;
+    }
+    tileContext.putImageData(grain, 0, 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = 4000;
+    canvas.height = 3000;
+    const context = canvas.getContext('2d')!;
+    const gradient = context.createLinearGradient(0, 0, 4000, 3000);
+    gradient.addColorStop(0, '#2f6f4e');
+    gradient.addColorStop(1, '#d9b38c');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 4000, 3000);
+    context.globalAlpha = 0.18;
+    context.fillStyle = context.createPattern(tile, 'repeat')!;
+    context.fillRect(0, 0, 4000, 3000);
+    const blob = await new Promise<Blob>((done) =>
+      canvas.toBlob((made) => done(made!), 'image/jpeg', 0.85),
+    );
+    const url = await new Promise<string>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+    return url.slice(url.indexOf(',') + 1);
+  }, seed);
+  return Buffer.from(base64, 'base64');
+}

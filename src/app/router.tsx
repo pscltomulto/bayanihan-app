@@ -177,7 +177,7 @@ export const routes: RouteObject[] = [
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/task/ApplyScreen')),
                     },
-                    handle: { title: 'Apply', sub: true },
+                    handle: { title: 'Apply', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: 'users/:ulid',

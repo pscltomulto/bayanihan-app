@@ -176,7 +176,7 @@ function Skeleton() {
   );
 }
 
-function Refused({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function Refused({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
   const tooMany = isApiError(error, 'TOO_MANY_REQUESTS') ? error : null;
   const refusal = useMemo(() => (tooMany ? deadlineIn(tooMany.retryAfter ?? 60) : null), [tooMany]);
