@@ -1,0 +1,310 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { errors } from '@/test/msw/fixtures';
+import { apiUrl, cors } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
+import { chatPage, message, thread, workerTask, workUlid } from '@/test/msw/work';
+import { renderRoute } from '@/test/renderRoute';
+import type { ChatMessage, ChatPage } from '@/tasks/types';
+
+vi.mock('@/lib/image/compress', () => ({
+  prepareImage: (file: File) =>
+    Promise.resolve(new File([file], 'photo.jpg', { type: 'image/jpeg' })),
+}));
+
+const path = `/tasks/${workUlid}/chat`;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+});
+
+function given(page: ChatPage = chatPage()) {
+  const current = { page };
+  const reads: string[] = [];
+  server.use(
+    http.get(apiUrl(`/tasks/${workUlid}`), () =>
+      HttpResponse.json({ data: workerTask('in_progress') }),
+    ),
+    http.get(apiUrl(`/tasks/${workUlid}/messages`), () => HttpResponse.json(current.page)),
+    http.post(apiUrl(`/tasks/${workUlid}/messages/read`), async ({ request }) => {
+      reads.push(((await request.json()) as { up_to: string }).up_to);
+      return HttpResponse.json({ data: { unread_count: 0 } });
+    }),
+  );
+  return { current, reads };
+}
+
+function sending(answer: (body: string | null, n: number) => Response | Promise<Response>) {
+  const sent: (string | null)[] = [];
+  server.use(
+    http.post(apiUrl(`/tasks/${workUlid}/messages`), async ({ request }) => {
+      const type = request.headers.get('Content-Type') ?? '';
+      const body = type.includes('multipart')
+        ? ((await request.formData()).get('body') as string | null)
+        : ((await request.json()) as { body: string }).body;
+      sent.push(body);
+      const response = await answer(body, sent.length);
+      if (response.type !== 'error') {
+        Object.entries(cors(request)).forEach(([key, value]) => response.headers.set(key, value));
+      }
+      return response;
+    }),
+  );
+  return sent;
+}
+
+const mine = (ulid: string, body: string): ChatMessage =>
+  message(ulid, 'worker', body, new Date().toISOString());
+
+const created = (data: ChatMessage) => HttpResponse.json({ data }, { status: 201 });
+
+// Text that wraps a <time> element: match the whole sentence on the innermost element holding it.
+const sentence = (pattern: RegExp) => (_: string, element: Element | null) =>
+  !!element &&
+  pattern.test(element.textContent ?? '') &&
+  ![...element.children].some((child) => pattern.test(child.textContent ?? ''));
+
+const bubbles = async () => {
+  const list = await screen.findByRole('list', { name: 'Messages with Ana' });
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent ?? '');
+};
+
+async function type(text: string) {
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText('Message Ana'), text);
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  return user;
+}
+
+describe('the thread', () => {
+  test('reads oldest to newest with system lines, a New divider and the read marker moved', async () => {
+    const { reads } = given(chatPage(thread, { unread_count: 1 }));
+    await renderRoute(path);
+    await screen.findByText('Nasa gate na po ako');
+    const items = await bubbles();
+    expect(items[0]).toContain('Hi Ben! Nasa likod ng bahay ang walis.');
+    expect(items.at(-1)).toContain('Nasa gate na po ako');
+    expect(items.some((item) => item.startsWith('Ben started the task. · '))).toBe(true);
+    const newAt = items.indexOf('New');
+    expect(items[newAt + 1]).toContain('Text me at [number hidden] if the gate is locked');
+    await waitFor(() => expect(reads).toEqual(['01JC4MSG00000000000000M005']));
+    expect(screen.getByRole('link', { name: /Ana R\./ })).toHaveAttribute(
+      'href',
+      `/tasks/${workUlid}`,
+    );
+  });
+
+  test('empty: say hello', async () => {
+    given(chatPage([]));
+    await renderRoute(path);
+    expect(await screen.findByText('Say hello to Ana')).toBeVisible();
+  });
+
+  test('a removed image says so', async () => {
+    given(
+      chatPage([
+        message('01JC4MSG00000000000000M020', 'poster', null, '2027-01-14T23:20:00Z', {
+          type: 'image',
+          image_url: null,
+        }),
+      ]),
+    );
+    await renderRoute(path);
+    expect(await screen.findByText('Image removed')).toBeVisible();
+  });
+
+  test('a released worker is told the chat closed', async () => {
+    given();
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), () =>
+        HttpResponse.json({ message: 'x', code: 'FORBIDDEN' }, { status: 403 }),
+      ),
+    );
+    await renderRoute(path);
+    expect(
+      await screen.findByRole('heading', { name: 'This chat is closed to you' }),
+    ).toBeVisible();
+  });
+});
+
+describe('sending', () => {
+  test('a text goes out and shows as the server’s message', async () => {
+    given();
+    const sent = sending((body) => created(mine('01JC4MSG00000000000000M030', body ?? '')));
+    await renderRoute(path);
+    await type('Papunta na po');
+    await waitFor(async () => expect((await bubbles()).at(-1)).toContain('Papunta na po'));
+    expect(sent).toEqual(['Papunta na po']);
+    expect(screen.getByLabelText('Message Ana')).toHaveValue('');
+    expect(screen.queryByText('Sending')).not.toBeInTheDocument();
+  });
+
+  test('a lost answer whose message did land is not offered again (no key, gap N3)', async () => {
+    const { current } = given();
+    const sent = sending((body) => {
+      current.page = chatPage([mine('01JC4MSG00000000000000M031', body ?? ''), ...thread]);
+      return HttpResponse.error();
+    });
+    await renderRoute(path);
+    await type('Nandito na po');
+    await waitFor(async () => expect((await bubbles()).at(-1)).toContain('Nandito na po'));
+    expect(screen.queryByText('Not sent · Tap to retry')).not.toBeInTheDocument();
+    expect((await bubbles()).filter((item) => item.includes('Nandito na po'))).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+  });
+
+  test('a lost answer that never landed offers Tap to retry, which sends it again', async () => {
+    given();
+    const sent = sending((body, n) =>
+      n === 1 ? HttpResponse.error() : created(mine('01JC4MSG00000000000000M032', body ?? '')),
+    );
+    await renderRoute(path);
+    const user = await type('Okay po');
+    await user.click(await screen.findByRole('button', { name: 'Not sent · Tap to retry' }));
+    await waitFor(() => expect(sent).toEqual(['Okay po', 'Okay po']));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Not sent · Tap to retry' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  test('offline, messages wait and go out in order on reconnect', async () => {
+    given();
+    let n = 40;
+    const sent = sending((body) => created(mine(`01JC4MSG00000000000000M0${n++}`, body ?? '')));
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(
+      screen.getByText('Offline. Messages you write wait here and send when you’re back.'),
+    ).toBeVisible();
+    await type('Una');
+    await type('Pangalawa');
+    expect(screen.getAllByText('Waiting for signal')).toHaveLength(2);
+    expect(sent).toEqual([]);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(sent).toEqual(['Una', 'Pangalawa']));
+  });
+
+  test('a text 429 counts down and holds Send', async () => {
+    given();
+    sending(() =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { limit: 'chat_text' } },
+        { status: 429, headers: { 'Retry-After': '38' } },
+      ),
+    );
+    await renderRoute(path);
+    const user = await type('Isa');
+    await waitFor(() =>
+      expect(document.querySelector('[data-countdown]')).toHaveTextContent(
+        /You’re sending fast\. Try again in 0:3\d\./,
+      ),
+    );
+    await user.type(screen.getByLabelText('Message Ana'), 'Dalawa');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  test('a photo 429 says text still works', async () => {
+    given();
+    sending(() =>
+      HttpResponse.json(
+        { ...errors.tooMany, errors: { limit: 'chat_photo' } },
+        { status: 429, headers: { 'Retry-After': '2400' } },
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.upload(
+      await screen.findByLabelText('Send a photo'),
+      new File(['x'], 'p.jpg', { type: 'image/jpeg' }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-countdown]')).toHaveTextContent(
+        'Photo limit reached. Text still works; photos again in 40 min.',
+      ),
+    );
+    await user.type(screen.getByLabelText('Message Ana'), 'Text pa rin');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+  });
+
+  test('CONTENT_BLOCKED marks the message, and Edit puts the text back', async () => {
+    given();
+    sending(() =>
+      HttpResponse.json(
+        { message: 'x', code: 'CONTENT_BLOCKED', errors: { fields: ['body'] } },
+        { status: 422 },
+      ),
+    );
+    await renderRoute(path);
+    const user = await type('masamang salita');
+    await user.click(
+      await screen.findByRole('button', { name: 'Not sent: it has words we don’t allow. Edit it' }),
+    );
+    expect(screen.getByLabelText('Message Ana')).toHaveValue('masamang salita');
+  });
+
+  test('CHAT_LOCKED closes sending and keeps reading', async () => {
+    given();
+    sending(() =>
+      HttpResponse.json(
+        { message: 'x', code: 'CHAT_LOCKED', errors: { locked_at: '2027-01-22T01:40:00Z' } },
+        { status: 409 },
+      ),
+    );
+    await renderRoute(path);
+    await type('Salamat ulit po!');
+    expect(await screen.findByText('This chat is closed.')).toBeVisible();
+    expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument();
+    expect((await bubbles()).at(-1)).toContain('Nasa gate na po ako');
+  });
+
+  test('a suspended account can read but not send', async () => {
+    given();
+    sending(() => HttpResponse.json({ message: 'x', code: 'ACCOUNT_SUSPENDED' }, { status: 403 }));
+    await renderRoute(path);
+    await type('Hello');
+    expect(await screen.findByText('Your account is on hold')).toBeVisible();
+    expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument();
+  });
+});
+
+describe('after the task ends', () => {
+  test('before locked_at it says until when', async () => {
+    given(chatPage(thread, { locked_at: '2099-01-22T01:40:00Z' }));
+    await renderRoute(path);
+    expect(
+      await screen.findByText(
+        sentence(
+          /^You can message each other until 22 Jan, 9:40 AM, 7 days after the task ended\.$/,
+        ),
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText('Message Ana')).toBeVisible();
+  });
+
+  test('after locked_at it is read only', async () => {
+    given(chatPage(thread, { locked_at: '2020-01-22T01:40:00Z' }));
+    await renderRoute(path);
+    expect(
+      await screen.findByText(
+        sentence(/^This chat closed 22 Jan, 9:40 AM\. You can still read it\.$/),
+      ),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument();
+  });
+});
