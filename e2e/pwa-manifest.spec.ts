@@ -214,3 +214,22 @@ test('the service worker has no runtime caching and waits to be told to take ove
   expect(source.match(/skipWaiting\(\)/g)).toHaveLength(1);
   expect(source).toContain('"SKIP_WAITING"');
 });
+
+test('Echo and pusher-js build into one realtime chunk that the first page does not load', async ({
+  request,
+}) => {
+  const realtime = readdirSync('dist/assets').filter((file) => /^realtime-[\w-]+\.js$/.test(file));
+  expect(realtime).toHaveLength(1);
+  const body = await (await request.get(`/assets/${realtime[0]}`)).body();
+  expect(body.toString()).toContain('pusher:subscribe');
+  console.log(
+    `realtime chunk: ${(gzipSync(body, { level: 9 }).length / 1024).toFixed(1)} KB gzip, ${(body.length / 1024).toFixed(1)} KB raw`,
+  );
+
+  const html = await (await request.get('/')).text();
+  expect(html).not.toContain('realtime-');
+  for (const file of readdirSync('dist/assets').filter((name) => /^index-[\w-]+\.js$/.test(name))) {
+    const entry = (await (await request.get(`/assets/${file}`)).body()).toString();
+    expect(entry, file).not.toContain('pusher:subscribe');
+  }
+});

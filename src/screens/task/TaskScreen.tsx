@@ -22,6 +22,7 @@ import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateOutline, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { taskPollInterval, useTaskChannel } from '@/realtime/useTaskChannel';
 import { taskQuery } from '@/tasks/detail';
 import { usePosition } from '@/tasks/feed';
 import { deadlineLong, distance, initials } from '@/tasks/format';
@@ -244,7 +245,11 @@ export default function TaskScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
   const position = usePosition();
-  const task = useQuery(taskQuery(ulid, position));
+  const task = useQuery({
+    ...taskQuery(ulid, position),
+    refetchInterval: (query) => taskPollInterval(query.state.data),
+  });
+  useTaskChannel(task.data);
   const [feeOpen, setFeeOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const feeButton = useRef<HTMLButtonElement | null>(null);

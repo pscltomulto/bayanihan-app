@@ -5,6 +5,7 @@ import { isApiError } from '@/api/errors';
 import { clearDrafts, discardDraft, discardOtherDrafts, loadDraft } from '@/post/draft';
 import { forgetPosting, postingAs } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
+import { disconnectRealtime } from '@/realtime/connect';
 import { forgetPosition } from '@/tasks/feed';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
@@ -28,6 +29,7 @@ export async function signOut(client: QueryClient) {
   postingAs(null);
   forgetUploads();
   forgetPosition();
+  disconnectRealtime();
   await (keep ? discardOtherDrafts(user!) : clearDrafts()).catch(() => undefined);
   try {
     await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
