@@ -62,13 +62,15 @@ export function Avatar({
   );
 }
 
-export function useDecisionWait() {
+export function useDecisionWait(
+  copy: 'applicants.tooMany' | 'work.tooMany' = 'applicants.tooMany',
+) {
   const [refused, setRefused] = useState<ApiError | null>(null);
   const until = useMemo(() => (refused ? deadlineIn(refused.retryAfter ?? 60) : null), [refused]);
   const wait = useCountdown(until);
   const notice = (
     <RetryNotice seconds={wait} deadline={until} className="mt-3">
-      {(left) => <Trans i18nKey="applicants.tooMany" components={{ time: <>{left}</> }} />}
+      {(left) => <Trans i18nKey={copy} components={{ time: <>{left}</> }} />}
     </RetryNotice>
   );
   return { wait, notice, refuse: setRefused };

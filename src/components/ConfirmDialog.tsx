@@ -28,7 +28,7 @@ export function ConfirmDialog({
   title: string;
   children: ReactNode;
   confirm: string;
-  cancel: string;
+  cancel?: string;
   tone?: keyof typeof tones;
   busy?: boolean;
   disabled?: boolean;
@@ -59,12 +59,14 @@ export function ConfirmDialog({
               {busy && <LoaderCircle size={18} aria-hidden="true" className="animate-spin" />}
               {confirm}
             </button>
-            <AlertDialog.Cancel
-              disabled={busy}
-              className="flex min-h-12 items-center justify-center rounded-control border border-line bg-card px-4 text-[0.9375rem] font-bold text-fg disabled:opacity-50"
-            >
-              {cancel}
-            </AlertDialog.Cancel>
+            {cancel && (
+              <AlertDialog.Cancel
+                disabled={busy}
+                className="flex min-h-12 items-center justify-center rounded-control border border-line bg-card px-4 text-[0.9375rem] font-bold text-fg disabled:opacity-50"
+              >
+                {cancel}
+              </AlertDialog.Cancel>
+            )}
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { Check, Clock, ExternalLink, Lock, MapPin, TriangleAlert } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -9,6 +9,7 @@ import { deadlineLong, points } from '@/tasks/format';
 import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
 import { Photos } from './TaskParts';
+import { WorkDock } from './WorkDock';
 
 export type PartyTask = PosterTask | WorkerTask;
 
@@ -325,11 +326,9 @@ function StatusNote({
 export function WorkView({
   task,
   onPhotoExpired,
-  dock,
 }: {
   task: PartyTask;
   onPhotoExpired: () => void;
-  dock?: ReactNode;
 }) {
   const { t } = useTranslation();
   const poster = task.my_role === 'poster';
@@ -371,7 +370,7 @@ export function WorkView({
       <StatusNote task={task} other={other} onPhotoExpired={expired} />
       <Person label={poster ? t('work.yourWorker') : t('work.postedBy')} user={otherUser} />
       <ExactSpot task={task} other={other} />
-      {dock}
+      <WorkDock task={task} other={other} />
     </div>
   );
 }
