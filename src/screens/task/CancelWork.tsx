@@ -79,6 +79,7 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
     },
     onSuccess: (_, kind) => {
       setDialog(null);
+      setLost(false);
       refreshTaskViews(client, task.ulid);
       void client.invalidateQueries({ queryKey: ['wallet'] });
       if (kind === 'withdraw') {
@@ -96,10 +97,16 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
         return setLost(true);
       }
       setDialog(null);
+      setLost(false);
       refreshTaskViews(client, task.ulid);
       if (!isApiError(error)) return;
       const errors = error.errors as Record<string, string | undefined>;
-      if (error.code === 'CANCEL_REQUEST_PENDING') {
+      if (error.kind === 'network') {
+        setNotice(t('common.lostAnswer'));
+      } else if (error.code === 'CANCEL_REQUEST_PENDING' && errors.requested_by === me) {
+        // My own request is the one pending: an earlier ask whose answer was lost did land.
+        setNotice(null);
+      } else if (error.code === 'CANCEL_REQUEST_PENDING') {
         setNotice(t('cancelWork.alreadyAsked', { name: other }));
       } else if (error.code === 'CANCEL_REQUEST_COOLDOWN' && errors.retry_at) {
         setNotice(<Trans i18nKey="cancelWork.cooldown" {...at(errors.retry_at)} />);

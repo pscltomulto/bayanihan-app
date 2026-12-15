@@ -124,6 +124,52 @@ describe('asking to cancel', () => {
     expect(screen.queryByRole('button', { name: 'Agree to cancel' })).not.toBeInTheDocument();
   });
 
+  test('Try again after a lost ask that did land closes the dialog and shows my request', async () => {
+    const current = given(posterWorkTask('assigned'));
+    const seen = answering('post', `/tasks/${workUlid}/cancel-request`, () => {
+      current.task = posterWorkTask('assigned', {
+        cancel_request: request({ requested_by: 'poster', requested_at: askedAt }),
+      });
+      if (seen.calls === 1) return HttpResponse.error();
+      return refused('CANCEL_REQUEST_PENDING', { requested_by: 'poster' });
+    });
+    const { user, item } = await menu('Ask Ben to cancel');
+    await user.click(item);
+    const dialog = screen.getByRole('alertdialog', { name: 'Ask Ben to cancel?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Ask to cancel' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('region', { name: 'Waiting for Ben' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(/already asked/)).not.toBeInTheDocument();
+    expect(seen.calls).toBe(2);
+  });
+
+  test('a lost withdraw says so, and withdrawing again goes through', async () => {
+    const current = given(
+      posterWorkTask('assigned', {
+        cancel_request: request({ requested_by: 'poster', requested_at: askedAt }),
+      }),
+    );
+    const seen = answering('delete', `/tasks/${workUlid}/cancel-request`, () => {
+      if (seen.calls === 1) return HttpResponse.error();
+      current.task = posterWorkTask('assigned', {
+        cancel_request: request({ cooldown_until: '2027-12-01T00:00:00Z' }),
+      });
+      return HttpResponse.json({ data: current.task });
+    });
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.click(await screen.findByRole('button', { name: 'Withdraw request' }));
+    expect(
+      await screen.findByText(
+        'We couldn’t confirm that went through. Trying again is safe: it won’t happen twice.',
+      ),
+    ).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Withdraw request' }));
+    expect(await screen.findByText('Request withdrawn.')).toBeVisible();
+    expect(seen.calls).toBe(2);
+  });
+
   test('withdrawing my request', async () => {
     const current = given(
       posterWorkTask('assigned', {
