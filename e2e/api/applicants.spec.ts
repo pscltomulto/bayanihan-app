@@ -103,6 +103,9 @@ test('done when: a real pick assigns the task and the other applicant reads “N
     .getByRole('link', { name: /^View / })
     .and(page.locator(`[href*="${benApplication}"]`))
     .click();
+  // The note also shows on the list's card, so wait for the applicant page itself first.
+  await expect(page).toHaveURL(new RegExp(`/applications/${benApplication}(\\?|$)`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Applicant' })).toBeVisible();
   await expect(page.getByText('“May pintura po ako.”')).toBeVisible();
   const name = (await page.getByRole('heading', { level: 2 }).first().textContent()) ?? '';
   const first = name.split(' ')[0];
