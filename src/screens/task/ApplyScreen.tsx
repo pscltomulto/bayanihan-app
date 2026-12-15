@@ -8,6 +8,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { isApiError, type ApiError } from '@/api/errors';
 import { upload } from '@/api/upload';
 import { useMe } from '@/auth/session';
+import { dockClass } from '@/components/dock';
 import { FormAlert } from '@/components/forms/FormAlert';
 import { PhotoPicker, type PickedPhoto } from '@/components/forms/PhotoPicker';
 import { RetryNotice } from '@/components/forms/RetryNotice';
@@ -329,18 +330,18 @@ function Form({ task }: { task: TaskDetail }) {
         </Switch.Root>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 mt-auto border-t border-line bg-card px-4 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:-mx-6 lg:px-6">
-        {!online && <p className="m-0 mt-2 text-[0.875rem] text-fg">{t('apply.offline')}</p>}
-        <RetryNotice seconds={wait} deadline={waitUntil} className="mt-2">
+      <div className={dockClass}>
+        {!online && <p className="m-0 mb-2 text-[0.875rem] text-fg">{t('apply.offline')}</p>}
+        <RetryNotice seconds={wait} deadline={waitUntil} className="mb-2">
           {(left) => <Trans i18nKey="apply.tooMany" components={{ time: <>{left}</> }} />}
         </RetryNotice>
-        {refusal?.kind === 'lost' && <FormAlert className="mt-2">{t('apply.lost')}</FormAlert>}
-        {refusal?.kind === 'error' && <FormAlert className="mt-2">{t('apply.error')}</FormAlert>}
+        {refusal?.kind === 'lost' && <FormAlert className="mb-2">{t('apply.lost')}</FormAlert>}
+        {refusal?.kind === 'error' && <FormAlert className="mb-2">{t('apply.error')}</FormAlert>}
         <button
           type="submit"
           disabled={!online || wait > 0}
           aria-busy={sending || undefined}
-          className={cn(primaryButton, 'lg:max-w-80')}
+          className={primaryButton}
         >
           {sending && <LoaderCircle size={18} aria-hidden="true" className="animate-spin" />}
           {sending
@@ -349,9 +350,7 @@ function Form({ task }: { task: TaskDetail }) {
               ? t('common.tryAgain')
               : t('apply.send')}
         </button>
-        <p className="m-0 mt-2 text-center text-[0.8125rem] text-muted lg:max-w-80">
-          {t('apply.noMoney')}
-        </p>
+        <p className="m-0 mt-2 text-center text-[0.8125rem] text-muted">{t('apply.noMoney')}</p>
       </div>
     </form>
   );

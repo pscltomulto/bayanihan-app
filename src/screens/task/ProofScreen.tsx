@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { upload } from '@/api/upload';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { dockClass } from '@/components/dock';
 import { FormAlert } from '@/components/forms/FormAlert';
 import { PhotoPicker, type PickedPhoto } from '@/components/forms/PhotoPicker';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
@@ -77,7 +78,11 @@ function Form({ task }: { task: TaskDetail }) {
   };
 
   return (
-    <form onSubmit={(event) => void send(event)} className="px-4 pb-6 lg:px-6" noValidate>
+    <form
+      onSubmit={(event) => void send(event)}
+      className="flex flex-1 flex-col px-4 lg:px-6"
+      noValidate
+    >
       <OfflineBanner lead={t('offline.lead')} className="mx-0" message={t('proof.offline')} />
       <PhotoPicker
         label={required ? t('proof.photosRequired', { name: other }) : t('proof.photosOptional')}
@@ -125,44 +130,46 @@ function Form({ task }: { task: TaskDetail }) {
       {problem === 'blocked' && <FieldError id="proof-note-error">{t('proof.blocked')}</FieldError>}
       <p className="m-0 mt-3 text-[0.8125rem] text-muted">{t('proof.location')}</p>
 
-      {(problem === 'lost' || problem === 'error') && (
-        <FormAlert className="mt-3">
-          {problem === 'lost' ? t('proof.lost') : t('detail.error')}
-        </FormAlert>
-      )}
-      {decisions.notice}
-      {progress !== null && (
-        <div className="mt-3">
-          <div
-            role="progressbar"
-            aria-label={t('proof.sending', { percent: Math.round(progress * 100) })}
-            aria-valuenow={Math.round(progress * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-2 overflow-hidden rounded-full bg-soft"
-          >
-            <span
-              className="block h-full bg-pri transition-[width]"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
+      <div className={dockClass}>
+        {(problem === 'lost' || problem === 'error') && (
+          <FormAlert className="mb-3">
+            {problem === 'lost' ? t('proof.lost') : t('detail.error')}
+          </FormAlert>
+        )}
+        {decisions.notice}
+        {progress !== null && (
+          <div className="mb-3">
+            <div
+              role="progressbar"
+              aria-label={t('proof.sending', { percent: Math.round(progress * 100) })}
+              aria-valuenow={Math.round(progress * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 overflow-hidden rounded-full bg-soft"
+            >
+              <span
+                className="block h-full bg-pri transition-[width]"
+                style={{ width: `${Math.round(progress * 100)}%` }}
+              />
+            </div>
+            <p className="m-0 mt-1 text-[0.8125rem] text-muted">{t('proof.keepOpen')}</p>
           </div>
-          <p className="m-0 mt-1 text-[0.8125rem] text-muted">{t('proof.keepOpen')}</p>
-        </div>
-      )}
-      <button
-        type="submit"
-        className={cn(primaryButton, 'mt-4 lg:max-w-80')}
-        aria-busy={progress !== null || undefined}
-        disabled={missing || !online || decisions.wait > 0 || progress !== null}
-      >
-        {progress !== null
-          ? t('proof.sending', { percent: Math.round(progress * 100) })
-          : missing
-            ? t('proof.needPhoto')
-            : problem === 'lost'
-              ? t('common.tryAgain')
-              : t('proof.send')}
-      </button>
+        )}
+        <button
+          type="submit"
+          className={primaryButton}
+          aria-busy={progress !== null || undefined}
+          disabled={missing || !online || decisions.wait > 0 || progress !== null}
+        >
+          {progress !== null
+            ? t('proof.sending', { percent: Math.round(progress * 100) })
+            : missing
+              ? t('proof.needPhoto')
+              : problem === 'lost'
+                ? t('common.tryAgain')
+                : t('proof.send')}
+        </button>
+      </div>
       <ConfirmDialog
         open={changed}
         onOpenChange={setChanged}
@@ -183,7 +190,7 @@ export default function ProofScreen() {
   const task = useQuery(taskQuery(ulid, null));
   const data = task.data;
   return (
-    <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col lg:mx-0 lg:px-2">
       <SubBar title={t('proof.title')} fallback={`/tasks/${ulid}`} />
       {data && data.my_role === 'worker' && data.status === 'in_progress' ? (
         <Form task={data} />

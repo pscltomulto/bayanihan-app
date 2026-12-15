@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { dockClass } from '@/components/dock';
 import type { ToastState } from '@/components/shell/Toast';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { ConfirmDock } from './Checking';
 import { StartSheet } from './StartSheet';
 import type { PartyTask } from './WorkView';
-
-const dockClass =
-  'sticky bottom-0 z-10 -mx-4 mt-auto border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur';
 
 export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
   const { t } = useTranslation();
