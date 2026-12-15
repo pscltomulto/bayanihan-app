@@ -866,7 +866,7 @@ export const en = {
     onlyYouAnd: 'Only you and {{name}} see this',
     exactTitle: 'Exact spot',
     directions: 'Open in Google Maps',
-    directionsNote: 'Opens Google Maps. If the app isn’t installed it opens in your browser.',
+    directionsNote: 'Opens Google Maps with the exact spot',
     hidden: 'The exact spot is hidden now.',
     hiddenArea: '{{place}} · approximate area',
     assignedWorker: '{{name}} gets a notice when you start.',

@@ -112,7 +112,7 @@ function ExactSpot({ task, other }: { task: PartyTask; other: string }) {
       </section>
     );
   }
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`;
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${Number(location.lat).toFixed(6)},${Number(location.lng).toFixed(6)}`;
   return (
     <section
       aria-labelledby="exact-spot"

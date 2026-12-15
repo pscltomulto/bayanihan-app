@@ -55,7 +55,7 @@ test('done when: the picked worker sees the exact spot with directions, and no a
   const directions = page.getByRole('link', { name: 'Open in Google Maps' });
   await expect(directions).toHaveAttribute(
     'href',
-    `https://www.google.com/maps/dir/?api=1&destination=${pin.lat},${pin.lng}`,
+    `https://www.google.com/maps/dir/?api=1&destination=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}`,
   );
   await expect(directions).toHaveAttribute('rel', 'noopener noreferrer');
   expect(urls.filter((url) => coordinates.some((part) => url.includes(part)))).toEqual([]);
