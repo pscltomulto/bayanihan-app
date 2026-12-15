@@ -15,7 +15,13 @@ type Channel = {
   listeners: Set<(payload: unknown) => void>;
   subscribed: boolean;
   refused: boolean;
+  failures: number;
+  retryAfter: number | null;
+  retry: ReturnType<typeof setTimeout> | null;
 };
+
+const retryBaseMs = 2_000;
+const retryMaxMs = 60_000;
 
 const channels = new Map<string, Channel>();
 const watchers = new Set<() => void>();
@@ -41,7 +47,7 @@ export function watchStatus(watcher: () => void) {
 export function channelStatus(name: string | null): LiveStatus {
   if (!name || !reverbConfig() || !navigator.onLine) return 'polling';
   const channel = channels.get(name);
-  if (!channel || channel.refused || state === 'failed') return 'polling';
+  if (!channel || channel.refused || channel.retry || state === 'failed') return 'polling';
   if (state === 'connected' && channel.subscribed) return 'live';
   if (lostAt !== null) {
     return Date.now() - lostAt < reconnectGraceMs ? 'reconnecting' : 'polling';
@@ -75,14 +81,34 @@ function join(conn: RealtimeConnection, name: string, channel: Channel) {
     subscribed: () => {
       channel.subscribed = true;
       channel.refused = false;
+      channel.failures = 0;
+      channel.retryAfter = null;
       everLive = true;
       notify();
     },
     failed: () => {
       channel.subscribed = false;
+      if (!channel.refused) scheduleRejoin(conn, name, channel);
       notify();
     },
   });
+}
+
+// A refusal other than 403 (a 429, a server error, a lost request) is tried again, after the
+// API's Retry-After or a wait that doubles each time; the screen polls meanwhile.
+function scheduleRejoin(conn: RealtimeConnection, name: string, channel: Channel) {
+  if (channel.retry) clearTimeout(channel.retry);
+  const backoff = Math.min(retryBaseMs * 2 ** channel.failures, retryMaxMs);
+  const wait = channel.retryAfter !== null ? channel.retryAfter * 1000 : backoff;
+  channel.failures += 1;
+  channel.retryAfter = null;
+  channel.retry = setTimeout(() => {
+    channel.retry = null;
+    if (connection !== conn || channels.get(name) !== channel) return;
+    conn.leave(name);
+    join(conn, name, channel);
+    notify();
+  }, wait);
 }
 
 async function open() {
@@ -96,10 +122,12 @@ async function open() {
       return await authorizeChannel(socketId, channelName);
     } catch (error) {
       // 403: not a party to this task (any more). The screens' own 403/404 answers take over.
+      const channel = channels.get(channelName.replace(/^private-/, ''));
       if (isApiError(error) && error.status === 403) {
-        const channel = channels.get(channelName.replace(/^private-/, ''));
         if (channel) channel.refused = true;
         notify();
+      } else if (channel && isApiError(error)) {
+        channel.retryAfter = error.retryAfter;
       }
       throw error;
     }
@@ -125,7 +153,15 @@ function ensureConnection() {
 export function joinChannel(name: string, listener: (payload: unknown) => void) {
   let channel = channels.get(name);
   if (!channel) {
-    channel = { refs: 0, listeners: new Set(), subscribed: false, refused: false };
+    channel = {
+      refs: 0,
+      listeners: new Set(),
+      subscribed: false,
+      refused: false,
+      failures: 0,
+      retryAfter: null,
+      retry: null,
+    };
     channels.set(name, channel);
     if (connection) join(connection, name, channel);
   }
@@ -138,6 +174,7 @@ export function joinChannel(name: string, listener: (payload: unknown) => void) 
     joined.listeners.delete(listener);
     joined.refs -= 1;
     if (joined.refs > 0 || channels.get(name) !== joined) return;
+    if (joined.retry) clearTimeout(joined.retry);
     channels.delete(name);
     connection?.leave(name);
     notify();
@@ -159,10 +196,9 @@ export function disconnectRealtime() {
   lostAt = null;
   if (graceTimer) clearTimeout(graceTimer);
   graceTimer = null;
-  for (const channel of channels.values()) {
-    channel.subscribed = false;
-    channel.refused = false;
-  }
+  // The next account starts with no channels at all, not the last one's list.
+  for (const channel of channels.values()) if (channel.retry) clearTimeout(channel.retry);
+  channels.clear();
   notify();
 }
 

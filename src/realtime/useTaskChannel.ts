@@ -73,19 +73,29 @@ export function useTaskChannel(
     if (!channel || !ulid) return;
     return joinChannel(channel, (payload) => {
       if (!isMessage(payload)) return;
+      // A read of the thread already on its way was asked before this message and would drop it.
+      const reading = client.isFetching({ queryKey: messagesKey(ulid) }) > 0;
       mergeMessage(client, ulid, payload);
+      if (reading) void client.invalidateQueries({ queryKey: messagesKey(ulid) });
       if (payload.from === 'system') refreshTaskViews(client, ulid);
     });
   }, [channel, ulid, client]);
 
-  // Whatever happened while the socket was away is fetched once when it is back.
-  const was = useRef(status);
+  // Whatever happened while the socket was away is fetched once when it is back. The first connect
+  // fetches nothing: the screen read the task and thread just before.
+  const seenLive = useRef(false);
+  const lost = useRef(false);
   useEffect(() => {
-    if (status === 'live' && was.current !== 'live' && ulid) {
-      void client.invalidateQueries({ queryKey: ['task', ulid] });
-      void client.invalidateQueries({ queryKey: messagesKey(ulid) });
+    if (status === 'live') {
+      if (lost.current && ulid) {
+        void client.invalidateQueries({ queryKey: ['task', ulid] });
+        void client.invalidateQueries({ queryKey: messagesKey(ulid) });
+      }
+      seenLive.current = true;
+      lost.current = false;
+    } else if (seenLive.current) {
+      lost.current = true;
     }
-    was.current = status;
   }, [status, ulid, client]);
 
   return status;

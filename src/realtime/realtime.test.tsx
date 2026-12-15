@@ -1,4 +1,9 @@
-import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import type { ReactNode } from 'react';
@@ -31,6 +36,7 @@ const fake = vi.hoisted(() => {
     current: 'connecting' as ConnectionState,
     listeners: [] as ((next: ConnectionState) => void)[],
     joined: new Map<string, ChannelHandlers>(),
+    joins: [] as string[],
     left: [] as string[],
     disconnected: 0,
     authorize: null as Authorize | null,
@@ -45,7 +51,10 @@ vi.mock('./echo', () => ({
     return {
       state: () => fake.current,
       onState: (listener: (next: ConnectionState) => void) => fake.listeners.push(listener),
-      join: (name: string, handlers: ChannelHandlers) => fake.joined.set(name, handlers),
+      join: (name: string, handlers: ChannelHandlers) => {
+        fake.joins.push(name);
+        fake.joined.set(name, handlers);
+      },
       leave: (name: string) => {
         fake.left.push(name);
         fake.joined.delete(name);
@@ -76,6 +85,7 @@ beforeEach(() => {
   fake.current = 'connecting';
   fake.listeners = [];
   fake.joined.clear();
+  fake.joins = [];
   fake.left = [];
   fake.disconnected = 0;
   fake.authorize = null;
@@ -199,6 +209,73 @@ describe('the connection', () => {
     vi.unstubAllEnvs();
   });
 
+  test('a channel refused for a reason other than 403 polls, then joins again after Retry-After', async () => {
+    server.use(
+      http.post(authUrl, () =>
+        HttpResponse.json(
+          { message: 'Too many requests.', code: 'TOO_MANY_REQUESTS', errors: {} },
+          { status: 429, headers: { 'Retry-After': '7' } },
+        ),
+      ),
+    );
+    const leave = joinChannel(chatChannel, () => {});
+    await waitFor(() => expect(fake.joined.has(chatChannel)).toBe(true));
+    act(() => setState('connected'));
+    await expect(fake.authorize!('12.34', `private-${chatChannel}`)).rejects.toMatchObject({
+      status: 429,
+    });
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    act(() => fake.joined.get(chatChannel)!.failed());
+    expect(channelStatus(chatChannel)).toBe('polling');
+    expect(fake.joins).toEqual([chatChannel]);
+    act(() => {
+      vi.advanceTimersByTime(6_900);
+    });
+    expect(fake.joins).toEqual([chatChannel]);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(fake.left).toEqual([chatChannel]);
+    expect(fake.joins).toEqual([chatChannel, chatChannel]);
+    act(() => fake.joined.get(chatChannel)!.subscribed());
+    expect(channelStatus(chatChannel)).toBe('live');
+    leave();
+  });
+
+  test('a channel that fails without Retry-After tries again with a growing wait', async () => {
+    const leave = joinChannel(chatChannel, () => {});
+    await waitFor(() => expect(fake.joined.has(chatChannel)).toBe(true));
+    act(() => setState('connected'));
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    act(() => fake.joined.get(chatChannel)!.failed());
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(fake.joins).toHaveLength(2);
+    act(() => fake.joined.get(chatChannel)!.failed());
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(fake.joins).toHaveLength(2);
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(fake.joins).toHaveLength(3);
+    leave();
+  });
+
+  test('disconnecting forgets every channel, so nothing joined before carries over', async () => {
+    const leave = joinChannel(chatChannel, () => {});
+    await subscribe();
+    disconnectRealtime();
+    expect(channelStatus(chatChannel)).toBe('polling');
+    leave();
+    const again = joinChannel(chatChannel, () => {});
+    await waitFor(() => expect(fake.created).toBe(2));
+    expect(channelStatus(chatChannel)).toBe('connecting');
+    again();
+  });
+
   test('a dropped socket reads reconnecting for 30 s, then polling', async () => {
     const leave = joinChannel(chatChannel, () => {});
     await subscribe();
@@ -278,6 +355,59 @@ describe('useTaskChannel', () => {
         ),
     );
     expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  test('the first connect fetches nothing: the screen has just read the task', async () => {
+    const { client } = setup();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    await subscribe();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  test('a message heard while the thread is being read again is not lost to that read', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const incoming = message(
+      '01JC4MSG00000000000000M096',
+      'poster',
+      'Andyan na',
+      '2027-01-14T23:33:00Z',
+    );
+    let release: (page: ChatPage) => void = () => {};
+    let reads = 0;
+    const queryFn = () => {
+      reads += 1;
+      if (reads === 1) return Promise.resolve(chatPage([]));
+      if (reads === 2) return new Promise<ChatPage>((resolve) => (release = resolve));
+      return Promise.resolve(chatPage([incoming]));
+    };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const hook = renderHook(
+      () => {
+        const thread = useInfiniteQuery({
+          queryKey: messagesKey(workUlid),
+          queryFn,
+          initialPageParam: null as string | null,
+          getNextPageParam: () => null,
+        });
+        useTaskChannel({ ulid: workUlid, chat_channel: chatChannel });
+        return thread.data;
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(hook.result.current).toBeDefined());
+    await subscribe();
+    const reading = client.refetchQueries({ queryKey: messagesKey(workUlid) });
+    act(() => fake.joined.get(chatChannel)!.event(incoming));
+    act(() => release(chatPage([])));
+    await reading;
+    await waitFor(() =>
+      expect(hook.result.current!.pages[0]!.data.some((row) => row.ulid === incoming.ulid)).toBe(
+        true,
+      ),
+    );
   });
 
   test('coming back to live fetches the task and the thread once', async () => {

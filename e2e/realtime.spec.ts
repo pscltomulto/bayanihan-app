@@ -37,11 +37,8 @@ async function openAs(
   );
 }
 
-// Going live reads the task once to catch up, and that read can land just after the subscribe,
-// so callers that count reads start counting a moment later.
 async function subscribed(hub: FakeReverb, names: string[]) {
   await expect.poll(() => hub.subscribers(`private-${channel}`).sort()).toEqual([...names].sort());
-  await new Promise((settle) => setTimeout(settle, 1_000));
 }
 
 test('a system message on the channel makes both open task pages show the new status', async ({
@@ -125,9 +122,14 @@ test('while the socket is down the task page checks every 15 s, and stops once i
   await page.clock.runFor(15_000);
   await expect.poll(() => gets.length).toBeGreaterThan(polled);
 
+  let atLive = -1;
+  hub.onSubscribe = () => {
+    atLive = gets.length;
+  };
   hub.restore();
   await page.clock.runFor(60_000);
   await subscribed(hub, ['worker']);
+  await expect.poll(() => gets.length, 'one catch-up read once live again').toBe(atLive + 1);
   const back = gets.length;
   await page.clock.runFor(31_000);
   expect(gets.length, 'polling stops once live again').toBe(back);

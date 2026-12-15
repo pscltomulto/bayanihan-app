@@ -15,6 +15,8 @@ export class FakeReverb {
   private refused = new Set<string>();
   private count = 0;
   readonly log: string[] = [];
+  // Called the moment a subscribe is accepted, before the app hears of it.
+  onSubscribe: ((name: string, channel: string) => void) | null = null;
 
   async attach(context: BrowserContext, name: string) {
     await context.routeWebSocket(reverbUrl, (ws) => this.open(ws, name));
@@ -66,6 +68,7 @@ export class FakeReverb {
         return;
       }
       socket.channels.add(channel);
+      this.onSubscribe?.(socket.name, channel);
       socket.ws.send(
         JSON.stringify({
           event: 'pusher_internal:subscription_succeeded',
