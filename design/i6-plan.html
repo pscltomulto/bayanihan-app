@@ -316,6 +316,9 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D29. A chat send re-reads the signed-in account each time.</b> That is one extra GET /me per message, so a message can never go out as an account other than the one that wrote it.</li>
 <li><b>D30. A poster on the chat before any pick sees "No chat yet" with a link to the applicants; after a task ended unpicked, "No chat for this task".</b></li>
 <li><b>D31. Docks are edge to edge only under 640 px.</b> From 640 px up they take the column's width, and the Apply and proof buttons are full width like the work page's.</li>
+<li><b>D32. Rows on the wire claim their messages before rows in doubt.</b> A row whose landing could not be checked may never have landed, so it only takes a message no current send has.</li>
+<li><b>D33. A chat row with no known writer, or a check that answers signed out, is kept as not sent, never dropped and never sent.</b> Under the sign-in guard the account has always loaded before the chat shows, and a signed-out answer hands over to sign-in, so neither state can be seen in a screen test; the screen test pins that nothing is sent and sign-in takes over.</li>
+<li><b>D34. The chat starts a new conversation only when one known account gives way to another.</b> The first load of the account does not count, and rows written before it take that account as their writer.</li>
 </ul>
 
 <h2 id="gaps">API gaps (nothing changed in the API)</h2>
