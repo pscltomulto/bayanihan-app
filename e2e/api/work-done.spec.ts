@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type WebSocket } from '@playwright/test';
 import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
 import { apiUrl } from '../support/api/env';
 import { phone } from '../support/api/phones';
@@ -28,8 +28,17 @@ async function phoneOf(browser: Browser, local: string) {
     geolocation: { latitude: 9.3368, longitude: 123.3054 },
   });
   await context.addCookies((await session.api.storageState()).cookies);
-  return { page: await context.newPage(), session, context };
+  const page = await context.newPage();
+  const frames: string[] = [];
+  page.on('websocket', (socket: WebSocket) => {
+    socket.on('framereceived', (frame) => frames.push(String(frame.payload)));
+  });
+  return { page, session, context, frames };
 }
+
+// Proof the line came over the socket, not from the 15 s poll.
+const pushed = (frames: string[], body: string) =>
+  frames.some((frame) => frame.includes('message.sent') && frame.includes(body));
 
 const step = (page: Page) => page.locator('[aria-current="step"]');
 
@@ -86,13 +95,22 @@ test('done when: apply → pick → start → proof on two browsers, chat live b
   // Chat, live both ways.
   await worker.page.goto(`/tasks/${task}/chat`);
   await poster.page.goto(`/tasks/${task}/chat`);
+  for (const side of [worker, poster]) {
+    await expect
+      .poll(() => side.frames.some((frame) => frame.includes('subscription_succeeded')), {
+        timeout: 30_000,
+      })
+      .toBe(true);
+  }
   await expect(worker.page.getByText(/started the task/)).toBeVisible();
   await worker.page.getByLabel(/^Message \S+$/).fill('Nasa gate na po ako');
   await worker.page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(poster.page.getByText('Nasa gate na po ako')).toBeVisible({ timeout: 10_000 });
+  expect(pushed(poster.frames, 'Nasa gate na po ako')).toBe(true);
   await poster.page.getByLabel(/^Message \S+$/).fill('Sige, bababa ako');
   await poster.page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(worker.page.getByText('Sige, bababa ako')).toBeVisible({ timeout: 10_000 });
+  expect(pushed(worker.frames, 'Sige, bababa ako')).toBe(true);
 
   // Proof: Ana sees the work sent without reloading.
   await poster.page.goto(`/tasks/${task}`);
