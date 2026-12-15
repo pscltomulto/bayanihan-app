@@ -9,7 +9,7 @@ import { StartSheet } from './StartSheet';
 import type { PartyTask } from './WorkView';
 
 const dockClass =
-  'sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none';
+  'sticky bottom-0 z-10 -mx-4 mt-auto border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur';
 
 export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
   const { t } = useTranslation();
@@ -20,7 +20,7 @@ export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
 
   if (worker && task.status === 'assigned') {
     return (
-      <div className={dockClass}>
+      <div data-dock className={dockClass}>
         <button
           type="button"
           className={primaryButton}
@@ -48,7 +48,7 @@ export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
   }
   if (worker && task.status === 'in_progress') {
     return (
-      <div className={dockClass}>
+      <div data-dock className={dockClass}>
         <Link to={`/tasks/${task.ulid}/proof`} className={primaryButton}>
           {t('proof.open')}
         </Link>
@@ -60,7 +60,7 @@ export function WorkDock({ task, other }: { task: PartyTask; other: string }) {
   }
   if (!worker && task.status === 'proof_submitted') {
     return (
-      <div className={dockClass}>
+      <div data-dock className={dockClass}>
         <ConfirmDock task={task} other={other} />
       </div>
     );

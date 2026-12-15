@@ -44,6 +44,7 @@ describe('the worker', () => {
     expect((await steps()).now).toMatch(/^1Picked/);
     expect(screen.getByText('you’ll receive')).toBeVisible();
     expect(screen.getByText('380')).toBeVisible();
+    expect(screen.getAllByText('Ana gets a notice when you start.')).toHaveLength(1);
     expect(screen.getByText('Posted by')).toBeVisible();
     expect(screen.getByRole('link', { name: people.ana.display_name })).toHaveAttribute(
       'href',

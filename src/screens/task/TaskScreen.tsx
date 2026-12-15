@@ -265,7 +265,7 @@ export default function TaskScreen() {
 
   return (
     <div>
-      <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col lg:mx-0 lg:px-2">
         <SubBar
           title={t('detail.title')}
           actions={

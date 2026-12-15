@@ -215,12 +215,11 @@ function StatusNote({
   const box = 'mb-3 rounded-card bg-soft px-3 py-2.5 text-[0.9375rem]';
   switch (task.status) {
     case 'assigned':
+      if (!poster) return null;
       return (
         <p className={box}>
-          {poster
-            ? t('work.assignedPoster', { name: other })
-            : t('work.assignedWorker', { name: other })}
-          {poster && 'no_start_cancel_at' in task && task.no_start_cancel_at && (
+          {t('work.assignedPoster', { name: other })}
+          {'no_start_cancel_at' in task && task.no_start_cancel_at && (
             <>
               {' '}
               <Trans
@@ -258,7 +257,11 @@ function StatusNote({
         <>
           <AutoRelease task={task} other={other} />
           <Report task={task} other={other} onPhotoExpired={onPhotoExpired} />
-          {poster && <Checkin task={task} />}
+          {poster && (
+            <div className="-mt-1 mb-3">
+              <Checkin task={task} />
+            </div>
+          )}
           {!poster && <p className={box}>{t('work.waitingWorker', { name: other })}</p>}
         </>
       );
@@ -340,7 +343,7 @@ export function WorkView({
   };
 
   return (
-    <div className="px-4 pt-1 pb-4">
+    <div className="flex flex-1 flex-col px-4 pt-1 pb-4 has-[[data-dock]]:pb-0">
       {task.status !== 'completed' && task.status !== 'cancelled' && (
         <CancelWork task={task} other={other} />
       )}

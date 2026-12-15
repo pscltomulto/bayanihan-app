@@ -204,7 +204,11 @@ function Form({ task }: { task: TaskDetail }) {
   }
 
   return (
-    <form noValidate onSubmit={(event) => void send(event)} className="px-4 lg:px-6">
+    <form
+      noValidate
+      onSubmit={(event) => void send(event)}
+      className="flex flex-1 flex-col px-4 lg:px-6"
+    >
       <div className="mb-4 rounded-card bg-soft p-3">
         <h2 className="m-0 text-base leading-[1.3] font-semibold">{task.title}</h2>
         <p className="m-0 mt-1 text-[0.9375rem] font-semibold text-pri tabular-nums">
@@ -325,7 +329,7 @@ function Form({ task }: { task: TaskDetail }) {
         </Switch.Root>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 mt-4 border-t border-line bg-card px-4 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:static lg:mx-0 lg:border-t-0 lg:bg-transparent lg:px-0">
+      <div className="sticky bottom-0 -mx-4 mt-auto border-t border-line bg-card px-4 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:-mx-6 lg:px-6">
         {!online && <p className="m-0 mt-2 text-[0.875rem] text-fg">{t('apply.offline')}</p>}
         <RetryNotice seconds={wait} deadline={waitUntil} className="mt-2">
           {(left) => <Trans i18nKey="apply.tooMany" components={{ time: <>{left}</> }} />}
@@ -371,7 +375,7 @@ export default function ApplyScreen() {
       (!!me && me.status !== 'active'));
 
   return (
-    <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col lg:mx-0 lg:px-2">
       <SubBar title={t('apply.title')} fallback={`/tasks/${ulid}`} />
       <OfflineBanner />
       {closed ? (
