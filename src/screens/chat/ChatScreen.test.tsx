@@ -333,6 +333,72 @@ describe('sending', () => {
     );
   });
 
+  test('a lost answer whose check also failed hides once the next read shows it, and Retry sends nothing', async () => {
+    const { current } = given();
+    let landedMessage: ChatMessage | null = null;
+    const sent = sending((body) => {
+      landedMessage = mine('01JC4MSG00000000000000M033', body ?? '');
+      return HttpResponse.error();
+    });
+    let failReads = false;
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), () =>
+        failReads ? HttpResponse.error() : HttpResponse.json(current.page),
+      ),
+    );
+    failReads = false;
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    await waitFor(() => expect(screen.queryByText('Loading the chat')).not.toBeInTheDocument());
+    failReads = true;
+    const user = await type('Nasa labas na');
+    const retry = await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    current.page = chatPage([landedMessage!, ...thread]);
+    failReads = false;
+    await user.click(retry);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Not sent · Tap to retry' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect((await bubbles()).filter((item) => item.includes('Nasa labas na'))).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+  });
+
+  test('a lost answer whose check failed disappears on its own when the next read shows it', async () => {
+    const { current } = given();
+    const sent = sending((body) => {
+      current.page = chatPage([mine('01JC4MSG00000000000000M034', body ?? ''), ...thread]);
+      return HttpResponse.error();
+    });
+    let failReads = false;
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), () =>
+        failReads ? HttpResponse.error() : HttpResponse.json(current.page),
+      ),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    await waitFor(() => expect(screen.queryByText('Loading the chat')).not.toBeInTheDocument());
+    failReads = true;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.type(screen.getByLabelText('Message Ana'), 'Andito na');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    failReads = false;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_500);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Not sent · Tap to retry' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect((await bubbles()).filter((item) => item.includes('Andito na'))).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+  });
+
   test('offline, messages wait and go out in order on reconnect', async () => {
     given();
     let n = 40;
@@ -431,6 +497,42 @@ describe('sending', () => {
     );
     goOnline();
     await waitFor(() => expect(screen.queryByText('Sa akin ito')).not.toBeInTheDocument());
+    expect(sent).toEqual([]);
+  });
+
+  test('a failed message is never sent by Retry once another account has signed in here', async () => {
+    given();
+    const sent = sending(() => HttpResponse.error());
+    await renderRoute(path);
+    const user = await type('Akin ito');
+    const retry = await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json({ data: { ...meExample, ulid: '01JC4USR0000000000000OTHER' } }),
+      ),
+    );
+    await user.click(retry);
+    await waitFor(() => expect(screen.queryByText('Akin ito')).not.toBeInTheDocument());
+    expect(sent).toEqual(['Akin ito']);
+  });
+
+  test('messages written offline by someone else are dropped on reconnect, not offered for Retry', async () => {
+    given();
+    const sent = sending((body) => created(mine('01JC4MSG00000000000000M071', body ?? '')));
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    goOffline();
+    await type('Hindi na ito');
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json({ data: { ...meExample, ulid: '01JC4USR0000000000000OTHER' } }),
+      ),
+    );
+    goOnline();
+    await waitFor(() => expect(screen.queryByText('Hindi na ito')).not.toBeInTheDocument());
+    expect(
+      screen.queryByRole('button', { name: 'Not sent · Tap to retry' }),
+    ).not.toBeInTheDocument();
     expect(sent).toEqual([]);
   });
 

@@ -39,6 +39,8 @@ type Pending = {
   state: 'queued' | 'sending' | 'waiting' | 'failed' | 'blocked' | 'photo';
   progress: number | null;
   after: string | null;
+  // Its answer was lost and the check that followed could not tell whether it landed.
+  doubt: boolean;
 };
 
 type Outcome = 'sent' | 'refused' | 'lost';
@@ -51,7 +53,7 @@ function claims(messages: ChatMessage[], rows: Pending[], me: string, taken: Rea
   const used = new Set(taken);
   const found = new Map<number, string>();
   for (const row of rows) {
-    if (row.state !== 'sending') continue;
+    if (row.state !== 'sending' && !row.doubt) continue;
     const match = messages.find(
       (message) =>
         message.from === me &&
@@ -254,7 +256,7 @@ function Conversation({ task }: { task: TaskDetail }) {
   };
 
   const deliver = async (item: Pending): Promise<Outcome> => {
-    update(item.id, { state: 'sending', progress: item.photo ? 0 : null });
+    update(item.id, { state: 'sending', progress: item.photo ? 0 : null, doubt: false });
     const path = `/tasks/${encodeURIComponent(task.ulid)}/messages`;
     try {
       let answer: { data: ChatMessage };
@@ -306,9 +308,13 @@ function Conversation({ task }: { task: TaskDetail }) {
         update(item.id, { state: 'photo' });
         return 'refused';
       }
-      if (error.kind === 'network' && (await landed(item))) {
-        drop(item.id);
-        return 'sent';
+      if (error.kind === 'network') {
+        if (await landed(item)) {
+          drop(item.id);
+          return 'sent';
+        }
+        update(item.id, { state: 'failed', doubt: true });
+        return 'lost';
       }
       update(item.id, { state: 'failed' });
       return 'lost';
@@ -320,7 +326,25 @@ function Conversation({ task }: { task: TaskDetail }) {
   const run = async (id: number) => {
     const item = rows.current.find((row) => row.id === id);
     if (!item || item.state !== 'queued') return;
-    if ((await deliver(item)) !== 'lost') return;
+    // Each send checks who is signed in now: a row is only ever sent as the account that wrote it.
+    const current = await client
+      .fetchQuery({ ...meQuery, staleTime: 0 })
+      .then((user) => user?.ulid ?? null)
+      .catch(() => undefined);
+    let outcome: Outcome;
+    if (current === undefined) {
+      update(id, { state: 'failed' });
+      outcome = 'lost';
+    } else if (item.owner === null || item.owner !== current) {
+      drop(id);
+      return;
+    } else if (item.doubt && (await landed(item))) {
+      drop(id);
+      return;
+    } else {
+      outcome = await deliver(item);
+    }
+    if (outcome !== 'lost') return;
     setPending((list) =>
       list.map((row) => (row.state === 'queued' ? { ...row, state: 'failed' } : row)),
     );
@@ -352,12 +376,8 @@ function Conversation({ task }: { task: TaskDetail }) {
       }
       setPending((list) =>
         list
-          .filter((row) => row.state !== 'waiting' || row.owner === null || row.owner === current)
-          .map((row) =>
-            row.state !== 'waiting'
-              ? row
-              : { ...row, state: row.owner === current ? 'queued' : 'failed' },
-          ),
+          .filter((row) => row.state !== 'waiting' || (row.owner !== null && row.owner === current))
+          .map((row) => (row.state === 'waiting' ? { ...row, state: 'queued' } : row)),
       );
       for (const row of rows.current.filter((item) => item.state === 'queued')) {
         await run(row.id);
@@ -380,6 +400,7 @@ function Conversation({ task }: { task: TaskDetail }) {
         state: online ? 'queued' : 'waiting',
         progress: null,
         after: newest?.ulid ?? null,
+        doubt: false,
       },
     ]);
     if (online) void enqueue(() => run(id));
@@ -409,6 +430,7 @@ function Conversation({ task }: { task: TaskDetail }) {
           state: 'photo',
           progress: null,
           after: null,
+          doubt: false,
         },
       ]);
     }
@@ -692,11 +714,13 @@ export default function ChatScreen() {
   const { ulid = '' } = useParams();
   const task = useQuery(taskQuery(ulid, null));
   const data = task.data;
+  const me = useMe();
   return (
     <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
       <SubBar title={t('chat.title')} fallback={`/tasks/${ulid}`} />
       {data && data.chat_channel && data.my_role ? (
-        <Conversation task={data} />
+        // Another account signing in here starts a fresh conversation: nothing written before carries over.
+        <Conversation key={me?.ulid ?? 'none'} task={data} />
       ) : (data && !data.my_application) || isApiError(task.error, 'NOT_FOUND') ? (
         <StateBlock
           tone="neutral"
