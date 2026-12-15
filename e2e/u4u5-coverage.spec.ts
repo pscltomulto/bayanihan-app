@@ -334,10 +334,16 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [applicants, 'a sixth star meets the API’s LIMIT_REACHED and says why'],
     ],
     'photo viewer': [
-      [poster, 'past-work photos open, and an expired link reloads the application once'],
+      [
+        poster,
+        'past-work photos open, and an expired link reloads the application at most once a minute',
+      ],
     ],
     'photo link expired': [
-      [poster, 'past-work photos open, and an expired link reloads the application once'],
+      [
+        poster,
+        'past-work photos open, and an expired link reloads the application at most once a minute',
+      ],
     ],
     'questions thread': [
       [
@@ -472,7 +478,10 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [work, 'in progress: when it started, the check-in distance and a far check-in flagged'],
     ],
     'photos sent': [
-      [work, 'proof sent: Ben’s report with photos; an expired photo link reloads the task once'],
+      [
+        work,
+        'proof sent: Ben’s report with photos; an expired photo link reloads the task at most once a minute',
+      ],
     ],
     completed: [
       [work, 'completed automatically says why and what Ben received'],
@@ -493,7 +502,10 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [work, 'in progress: when it started, the check-in distance and a far check-in flagged'],
     ],
     'work block': [
-      [work, 'proof sent: Ben’s report with photos; an expired photo link reloads the task once'],
+      [
+        work,
+        'proof sent: Ben’s report with photos; an expired photo link reloads the task at most once a minute',
+      ],
     ],
     countdown: [[checking, 'shows the exact time and the time left, in the normal colours']],
     'countdown last 2 h': [[checking, 'turns amber in the last 2 hours']],
