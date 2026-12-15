@@ -213,6 +213,14 @@ describe('the automatic payment countdown', () => {
     expect(within(box).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '24');
   });
 
+  test('the bar measures the window the API set, from the proof to the automatic payment', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-15T01:40:00Z') });
+    given(posterWorkTask('proof_submitted', { proof_submitted_at: '2027-01-14T01:40:00Z' }));
+    await renderRoute(path);
+    const box = await region(/Ben is paid automatically/);
+    expect(within(box).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+  });
+
   test('turns amber in the last 2 hours', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-16T00:28:00Z') });
     given(workerTask('proof_submitted'));

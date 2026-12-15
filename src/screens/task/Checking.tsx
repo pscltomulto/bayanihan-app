@@ -16,7 +16,6 @@ import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { points } from '@/tasks/format';
 import type { PartyTask } from './WorkView';
 
-const releaseWindowMs = 24 * 3_600_000;
 const lastHoursMs = 2 * 3_600_000;
 
 function hoursMinutes(ms: number) {
@@ -37,7 +36,8 @@ export function AutoRelease({ task, other }: { task: PartyTask; other: string })
   const at = Date.parse(task.auto_release_at);
   const left = at - now;
   const late = left <= lastHoursMs;
-  const done = Math.min(1, Math.max(0, 1 - left / releaseWindowMs));
+  const span = task.proof_submitted_at ? at - Date.parse(task.proof_submitted_at) : 0;
+  const done = span > 0 ? Math.min(1, Math.max(0, 1 - left / span)) : 0;
   return (
     <section
       aria-labelledby="auto-release"
