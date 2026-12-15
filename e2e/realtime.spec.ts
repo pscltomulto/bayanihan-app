@@ -41,12 +41,26 @@ async function subscribed(hub: FakeReverb, names: string[]) {
   await expect.poll(() => hub.subscribers(`private-${channel}`).sort()).toEqual([...names].sort());
 }
 
+// Each side reads the task once more when its channel goes live; counting starts after that read.
+function catchUps(hub: FakeReverb, gets: string[]) {
+  const atSubscribe = new Map<string, number>();
+  const count = (name: string) => gets.filter((role) => role === name).length;
+  hub.onSubscribe = (name) => atSubscribe.set(name, count(name));
+  return async (names: string[]) => {
+    await subscribed(hub, names);
+    await expect
+      .poll(() => names.every((name) => count(name) === (atSubscribe.get(name) ?? -1) + 1))
+      .toBe(true);
+  };
+}
+
 test('a system message on the channel makes both open task pages show the new status', async ({
   extraContext,
 }) => {
   const hub = new FakeReverb();
   const status = { current: 'assigned' };
   const gets: string[] = [];
+  const live = catchUps(hub, gets);
   const pages: Page[] = [];
   for (const role of ['poster', 'worker'] as const) {
     const context = await extraContext();
@@ -58,7 +72,7 @@ test('a system message on the channel makes both open task pages show the new st
     await expect(page.locator('[aria-current="step"]')).toContainText('Picked');
     pages.push(page);
   }
-  await subscribed(hub, ['poster', 'worker']);
+  await live(['poster', 'worker']);
   const before = gets.length;
 
   status.current = 'in_progress';
@@ -79,12 +93,13 @@ test('a system message on the channel makes both open task pages show the new st
 test('a text message does not refetch the task', async ({ extraContext }) => {
   const hub = new FakeReverb();
   const gets: string[] = [];
+  const live = catchUps(hub, gets);
   const context = await extraContext();
   await hub.attach(context, 'worker');
   await openAs(context, 'worker', { current: 'assigned' }, gets);
   const page = await context.newPage();
   await page.goto(`/tasks/${task.ulid}`);
-  await subscribed(hub, ['worker']);
+  await live(['worker']);
   const before = gets.length;
   hub.broadcast(`private-${channel}`, 'message.sent', {
     ulid: '01JC4MSG00000000000000M002',
@@ -103,13 +118,14 @@ test('while the socket is down the task page checks every 15 s, and stops once i
 }) => {
   const hub = new FakeReverb();
   const gets: string[] = [];
+  const caughtUp = catchUps(hub, gets);
   const context = await extraContext();
   await hub.attach(context, 'worker');
   await openAs(context, 'worker', { current: 'in_progress' }, gets);
   const page = await context.newPage();
   await page.clock.install();
   await page.goto(`/tasks/${task.ulid}`);
-  await subscribed(hub, ['worker']);
+  await caughtUp(['worker']);
 
   const live = gets.length;
   await page.clock.runFor(31_000);

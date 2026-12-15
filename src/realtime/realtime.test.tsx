@@ -22,7 +22,7 @@ import {
   workerTask,
   workUlid,
 } from '@/test/msw/work';
-import type { ChatPage } from '@/tasks/types';
+import type { ChatMessage, ChatPage } from '@/tasks/types';
 import { channelStatus, disconnectRealtime, joinChannel, reconnectGraceMs } from './connect';
 import type { Authorize, ChannelHandlers, ConnectionState } from './echo';
 import { messagesKey, pollEveryMs, taskPollInterval, useTaskChannel } from './useTaskChannel';
@@ -357,30 +357,8 @@ describe('useTaskChannel', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  test('the first connect fetches nothing: the screen has just read the task', async () => {
-    const { client } = setup();
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
-    await subscribe();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(invalidate).not.toHaveBeenCalled();
-  });
-
-  test('a message heard while the thread is being read again is not lost to that read', async () => {
+  function threadHook(queryFn: () => Promise<ChatPage>) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const incoming = message(
-      '01JC4MSG00000000000000M096',
-      'poster',
-      'Andyan na',
-      '2027-01-14T23:33:00Z',
-    );
-    let release: (page: ChatPage) => void = () => {};
-    let reads = 0;
-    const queryFn = () => {
-      reads += 1;
-      if (reads === 1) return Promise.resolve(chatPage([]));
-      if (reads === 2) return new Promise<ChatPage>((resolve) => (release = resolve));
-      return Promise.resolve(chatPage([incoming]));
-    };
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -397,17 +375,66 @@ describe('useTaskChannel', () => {
       },
       { wrapper },
     );
+    const shows = (ulid: string) =>
+      !!hook.result.current?.pages[0]?.data.some((row) => row.ulid === ulid);
+    return { client, hook, shows };
+  }
+
+  test('a message stored after the first read but before the channel was live still shows', async () => {
+    const stored: ChatMessage[] = [];
+    const { hook, shows } = threadHook(() => Promise.resolve(chatPage([...stored])));
+    await waitFor(() => expect(hook.result.current).toBeDefined());
+    stored.unshift(
+      message('01JC4MSG00000000000000M095', 'poster', 'Habang kumokonekta', '2027-01-14T23:34:00Z'),
+    );
+    await subscribe();
+    await waitFor(() => expect(shows('01JC4MSG00000000000000M095')).toBe(true));
+  });
+
+  test('joining again after a refused subscribe reads the task and the thread once more', async () => {
+    const { client } = setup();
+    await waitFor(() => expect(fake.joined.has(chatChannel)).toBe(true));
+    act(() => setState('connected'));
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    act(() => fake.joined.get(chatChannel)!.failed());
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    act(() => fake.joined.get(chatChannel)!.subscribed());
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['task', workUlid],
+      ['messages', workUlid],
+    ]);
+  });
+
+  test('a message heard while the thread is being read again is not lost to that read', async () => {
+    const incoming = message(
+      '01JC4MSG00000000000000M096',
+      'poster',
+      'Andyan na',
+      '2027-01-14T23:33:00Z',
+    );
+    let hold = false;
+    let heard = false;
+    let release: (page: ChatPage) => void = () => {};
+    const { client, hook, shows } = threadHook(() => {
+      if (hold) {
+        hold = false;
+        return new Promise<ChatPage>((resolve) => (release = resolve));
+      }
+      return Promise.resolve(chatPage(heard ? [incoming] : []));
+    });
     await waitFor(() => expect(hook.result.current).toBeDefined());
     await subscribe();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    hold = true;
     const reading = client.refetchQueries({ queryKey: messagesKey(workUlid) });
+    heard = true;
     act(() => fake.joined.get(chatChannel)!.event(incoming));
     act(() => release(chatPage([])));
     await reading;
-    await waitFor(() =>
-      expect(hook.result.current!.pages[0]!.data.some((row) => row.ulid === incoming.ulid)).toBe(
-        true,
-      ),
-    );
+    await waitFor(() => expect(shows(incoming.ulid)).toBe(true));
   });
 
   test('coming back to live fetches the task and the thread once', async () => {

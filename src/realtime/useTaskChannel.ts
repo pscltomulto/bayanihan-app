@@ -81,21 +81,16 @@ export function useTaskChannel(
     });
   }, [channel, ulid, client]);
 
-  // Whatever happened while the socket was away is fetched once when it is back. The first connect
-  // fetches nothing: the screen read the task and thread just before.
-  const seenLive = useRef(false);
-  const lost = useRef(false);
+  // A message stored before the subscription took hold reached neither the socket nor the last read,
+  // so every arrival at live, the first one included, reads the task and the thread once more.
+  const wasLive = useRef(false);
   useEffect(() => {
-    if (status === 'live') {
-      if (lost.current && ulid) {
-        void client.invalidateQueries({ queryKey: ['task', ulid] });
-        void client.invalidateQueries({ queryKey: messagesKey(ulid) });
-      }
-      seenLive.current = true;
-      lost.current = false;
-    } else if (seenLive.current) {
-      lost.current = true;
+    const live = status === 'live';
+    if (live && !wasLive.current && ulid) {
+      void client.invalidateQueries({ queryKey: ['task', ulid] });
+      void client.invalidateQueries({ queryKey: messagesKey(ulid) });
     }
+    wasLive.current = live;
   }, [status, ulid, client]);
 
   return status;
