@@ -366,6 +366,75 @@ describe('sending', () => {
     expect(sent).toHaveLength(1);
   });
 
+  test('a message in doubt does not take a later message’s landing, so that one is not sent twice', async () => {
+    const { current } = given();
+    let failReads = false;
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), () =>
+        failReads ? HttpResponse.error() : HttpResponse.json(current.page),
+      ),
+    );
+    const sent = sending((body, n) => {
+      if (n === 2) {
+        current.page = chatPage([mine('01JC4MSG00000000000000M035', body ?? ''), ...thread]);
+      }
+      return HttpResponse.error();
+    });
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    await waitFor(() => expect(screen.queryByText('Loading the chat')).not.toBeInTheDocument());
+    failReads = true;
+    await type('Una po');
+    await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    failReads = false;
+    await type('Ikalawa po');
+    await waitFor(() => expect(sent).toEqual(['Una po', 'Ikalawa po']));
+    await waitFor(async () =>
+      expect((await bubbles()).filter((item) => item.includes('Ikalawa po'))).toHaveLength(1),
+    );
+    const retries = screen.getAllByRole('button', { name: 'Not sent · Tap to retry' });
+    expect(retries).toHaveLength(1);
+    expect(retries[0]!.closest('li')).toHaveTextContent('Una po');
+    expect(sent).toEqual(['Una po', 'Ikalawa po']);
+  });
+
+  test('my own echo arriving before the answer does not hide a message still in doubt', async () => {
+    const { current } = given();
+    let failReads = false;
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}/messages`), () =>
+        failReads ? HttpResponse.error() : HttpResponse.json(current.page),
+      ),
+    );
+    const back = mine('01JC4MSG00000000000000M036', 'Ikatlo po');
+    let answer = () => {};
+    sending((_, n) =>
+      n === 1
+        ? HttpResponse.error()
+        : new Promise<Response>((resolve) => {
+            answer = () => resolve(created(back));
+          }),
+    );
+    const { client } = await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    await waitFor(() => expect(screen.queryByText('Loading the chat')).not.toBeInTheDocument());
+    failReads = true;
+    await type('Una po');
+    await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    failReads = false;
+    await type('Ikatlo po');
+    expect(await screen.findByText('Sending')).toBeInTheDocument();
+    act(() => {
+      mergeMessage(client, workUlid, back);
+    });
+    expect(
+      screen.getByRole('button', { name: 'Not sent · Tap to retry' }).closest('li'),
+    ).toHaveTextContent('Una po');
+    act(() => answer());
+    await waitFor(() => expect(screen.queryByText('Sending')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Not sent · Tap to retry' })).toBeInTheDocument();
+  });
+
   test('a lost answer whose check failed disappears on its own when the next read shows it', async () => {
     const { current } = given();
     const sent = sending((body) => {

@@ -48,12 +48,16 @@ type Outcome = 'sent' | 'refused' | 'lost';
 // No Idempotency-Key exists for chat (API gap N3), so a row is matched to its message by server
 // order, never by text (the server may mask it): each sending row, in the order written, takes the
 // first message of mine of its kind newer than the thread's newest when the row was written, that
-// no earlier row and no answered send has taken.
+// no earlier row and no answered send has taken. Rows on the wire claim first: a row in doubt may
+// never have landed, and must not take the message of a later send.
 function claims(messages: ChatMessage[], rows: Pending[], me: string, taken: ReadonlySet<string>) {
   const used = new Set(taken);
   const found = new Map<number, string>();
-  for (const row of rows) {
-    if (row.state !== 'sending' && !row.doubt) continue;
+  const inOrder = [
+    ...rows.filter((row) => row.state === 'sending'),
+    ...rows.filter((row) => row.state !== 'sending' && row.doubt),
+  ];
+  for (const row of inOrder) {
     const match = messages.find(
       (message) =>
         message.from === me &&
