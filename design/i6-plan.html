@@ -308,6 +308,10 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D21. A photo whose answer was lost</b> offers "Tap to retry" without a check: a photo has no text to match in the thread, so it can be sent twice by hand (gap N3).</li>
 <li><b>D22. The sort sheet's button reads "Show applicants"</b>, not "Show 6": the API counts the matches only when the list is asked for.</li>
 <li><b>D23. The offline-copy limit is 400 KB, not 390 KB.</b> The finished I6 build came to 390.5 KB, most of it the menu component behind the two ⋯ menus. The owner chose to raise the limit and keep the menus.</li>
+<li><b>D24. A chat photo whose link has expired reloads the thread at most once a minute.</b> Re-arming the reload on every fresh read would loop forever on an image that is broken for another reason.</li>
+<li><b>D25. The production build refuses a Reverb key with plain http, except on a local host.</b> The end-to-end builds talk to a local Reverb over http://localhost, so localhost, 127.0.0.1, ::1, *.localhost and *.test stay allowed.</li>
+<li><b>D26. Avatar and the decision wait moved to shared modules.</b> That adds about 3 KB of chunk overhead to the offline copy, still under the 400 KB limit.</li>
+<li><b>D27. The applicants list needed no change to stop polling once the task leaves open.</b> The list is only shown for an open task, so its poll already stops with it; a test now pins the 15 s poll while open.</li>
 </ul>
 
 <h2 id="gaps">API gaps (nothing changed in the API)</h2>
