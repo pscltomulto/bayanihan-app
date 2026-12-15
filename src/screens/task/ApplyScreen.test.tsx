@@ -195,6 +195,23 @@ describe('the form', () => {
     expect(sent[0]!.fields).not.toHaveProperty('lat');
   });
 
+  test('with location off on the phone it says so, and still applies without a reading', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const sent = applying(() => new Promise<Response>((resolve) => (answer = resolve)));
+    mockGeolocation({ code: 2 });
+    const user = userEvent.setup();
+    await renderRoute(path);
+    await user.click(await screen.findByRole('switch', { name: 'Show how far I am' }));
+    await user.click(sendButton());
+    expect(
+      await screen.findByText('Location is off in your settings. You can still apply.'),
+    ).toBeVisible();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.fields).not.toHaveProperty('lat');
+    expect(sent[0]!.fields).not.toHaveProperty('lng');
+    answer(HttpResponse.json({ data: myApplication() }, { status: 201 }));
+  });
+
   test('with location allowed the reading goes with the application', async () => {
     const sent = applying(() => HttpResponse.json({ data: myApplication() }, { status: 201 }));
     mockGeolocation({ latitude: 9.30187, longitude: 123.29461, accuracy: 20 });

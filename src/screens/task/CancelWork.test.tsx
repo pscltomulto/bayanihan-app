@@ -104,6 +104,26 @@ describe('asking to cancel', () => {
     expect(dialog).not.toHaveTextContent(/goes down/);
   });
 
+  test('my pending request says when I asked, what happens next, and offers Withdraw', async () => {
+    given(
+      workerTask('assigned', {
+        cancel_request: request({ requested_by: 'worker', requested_at: askedAt }),
+      }),
+    );
+    await renderRoute(path);
+    const pending = await screen.findByRole('region', { name: 'Waiting for Ana' });
+    expect(
+      within(pending).getByText(
+        sentence(
+          /^You asked to cancel at .+\. Ana can agree or keep the task\. If the work starts, your request ends\.$/,
+        ),
+      ),
+    ).toBeVisible();
+    expect(within(pending).getByRole('time')).toHaveAttribute('dateTime', askedAt);
+    expect(within(pending).getByRole('button', { name: 'Withdraw request' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Agree to cancel' })).not.toBeInTheDocument();
+  });
+
   test('withdrawing my request', async () => {
     const current = given(
       posterWorkTask('assigned', {

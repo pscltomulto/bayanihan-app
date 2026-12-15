@@ -72,7 +72,9 @@ const covered: Record<string, Record<string, Ref[]>> = {
         'the deadline moved before the chosen start: the real 422 shows on the start field',
       ],
     ],
-    'location off': [[apply, 'an empty note sends only the start']],
+    'location off': [
+      [apply, 'with location off on the phone it says so, and still applies without a reading'],
+    ],
     'location asking': [[apply, 'with location allowed the reading goes with the application']],
     'location blocked': [
       [apply, 'Show how far I am sends one reading; a blocked location still applies, without it'],
@@ -440,7 +442,9 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [workSpec, 'done when: once the API hides the spot, the worker’s page says so'],
     ],
     'cancel request from the poster': [[cancel, 'the worker keeps the task']],
-    'your cancel request pending': [[cancel, 'offline, cancelling waits for a connection']],
+    'your cancel request pending': [
+      [cancel, 'my pending request says when I asked, what happens next, and offers Withdraw'],
+    ],
     cooldown: [
       [cancel, 'during my cooldown Ask is off and the time is shown'],
       [cancelSpec, 'done when: a real decline sets the 12 h cooldown shown on the asker’s page'],
