@@ -27,3 +27,16 @@ test('without a boundary it stays put', () => {
   });
   expect(result.current).toBe(5_000);
 });
+
+test('with several moments it moves at each one in turn', () => {
+  vi.useFakeTimers({ now: 0 });
+  const { result } = renderHook(() => useNowUntil(30_000, null, 10_000));
+  act(() => {
+    vi.advanceTimersByTime(10_100);
+  });
+  expect(result.current >= 10_000 && result.current < 30_000).toBe(true);
+  act(() => {
+    vi.advanceTimersByTime(20_000);
+  });
+  expect(result.current >= 30_000).toBe(true);
+});

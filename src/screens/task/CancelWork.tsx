@@ -9,6 +9,7 @@ import { isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { ToastState } from '@/components/shell/Toast';
 import { sentAt } from '@/lib/format';
+import { useNowUntil } from '@/lib/useNowUntil';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { refreshTaskViews } from '@/realtime/useTaskChannel';
@@ -42,10 +43,14 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<ReactNode>(null);
   const [lost, setLost] = useState(false);
-  const [now] = useState(() => Date.now());
   const poster = task.my_role === 'poster';
   const me = task.my_role;
   const request = task.cancel_request;
+  const noStartAt = poster && 'no_start_cancel_at' in task ? task.no_start_cancel_at : null;
+  const now = useNowUntil(
+    request?.cooldown_until ? Date.parse(request.cooldown_until) : null,
+    noStartAt ? Date.parse(noStartAt) : null,
+  );
   const assigned = task.status === 'assigned';
   const mine = assigned && request?.requested_by === me;
   const theirs = assigned && !!request?.requested_by && request.requested_by !== me;
@@ -53,7 +58,6 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
     request?.cooldown_until && Date.parse(request.cooldown_until) > now
       ? request.cooldown_until
       : null;
-  const noStartAt = poster && 'no_start_cancel_at' in task ? task.no_start_cancel_at : null;
   const noStartOpen = !!noStartAt && Date.parse(noStartAt) <= now;
 
   const close = (open: boolean) => {

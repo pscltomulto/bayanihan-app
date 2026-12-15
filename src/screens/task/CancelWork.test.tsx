@@ -170,6 +170,30 @@ describe('asking to cancel', () => {
   });
 });
 
+describe('asking again', () => {
+  test('Ask turns on when the cooldown ends with the page open', async () => {
+    vi.useFakeTimers({ now: Date.parse('2027-12-01T10:51:00Z'), shouldAdvanceTime: true });
+    given(
+      posterWorkTask('assigned', {
+        cancel_request: request({ cooldown_until: '2027-12-01T10:52:00Z' }),
+      }),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await renderRoute(path);
+    await screen.findByText(sentence(/^You asked recently\. You can ask again after .+\.$/));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(sentence(/^You asked recently\./))).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Ask Ben to cancel' })).not.toHaveAttribute(
+      'data-disabled',
+    );
+  });
+});
+
 describe('answering a request', () => {
   test('the poster sees Ben’s request with its standing cost, and agrees', async () => {
     const current = given(
@@ -271,6 +295,20 @@ describe('cancelling without the worker', () => {
     given(posterWorkTask('assigned'));
     const { item } = await menu('Cancel without Ben · from 15 Jan, 5:00 PM');
     expect(item).toHaveAttribute('data-disabled');
+  });
+
+  test('the item turns on when the no-start time passes with the page open', async () => {
+    vi.useFakeTimers({ now: Date.parse('2027-01-15T08:59:00Z'), shouldAdvanceTime: true });
+    given(posterWorkTask('assigned'));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await renderRoute(path);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Cancel without Ben' })).not.toHaveAttribute(
+      'data-disabled',
+    );
   });
 
   test('after it, the dialog says nobody’s standing changes, and the API cancels', async () => {
