@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { refreshTaskViews } from '@/realtime/useTaskChannel';
 import { primaryButton } from '@/screens/auth/AuthScreen';
-import { useDecisionWait } from '@/screens/applicants/ApplicantsScreen';
+import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { field, FieldError } from '@/screens/post/StepWhat';
 import { taskQuery } from '@/tasks/detail';
 import type { TaskDetail } from '@/tasks/types';

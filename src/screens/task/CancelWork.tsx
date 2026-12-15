@@ -12,7 +12,7 @@ import { sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { refreshTaskViews } from '@/realtime/useTaskChannel';
-import { useDecisionWait } from '@/screens/applicants/ApplicantsScreen';
+import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { points } from '@/tasks/format';
 import type { PartyTask } from './WorkView';
 

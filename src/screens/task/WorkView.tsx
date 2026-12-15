@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Avatar } from '@/screens/applicants/ApplicantsScreen';
+import { Avatar } from '@/components/Avatar';
 import { deadlineLong, points } from '@/tasks/format';
 import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';

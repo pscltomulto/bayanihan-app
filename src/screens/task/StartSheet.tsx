@@ -9,7 +9,7 @@ import { PhotoPicker, type PickedPhoto } from '@/components/forms/PhotoPicker';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton } from '@/screens/auth/AuthScreen';
-import { useDecisionWait } from '@/screens/applicants/ApplicantsScreen';
+import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { refreshTaskViews } from '@/realtime/useTaskChannel';
 import { locate } from '@/tasks/feed';
 import type { TaskDetail } from '@/tasks/types';

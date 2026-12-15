@@ -22,7 +22,7 @@ import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { meQuery, useMe } from '@/auth/session';
 import { useNowUntil } from '@/lib/useNowUntil';
 import { mergeMessage, messagesKey, pollEveryMs, useTaskChannel } from '@/realtime/useTaskChannel';
-import { Avatar } from '@/screens/applicants/ApplicantsScreen';
+import { Avatar } from '@/components/Avatar';
 import { Refused } from '@/screens/task/TaskScreen';
 import { firstName } from '@/screens/task/WorkView';
 import { taskQuery } from '@/tasks/detail';

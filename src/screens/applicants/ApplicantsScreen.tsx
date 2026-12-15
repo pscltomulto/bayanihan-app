@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DropdownMenu } from 'radix-ui';
 import {
@@ -12,13 +12,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
-import { isApiError, type ApiError } from '@/api/errors';
+import { isApiError } from '@/api/errors';
+import { Avatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { RetryNotice } from '@/components/forms/RetryNotice';
-import { deadlineIn, useCountdown } from '@/components/forms/useCountdown';
+import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { SubBar } from '@/components/shell/SubBar';
 import type { ToastState } from '@/components/shell/Toast';
@@ -34,47 +34,13 @@ import {
   type ApplicantList,
 } from '@/tasks/applications';
 import { taskQuery } from '@/tasks/detail';
-import { deadlineLong, initials, points } from '@/tasks/format';
+import { deadlineLong, points } from '@/tasks/format';
 import { badge, Money, TrustChips } from '@/tasks/TaskCard';
 import { isPosterTask, type Applicant, type PosterTask } from '@/tasks/types';
 import { SortSheet } from './SortSheet';
 
 export const pollEveryMs = 15_000;
 const pickWindowMs = 6 * 3_600_000;
-
-export function Avatar({
-  name,
-  photo,
-  size = 44,
-}: {
-  name: string;
-  photo: string | null;
-  size?: number;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-      className="grid flex-none place-items-center overflow-hidden rounded-full bg-pri-soft text-[0.875rem] font-bold text-pri-ink"
-    >
-      {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials(name)}
-    </span>
-  );
-}
-
-export function useDecisionWait(
-  copy: 'applicants.tooMany' | 'work.tooMany' = 'applicants.tooMany',
-) {
-  const [refused, setRefused] = useState<ApiError | null>(null);
-  const until = useMemo(() => (refused ? deadlineIn(refused.retryAfter ?? 60) : null), [refused]);
-  const wait = useCountdown(until);
-  const notice = (
-    <RetryNotice seconds={wait} deadline={until} className="mt-3">
-      {(left) => <Trans i18nKey={copy} components={{ time: <>{left}</> }} />}
-    </RetryNotice>
-  );
-  return { wait, notice, refuse: setRefused };
-}
 
 function Card({
   applicant,
