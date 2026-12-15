@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { errors } from '@/test/msw/fixtures';
+import { errors, meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { chatPage, message, thread, workerTask, workUlid } from '@/test/msw/work';
@@ -90,6 +90,20 @@ const bubbles = async () => {
     .map((item) => item.textContent ?? '');
 };
 
+function goOffline() {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
+  });
+}
+
+function goOnline() {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+}
+
 async function type(text: string) {
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText('Message Ana'), text);
@@ -112,6 +126,29 @@ describe('the thread', () => {
     expect(screen.getByRole('link', { name: /Ana R\./ })).toHaveAttribute(
       'href',
       `/tasks/${workUlid}`,
+    );
+  });
+
+  test('a message that arrives while the tab is hidden is marked read when the tab comes back', async () => {
+    const { reads } = given(chatPage(thread, { unread_count: 1 }));
+    const { client } = await renderRoute(path);
+    await waitFor(() => expect(reads).toEqual(['01JC4MSG00000000000000M005']));
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    act(() => {
+      mergeMessage(
+        client,
+        workUlid,
+        message('01JC4MSG00000000000000M080', 'poster', 'Nandyan ka na?', new Date().toISOString()),
+      );
+    });
+    await screen.findByText('Nandyan ka na?');
+    expect(reads).toEqual(['01JC4MSG00000000000000M005']);
+    hidden.mockReturnValue(false);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFor(() =>
+      expect(reads).toEqual(['01JC4MSG00000000000000M005', '01JC4MSG00000000000000M080']),
     );
   });
 
@@ -207,6 +244,72 @@ describe('sending', () => {
     expect(sent).toHaveLength(1);
   });
 
+  test('a lost answer counts as sent when the server masked the text it stored', async () => {
+    const { current } = given();
+    const sent = sending(() => {
+      current.page = chatPage([
+        mine('01JC4MSG00000000000000M033', 'Call [number hidden]'),
+        ...thread,
+      ]);
+      return HttpResponse.error();
+    });
+    await renderRoute(path);
+    await type('Call 0917 555 0101');
+    await waitFor(async () => expect((await bubbles()).at(-1)).toContain('Call [number hidden]'));
+    expect(screen.queryByText('Not sent · Tap to retry')).not.toBeInTheDocument();
+    expect(screen.queryByText('Call 0917 555 0101')).not.toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+  });
+
+  test('the same words sent a moment earlier do not count as the lost one', async () => {
+    given(chatPage([mine('01JC4MSG00000000000000M006', 'Okay po'), ...thread]));
+    sending(() => HttpResponse.error());
+    await renderRoute(path);
+    await type('Okay po');
+    expect(await screen.findByRole('button', { name: 'Not sent · Tap to retry' })).toBeVisible();
+  });
+
+  test('a lost photo answer whose photo did land is not offered again', async () => {
+    const { current } = given();
+    const sent = sending(() => {
+      current.page = chatPage([
+        message('01JC4MSG00000000000000M034', 'worker', null, new Date().toISOString(), {
+          image_url: 'https://files.example.test/chat/p.jpg',
+        }),
+        ...thread,
+      ]);
+      return HttpResponse.error();
+    });
+    await renderRoute(path);
+    const input = await screen.findByLabelText('Send a photo');
+    await userEvent.upload(input, new File(['x'], 'p.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByAltText('Your photo')).toBeVisible();
+    expect(screen.queryByText('Not sent · Tap to retry')).not.toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+  });
+
+  test('two identical messages back to back each find their own message after a lost answer', async () => {
+    const { current } = given();
+    const sent = sending((_, n) => {
+      if (n === 1) {
+        current.page = chatPage([mine('01JC4MSG00000000000000M035', 'Tara'), ...thread]);
+        return HttpResponse.error();
+      }
+      const second = mine('01JC4MSG00000000000000M036', 'Tara');
+      current.page = chatPage([second, mine('01JC4MSG00000000000000M035', 'Tara'), ...thread]);
+      return created(second);
+    });
+    await renderRoute(path);
+    await type('Tara');
+    await type('Tara');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await waitFor(async () =>
+      expect((await bubbles()).filter((item) => item.includes('Tara'))).toHaveLength(2),
+    );
+    expect(screen.queryByText('Not sent · Tap to retry')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sending')).not.toBeInTheDocument();
+  });
+
   test('a lost answer that never landed offers Tap to retry, which sends it again', async () => {
     given();
     const sent = sending((body, n) =>
@@ -245,6 +348,83 @@ describe('sending', () => {
       window.dispatchEvent(new Event('online'));
     });
     await waitFor(() => expect(sent).toEqual(['Una', 'Pangalawa']));
+  });
+
+  test('a refused message in the offline line does not hold the rest back', async () => {
+    given();
+    let n = 50;
+    const sent = sending((body) =>
+      body === 'Una'
+        ? HttpResponse.json(
+            { message: 'x', code: 'CONTENT_BLOCKED', errors: { fields: ['body'] } },
+            { status: 422 },
+          )
+        : created(mine(`01JC4MSG00000000000000M0${n++}`, body ?? '')),
+    );
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    goOffline();
+    await type('Una');
+    await type('Pangalawa');
+    await type('Pangatlo');
+    goOnline();
+    await waitFor(() => expect(sent).toEqual(['Una', 'Pangalawa', 'Pangatlo']));
+    expect(await screen.findByRole('button', { name: /Edit it/ })).toBeVisible();
+    expect(screen.queryByText('Waiting for signal')).not.toBeInTheDocument();
+  });
+
+  test('a lost connection stops the offline line and offers Retry on every message left', async () => {
+    given();
+    const sent = sending(() => HttpResponse.error());
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    goOffline();
+    await type('Una');
+    await type('Pangalawa');
+    await type('Pangatlo');
+    goOnline();
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Not sent · Tap to retry' })).toHaveLength(3),
+    );
+    expect(sent).toEqual(['Una']);
+    expect(screen.queryByText('Waiting for signal')).not.toBeInTheDocument();
+  });
+
+  test('a message written while the offline line is still going waits its turn', async () => {
+    given();
+    let n = 60;
+    let release = () => {};
+    const sent = sending(async (body) => {
+      if (body === 'Una') await new Promise<void>((resolve) => (release = resolve));
+      return created(mine(`01JC4MSG00000000000000M0${n++}`, body ?? ''));
+    });
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    goOffline();
+    await type('Una');
+    await type('Pangalawa');
+    goOnline();
+    await waitFor(() => expect(sent).toEqual(['Una']));
+    await type('Pangatlo');
+    act(() => release());
+    await waitFor(() => expect(sent).toEqual(['Una', 'Pangalawa', 'Pangatlo']));
+  });
+
+  test('messages written offline by someone who has since signed out here are never sent', async () => {
+    given();
+    const sent = sending((body) => created(mine('01JC4MSG00000000000000M070', body ?? '')));
+    await renderRoute(path);
+    await screen.findByLabelText('Message Ana');
+    goOffline();
+    await type('Sa akin ito');
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json({ data: { ...meExample, ulid: '01JC4USR0000000000000OTHER' } }),
+      ),
+    );
+    goOnline();
+    await waitFor(() => expect(screen.queryByText('Sa akin ito')).not.toBeInTheDocument());
+    expect(sent).toEqual([]);
   });
 
   test('a text 429 counts down and holds Send', async () => {
@@ -342,6 +522,21 @@ describe('after the task ends', () => {
       ),
     ).toBeVisible();
     expect(screen.getByLabelText('Message Ana')).toBeVisible();
+  });
+
+  test('the composer closes when locked_at passes while the chat is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const lockAt = new Date(Date.now() + 120_000).toISOString();
+    given(chatPage(thread, { locked_at: lockAt }));
+    await renderRoute(path);
+    expect(await screen.findByLabelText('Message Ana')).toBeVisible();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(121_000);
+    });
+    await waitFor(() => expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument());
+    expect(
+      screen.getByText(sentence(/^This chat closed .+\. You can still read it\.$/)),
+    ).toBeVisible();
   });
 
   test('after locked_at it is read only', async () => {
@@ -456,6 +651,25 @@ describe('loading, older pages, photos and the connection', () => {
     fireEvent.error(await screen.findByRole('img', { name: 'Photo from Ana' }));
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(gets.length).toBe(before + 1);
+  });
+
+  test('links that expire again a while after the reload read the thread again', async () => {
+    const { gets } = given(
+      chatPage([
+        message('01JC4MSG00000000000000M061', 'poster', null, '2027-01-14T23:20:00Z', {
+          type: 'image',
+          image_url: 'http://localhost:8000/expired.jpg',
+        }),
+      ]),
+    );
+    await renderRoute(path);
+    const before = gets.length;
+    fireEvent.error(await screen.findByRole('img', { name: 'Photo from Ana' }));
+    await waitFor(() => expect(gets.length).toBe(before + 1));
+    const later = Date.now() + 61_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    fireEvent.error(await screen.findByRole('img', { name: 'Photo from Ana' }));
+    await waitFor(() => expect(gets.length).toBe(before + 2));
   });
 
   test('live: no polling', async () => {

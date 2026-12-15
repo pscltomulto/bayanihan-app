@@ -19,6 +19,8 @@ import { prepareImage } from '@/lib/image/compress';
 import { clock, sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
+import { meQuery, useMe } from '@/auth/session';
+import { useNowUntil } from '@/lib/useNowUntil';
 import { mergeMessage, messagesKey, pollEveryMs, useTaskChannel } from '@/realtime/useTaskChannel';
 import { Avatar } from '@/screens/applicants/ApplicantsScreen';
 import { Refused } from '@/screens/task/TaskScreen';
@@ -31,13 +33,39 @@ const bodyMax = 1000;
 
 type Pending = {
   id: number;
+  owner: string | null;
   body: string | null;
   photo: Blob | null;
-  state: 'sending' | 'waiting' | 'failed' | 'blocked' | 'photo';
+  // queued: in line behind earlier sends; sending: on the wire (or its answer was lost).
+  state: 'queued' | 'sending' | 'waiting' | 'failed' | 'blocked' | 'photo';
   progress: number | null;
-  startedAt: number;
   after: string | null;
 };
+
+type Outcome = 'sent' | 'refused' | 'lost';
+
+// No Idempotency-Key exists for chat (API gap N3), so a row is matched to its message by server
+// order, never by text (the server may mask it): each sending row, in the order written, takes the
+// first message of mine of its kind newer than the thread's newest when the row was written, that
+// no earlier row and no answered send has taken.
+function claims(messages: ChatMessage[], rows: Pending[], me: string, taken: ReadonlySet<string>) {
+  const used = new Set(taken);
+  const found = new Map<number, string>();
+  for (const row of rows) {
+    if (row.state !== 'sending') continue;
+    const match = messages.find(
+      (message) =>
+        message.from === me &&
+        (message.type === 'image') === !!row.photo &&
+        (row.after === null || message.ulid > row.after) &&
+        !used.has(message.ulid),
+    );
+    if (!match) continue;
+    used.add(match.ulid);
+    found.set(row.id, match.ulid);
+  }
+  return found;
+}
 
 type Thread = InfiniteData<ChatPage, string | null>;
 
@@ -53,7 +81,6 @@ function useThread(task: string, live: boolean, locked: boolean) {
     },
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.meta.next_cursor,
-    // Without the socket the thread is read again every 15 s, like the task page.
     refetchInterval: live || locked ? false : pollEveryMs,
   });
 }
@@ -125,18 +152,34 @@ function Conversation({ task }: { task: TaskDetail }) {
   const thread = useThread(task.ulid, live === 'live', !!lockedNow);
   const pages = thread.data?.pages;
   const lockedAt = lockedNow ?? pages?.[0]?.meta.locked_at ?? null;
-  const [now] = useState(() => Date.now());
+  const now = useNowUntil(lockedAt ? Date.parse(lockedAt) : null);
   const closed = !!lockedNow || (!!lockedAt && Date.parse(lockedAt) <= now);
+  const owner = useMe()?.ulid ?? null;
 
   const [body, setBody] = useState('');
-  const [pending, setPending] = useState<Pending[]>([]);
+  const [pending, setPendingState] = useState<Pending[]>([]);
+  // The rows live in a ref too, so the send line always reads the latest state between awaits.
+  const rows = useRef<Pending[]>([]);
+  const setPending = (change: (list: Pending[]) => Pending[]) => {
+    rows.current = change(rows.current);
+    setPendingState(rows.current);
+  };
+  // Messages whose send was answered; kept as state too, since the rows shown depend on it.
+  const answered = useRef(new Set<string>());
+  const [answeredShown, setAnsweredShown] = useState<ReadonlySet<string>>(new Set());
+  const markAnswered = (ulid: string) => {
+    answered.current = new Set(answered.current).add(ulid);
+    setAnsweredShown(answered.current);
+  };
+  const line = useRef<Promise<void>>(Promise.resolve());
   const [held, setHeld] = useState(false);
   const [wait, setWait] = useState<{ error: ApiError; photo: boolean } | null>(null);
   const until = useMemo(() => (wait ? deadlineIn(wait.error.retryAfter ?? 60) : null), [wait]);
   const left = useCountdown(until);
   const counter = useRef(0);
   const photoInput = useRef<HTMLInputElement | null>(null);
-  const reloaded = useRef(false);
+  // Signed photo links expire; one reload a minute renews them without looping on a broken one.
+  const reloadedAt = useRef(0);
   const end = useRef<HTMLDivElement | null>(null);
 
   // The "New" divider is fixed by the unread count of the first answer; reading moves the marker.
@@ -162,6 +205,14 @@ function Conversation({ task }: { task: TaskDetail }) {
     return null;
   }, [messages, unreadAtOpen, me]);
 
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const onVisible = () => {
+      if (!document.hidden) setShown((count) => count + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
   const marked = useRef<string | null>(null);
   useEffect(() => {
     if (!newest || newest.ulid === marked.current || document.hidden) return;
@@ -175,51 +226,35 @@ function Conversation({ task }: { task: TaskDetail }) {
     }).catch(() => {
       marked.current = null;
     });
-  }, [newest, pages, me, task.ulid]);
+  }, [newest, pages, me, task.ulid, shown]);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [messages.length, pending.length]);
 
   // The channel also brings my own message back, often before the send answers: a sending row
-  // whose message is already in the thread (newer than when it was written) is not shown twice.
-  const shownPending = useMemo(() => {
-    const claimed = new Set<string>();
-    return pending.filter((item) => {
-      if (item.state !== 'sending') return true;
-      const arrived = messages.find(
-        (message) =>
-          message.from === me &&
-          message.body === item.body &&
-          !!message.image_url === !!item.photo &&
-          (item.after === null || message.ulid > item.after) &&
-          !claimed.has(message.ulid),
-      );
-      if (!arrived) return true;
-      claimed.add(arrived.ulid);
-      return false;
-    });
-  }, [pending, messages, me]);
+  // whose message is already in the thread is not shown twice.
+  const arrived = useMemo(
+    () => claims(messages, pending, me, answeredShown),
+    [messages, pending, me, answeredShown],
+  );
+  const shownPending = pending.filter((item) => !arrived.has(item.id));
 
   const update = (id: number, patch: Partial<Pending>) =>
     setPending((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   const drop = (id: number) => setPending((list) => list.filter((item) => item.id !== id));
 
-  // No Idempotency-Key exists for chat (API gap N3): after a lost answer the thread is read again
-  // and a message of mine with the same text since the send started counts as sent.
+  // After a lost answer the thread is read again; a message of mine claimed by this row means it went.
   const landed = async (item: Pending) => {
-    if (!item.body) return false;
     await client.refetchQueries({ queryKey: messagesKey(task.ulid), exact: true });
     const fresh = client.getQueryData<Thread>(messagesKey(task.ulid));
-    return !!fresh?.pages[0]?.data.some(
-      (message) =>
-        message.from === me &&
-        message.body === item.body &&
-        Date.parse(message.created_at) >= item.startedAt - 60_000,
-    );
+    const thread = (fresh?.pages ?? []).flatMap((page) => page.data).reverse();
+    const ulid = claims(thread, rows.current, me, answered.current).get(item.id);
+    if (ulid) markAnswered(ulid);
+    return !!ulid;
   };
 
-  const deliver = async (item: Pending) => {
+  const deliver = async (item: Pending): Promise<Outcome> => {
     update(item.id, { state: 'sending', progress: item.photo ? 0 : null });
     const path = `/tasks/${encodeURIComponent(task.ulid)}/messages`;
     try {
@@ -237,75 +272,118 @@ function Conversation({ task }: { task: TaskDetail }) {
           body: { body: item.body },
         });
       }
+      markAnswered(answer.data.ulid);
       mergeMessage(client, task.ulid, answer.data);
       drop(item.id);
-      return true;
+      return 'sent';
     } catch (error) {
-      if (!isApiError(error)) throw error;
+      if (!isApiError(error)) {
+        update(item.id, { state: 'failed' });
+        throw error;
+      }
       if (error.code === 'TOO_MANY_REQUESTS') {
         const photo = (error.errors as { limit?: string }).limit === 'chat_photo';
         setWait({ error, photo });
         update(item.id, { state: 'failed' });
-        return false;
+        return 'refused';
       }
       if (error.code === 'CONTENT_BLOCKED') {
         update(item.id, { state: 'blocked' });
-        return false;
+        return 'refused';
       }
       if (error.code === 'CHAT_LOCKED') {
         setLockedNow(
           (error.errors as { locked_at?: string }).locked_at ?? new Date().toISOString(),
         );
         drop(item.id);
-        return false;
+        return 'refused';
       }
       if (error.code === 'ACCOUNT_SUSPENDED') {
         setHeld(true);
         drop(item.id);
-        return false;
+        return 'refused';
       }
       if (error.status === 422 && item.photo) {
         update(item.id, { state: 'photo' });
-        return false;
+        return 'refused';
       }
       if (error.kind === 'network' && (await landed(item))) {
         drop(item.id);
-        return true;
+        return 'sent';
       }
       update(item.id, { state: 'failed' });
-      return false;
+      return 'lost';
     }
   };
 
-  // Messages written offline wait in memory and go out in the order they were written.
-  const queue = useRef<Pending[]>([]);
+  // Every send goes through one line, so messages leave in the order they were written. A refusal
+  // of one message does not hold the rest; a lost connection stops the line and offers Retry on all.
+  const run = async (id: number) => {
+    const item = rows.current.find((row) => row.id === id);
+    if (!item || item.state !== 'queued') return;
+    if ((await deliver(item)) !== 'lost') return;
+    setPending((list) =>
+      list.map((row) => (row.state === 'queued' ? { ...row, state: 'failed' } : row)),
+    );
+  };
+  const enqueue = (step: () => Promise<void>) => {
+    const next = line.current.then(step);
+    line.current = next.catch(() => undefined);
+    return next;
+  };
+  const send = (id: number) => {
+    update(id, { state: 'queued' });
+    void enqueue(() => run(id));
+  };
+
+  // Messages written offline wait in memory. Before they go, the account is read again: a message
+  // written by someone who has since signed out here is dropped, never sent as the next person.
   useEffect(() => {
-    queue.current = pending;
-  }, [pending]);
-  useEffect(() => {
-    if (!online) return;
-    const waiting = queue.current.filter((item) => item.state === 'waiting');
-    if (waiting.length === 0) return;
-    void (async () => {
-      for (const item of waiting) if (!(await deliver(item))) break;
-    })();
-    // deliver reads the latest state through setters; only a return to online should run this.
+    if (!online || !rows.current.some((item) => item.state === 'waiting')) return;
+    void enqueue(async () => {
+      const current = await client
+        .fetchQuery({ ...meQuery, staleTime: 0 })
+        .then((user) => user?.ulid ?? null)
+        .catch(() => undefined);
+      if (current === undefined) {
+        setPending((list) =>
+          list.map((row) => (row.state === 'waiting' ? { ...row, state: 'failed' } : row)),
+        );
+        return;
+      }
+      setPending((list) =>
+        list
+          .filter((row) => row.state !== 'waiting' || row.owner === null || row.owner === current)
+          .map((row) =>
+            row.state !== 'waiting'
+              ? row
+              : { ...row, state: row.owner === current ? 'queued' : 'failed' },
+          ),
+      );
+      for (const row of rows.current.filter((item) => item.state === 'queued')) {
+        await run(row.id);
+      }
+    });
+    // Only a return to online starts this; the line itself reads the latest rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
   const add = (text: string | null, photo: Blob | null) => {
     counter.current += 1;
-    const item: Pending = {
-      id: counter.current,
-      body: text,
-      photo,
-      state: online ? 'sending' : 'waiting',
-      progress: null,
-      startedAt: Date.now(),
-      after: newest?.ulid ?? null,
-    };
-    setPending((list) => [...list, item]);
-    if (online) void deliver(item);
+    const id = counter.current;
+    setPending((list) => [
+      ...list,
+      {
+        id,
+        owner,
+        body: text,
+        photo,
+        state: online ? 'queued' : 'waiting',
+        progress: null,
+        after: newest?.ulid ?? null,
+      },
+    ]);
+    if (online) void enqueue(() => run(id));
   };
 
   const submit = (event: FormEvent) => {
@@ -326,11 +404,11 @@ function Conversation({ task }: { task: TaskDetail }) {
         ...list,
         {
           id: counter.current,
+          owner,
           body: null,
           photo: null,
           state: 'photo',
           progress: null,
-          startedAt: Date.now(),
           after: null,
         },
       ]);
@@ -435,8 +513,8 @@ function Conversation({ task }: { task: TaskDetail }) {
               mine={message.from === me}
               other={other}
               onExpired={() => {
-                if (reloaded.current) return;
-                reloaded.current = true;
+                if (Date.now() - reloadedAt.current < 60_000) return;
+                reloadedAt.current = Date.now();
                 void thread.refetch();
               }}
             />
@@ -449,9 +527,9 @@ function Conversation({ task }: { task: TaskDetail }) {
               {item.body}
               <span
                 className="mt-0.5 block text-[0.75rem]"
-                role={item.state === 'sending' ? undefined : 'status'}
+                role={item.state === 'sending' || item.state === 'queued' ? undefined : 'status'}
               >
-                {item.state === 'sending' &&
+                {(item.state === 'sending' || item.state === 'queued') &&
                   (item.progress !== null
                     ? t('chat.sendingPercent', { percent: Math.round(item.progress * 100) })
                     : t('chat.sending'))}
@@ -461,7 +539,7 @@ function Conversation({ task }: { task: TaskDetail }) {
                     type="button"
                     className="min-h-8 font-bold underline"
                     disabled={!online}
-                    onClick={() => void deliver(item)}
+                    onClick={() => send(item.id)}
                   >
                     {t('chat.failed')}
                   </button>
