@@ -10,7 +10,7 @@ process.env.VITE_BUILD_ID ||= 'dev';
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  if (command === 'build' && mode === 'production') {
+  if (command === 'build') {
     const problem = reverbBuildProblem({ ...env, ...process.env });
     if (problem) throw new Error(problem);
   }

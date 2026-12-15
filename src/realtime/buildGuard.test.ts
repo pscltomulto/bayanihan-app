@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { reverbBuildProblem } from './buildGuard';
 
-test('a production build refuses a Reverb key over plain http to a real host', () => {
+test('a build refuses a Reverb key over plain http to a real host', () => {
   expect(
     reverbBuildProblem({
       VITE_REVERB_KEY: 'k',
