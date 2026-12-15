@@ -76,6 +76,9 @@ test('done when: a lost send answer does not make a second message', async ({ pa
   await composer(page).fill('Papunta na po ako');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('Papunta na po ako')).toBeVisible();
+  // The lost answer is settled once the row stops reading Sending.
+  await expect.poll(() => lost).toBe(true);
+  await expect(page.getByText('Sending', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Not sent · Tap to retry' })).toHaveCount(0);
   expect(messagesFor(task).filter((m) => m.body === 'Papunta na po ako')).toHaveLength(1);
 });
