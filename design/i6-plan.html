@@ -312,6 +312,10 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D25. The production build refuses a Reverb key with plain http, except on a local host.</b> The end-to-end builds talk to a local Reverb over http://localhost, so localhost, 127.0.0.1, ::1, *.localhost and *.test stay allowed.</li>
 <li><b>D26. Avatar and the decision wait moved to shared modules.</b> That adds about 3 KB of chunk overhead to the offline copy, still under the 400 KB limit.</li>
 <li><b>D27. The applicants list needed no change to stop polling once the task leaves open.</b> The list is only shown for an open task, so its poll already stops with it; a test now pins the 15 s poll while open.</li>
+<li><b>D28. Every arrival at live reads the task and the thread again, with no skip.</b> A read that finished after the subscribe started can still miss a message stored before the server registered the subscription, so only a read finished after the subscription succeeded would be safe to skip, and none can finish in between. The cost is one task and one thread read per connect.</li>
+<li><b>D29. A chat send re-reads the signed-in account each time.</b> That is one extra GET /me per message, so a message can never go out as an account other than the one that wrote it.</li>
+<li><b>D30. A poster on the chat before any pick sees "No chat yet" with a link to the applicants; after a task ended unpicked, "No chat for this task".</b></li>
+<li><b>D31. Docks are edge to edge only under 640 px.</b> From 640 px up they take the column's width, and the Apply and proof buttons are full width like the work page's.</li>
 </ul>
 
 <h2 id="gaps">API gaps (nothing changed in the API)</h2>
