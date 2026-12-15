@@ -61,7 +61,7 @@ describe('the worker', () => {
       'href',
       'https://www.google.com/maps/dir/?api=1&destination=9.301870,123.294610',
     );
-    expect(screen.getByText('Opens Google Maps with the exact spot')).toBeVisible();
+    expect(screen.getByText('Opens Google Maps with the exact spot.')).toBeVisible();
     expect(directions).toHaveAttribute('rel', 'noopener noreferrer');
     expect(directions).toHaveAttribute('target', '_blank');
   });
