@@ -9,6 +9,7 @@ import {
   benApplicationUlid,
   chatPage,
   message,
+  openPosterTask,
   thread,
   workerTask,
   workUlid,
@@ -647,6 +648,31 @@ describe('someone who is not on the task', () => {
     await renderRoute(path);
     expect(await screen.findByRole('heading', { name: 'This chat isn’t available' })).toBeVisible();
     expect(screen.queryByText(/You’re no longer on this task/)).not.toBeInTheDocument();
+  });
+
+  test('the poster before picking anyone is told the chat opens with the pick', async () => {
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () => HttpResponse.json({ data: openPosterTask() })),
+    );
+    await renderRoute(path);
+    expect(await screen.findByRole('heading', { name: 'No chat yet' })).toBeVisible();
+    expect(screen.getByText('The chat opens when you pick someone for this task.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'See applicants' })).toHaveAttribute(
+      'href',
+      `/tasks/${workUlid}/applicants`,
+    );
+    expect(screen.queryByText(/Only the poster and the picked worker/)).not.toBeInTheDocument();
+  });
+
+  test('the poster of a task that ended before any pick is told it has no chat', async () => {
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({ data: openPosterTask({ status: 'cancelled' }) }),
+      ),
+    );
+    await renderRoute(path);
+    expect(await screen.findByRole('heading', { name: 'No chat for this task' })).toBeVisible();
+    expect(screen.getByText('It ended before anyone was picked.')).toBeVisible();
   });
 
   test('a worker who dropped out is told the chat closed for them', async () => {

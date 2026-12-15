@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { Camera, ImageOff, Lock, SearchX, Send } from 'lucide-react';
+import { Camera, ImageOff, Lock, MessageCircle, SearchX, Send } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { api } from '@/api/client';
@@ -721,6 +721,25 @@ export default function ChatScreen() {
       {data && data.chat_channel && data.my_role ? (
         // Another account signing in here starts a fresh conversation: nothing written before carries over.
         <Conversation key={me?.ulid ?? 'none'} task={data} />
+      ) : data?.my_role === 'poster' && data.status === 'open' ? (
+        <StateBlock
+          tone="neutral"
+          icon={<MessageCircle size={28} aria-hidden="true" />}
+          title={t('chat.notYetTitle')}
+        >
+          <p className={stateText}>{t('chat.notYet')}</p>
+          <Link to={`/tasks/${data.ulid}/applicants`} className={stateButton}>
+            {t('chat.seeApplicants')}
+          </Link>
+        </StateBlock>
+      ) : data?.my_role === 'poster' ? (
+        <StateBlock
+          tone="neutral"
+          icon={<MessageCircle size={28} aria-hidden="true" />}
+          title={t('chat.noneTitle')}
+        >
+          <p className={stateText}>{t('chat.none')}</p>
+        </StateBlock>
       ) : (data && !data.my_application) || isApiError(task.error, 'NOT_FOUND') ? (
         <StateBlock
           tone="neutral"

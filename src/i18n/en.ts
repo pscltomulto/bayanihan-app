@@ -1079,6 +1079,11 @@ export const en = {
     goneTitle: 'This chat is closed to you',
     notYoursTitle: 'This chat isn’t available',
     notYours: 'Only the poster and the picked worker can read a task’s chat.',
+    notYetTitle: 'No chat yet',
+    notYet: 'The chat opens when you pick someone for this task.',
+    seeApplicants: 'See applicants',
+    noneTitle: 'No chat for this task',
+    none: 'It ended before anyone was picked.',
     gone: 'You’re no longer on this task, so its chat closed. Other messages are private to the new pairing.',
   },
   applicants: {
