@@ -129,6 +129,18 @@ describe('the header and the list’s own states', () => {
     expect(header()).toHaveTextContent('Full · 15 of 15');
   });
 
+  test('the list is read again every 15 s while the task is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const asked = given([ben]);
+    await renderRoute(path);
+    await names();
+    const first = asked.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000);
+    });
+    expect(asked.length).toBeGreaterThanOrEqual(first + 2);
+  });
+
   test('closed by the poster says so', async () => {
     given(
       [ben],
