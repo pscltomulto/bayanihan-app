@@ -126,6 +126,7 @@ Area: tasks · Status: worked around in the app · From: I5
 
 **N3. Chat send has no Idempotency-Key or client id.** A retry after a lost answer to `POST /tasks/{ulid}/messages` can post the message twice. The app re-reads the thread and matches by server order instead of text, since the server may mask it: each unanswered send takes the first message of mine of its kind (text or photo) newer than the thread's newest when it was written. If that check also fails, the row stays in doubt and hides once a later read shows its message, and Retry checks again before it sends.
 The same account with the chat open in two tabs can still claim the other tab's message, because nothing in a message says which send made it.
+The app re-reads the signed-in account before each send, but a short window remains between that check and the POST: an account switch in another tab inside it sends the message as the new account. Only the server can close it, either with an expected-sender header that answers 409 when the session belongs to someone else, or by tying the sender to the chat Idempotency-Key once there is one.
 Area: work/chat · Status: worked around in the app · From: I6
 
 **N4. A pick and a drop-out send nothing live.** No event or system message reaches the applicant when they are picked, or the poster when the worker drops out. The application and task pages re-read every 15 s while open and on focus.
