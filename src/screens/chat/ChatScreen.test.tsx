@@ -5,7 +5,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { errors, meExample } from '@/test/msw/fixtures';
 import { apiUrl, cors } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
-import { chatPage, message, thread, workerTask, workUlid } from '@/test/msw/work';
+import {
+  benApplicationUlid,
+  chatPage,
+  message,
+  thread,
+  workerTask,
+  workUlid,
+} from '@/test/msw/work';
 import { renderRoute } from '@/test/renderRoute';
 import type { LiveStatus } from '@/realtime/connect';
 import { mergeMessage } from '@/realtime/useTaskChannel';
@@ -507,6 +514,56 @@ describe('sending', () => {
     await type('Hello');
     expect(await screen.findByText('Your account is on hold')).toBeVisible();
     expect(screen.queryByLabelText('Message Ana')).not.toBeInTheDocument();
+  });
+});
+
+describe('someone who is not on the task', () => {
+  test('a stranger reads that this chat isn’t available, not that they left the task', async () => {
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({ message: 'x', code: 'NOT_FOUND', errors: {} }, { status: 404 }),
+      ),
+    );
+    await renderRoute(path);
+    expect(await screen.findByRole('heading', { name: 'This chat isn’t available' })).toBeVisible();
+    expect(screen.queryByText(/You’re no longer on this task/)).not.toBeInTheDocument();
+  });
+
+  test('a viewer of an open task with no part in it reads the same', async () => {
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({
+          data: {
+            ...workerTask('in_progress'),
+            my_role: null,
+            chat_channel: null,
+            my_application: null,
+          },
+        }),
+      ),
+    );
+    await renderRoute(path);
+    expect(await screen.findByRole('heading', { name: 'This chat isn’t available' })).toBeVisible();
+    expect(screen.queryByText(/You’re no longer on this task/)).not.toBeInTheDocument();
+  });
+
+  test('a worker who dropped out is told the chat closed for them', async () => {
+    server.use(
+      http.get(apiUrl(`/tasks/${workUlid}`), () =>
+        HttpResponse.json({
+          data: {
+            ...workerTask('in_progress'),
+            my_role: null,
+            chat_channel: null,
+            my_application: { ulid: benApplicationUlid, status: 'released' },
+          },
+        }),
+      ),
+    );
+    await renderRoute(path);
+    expect(
+      await screen.findByRole('heading', { name: 'This chat is closed to you' }),
+    ).toBeVisible();
   });
 });
 

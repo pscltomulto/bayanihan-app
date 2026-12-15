@@ -1077,6 +1077,8 @@ export const en = {
     holdTitle: 'Your account is on hold',
     hold: 'You can read this chat but not send. See Me for what to do.',
     goneTitle: 'This chat is closed to you',
+    notYoursTitle: 'This chat isn’t available',
+    notYours: 'Only the poster and the picked worker can read a task’s chat.',
     gone: 'You’re no longer on this task, so its chat closed. Other messages are private to the new pairing.',
   },
   applicants: {

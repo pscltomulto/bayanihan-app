@@ -698,6 +698,14 @@ export default function ChatScreen() {
       <SubBar title={t('chat.title')} fallback={`/tasks/${ulid}`} />
       {data && data.chat_channel && data.my_role ? (
         <Conversation task={data} />
+      ) : (data && !data.my_application) || isApiError(task.error, 'NOT_FOUND') ? (
+        <StateBlock
+          tone="neutral"
+          icon={<SearchX size={28} aria-hidden="true" />}
+          title={t('chat.notYoursTitle')}
+        >
+          <p className={stateText}>{t('chat.notYours')}</p>
+        </StateBlock>
       ) : data ? (
         <StateBlock
           tone="neutral"
@@ -710,17 +718,7 @@ export default function ChatScreen() {
           </Link>
         </StateBlock>
       ) : task.isError ? (
-        isApiError(task.error, 'NOT_FOUND') ? (
-          <StateBlock
-            tone="neutral"
-            icon={<SearchX size={28} aria-hidden="true" />}
-            title={t('chat.goneTitle')}
-          >
-            <p className={stateText}>{t('chat.gone')}</p>
-          </StateBlock>
-        ) : (
-          <Refused error={task.error} onRetry={() => void task.refetch()} />
-        )
+        <Refused error={task.error} onRetry={() => void task.refetch()} />
       ) : (
         <p role="status" className="m-0 px-4 py-6 text-center text-muted">
           {t('chat.loading')}
