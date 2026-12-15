@@ -19,10 +19,10 @@ import { primaryButton } from '@/screens/auth/AuthScreen';
 import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { field, FieldError } from '@/screens/post/StepWhat';
 import { taskQuery } from '@/tasks/detail';
+import { firstName } from '@/tasks/format';
 import type { TaskDetail } from '@/tasks/types';
 import { checkIn, maxWorkPhotos } from './StartSheet';
 import { Refused } from './TaskScreen';
-import { firstName } from './WorkView';
 
 const noteMax = 300;
 
@@ -34,7 +34,7 @@ function Form({ task }: { task: TaskDetail }) {
   const navigate = useNavigate();
   const online = useOnlineStatus();
   const decisions = useDecisionWait('work.tooMany');
-  const other = firstName(task.poster);
+  const other = firstName(task.poster?.display_name);
   const required = task.proof_photos_required;
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [note, setNote] = useState('');

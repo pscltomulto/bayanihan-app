@@ -57,6 +57,10 @@ export function deadlineLong(iso: string, now = Date.now()) {
   return `${weekdayDate(iso)}, ${clock(iso)}`;
 }
 
+export function firstName(name: string | null | undefined) {
+  return (name ?? '').trim().split(/\s+/)[0] ?? '';
+}
+
 export function initials(name: string | null) {
   const words = (name ?? '')
     .replace(/[^\p{L}\s]/gu, ' ')

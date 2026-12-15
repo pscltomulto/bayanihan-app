@@ -15,7 +15,7 @@ import { Avatar } from '@/components/Avatar';
 import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { Photos } from '@/screens/task/TaskParts';
 import { taskQuery } from '@/tasks/detail';
-import { points } from '@/tasks/format';
+import { firstName, points } from '@/tasks/format';
 import { badge, TrustChips } from '@/tasks/TaskCard';
 import { isPosterTask, type Applicant } from '@/tasks/types';
 import { Questions } from './Questions';
@@ -52,7 +52,7 @@ export function PosterView({
   const reloaded = useRef(false);
 
   const name = applicant.worker?.display_name ?? '';
-  const first = name.split(' ')[0] ?? name;
+  const first = firstName(name);
   const pending = applicant.status === 'pending';
   const canPick = pending && poster?.status === 'open';
 

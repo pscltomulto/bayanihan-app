@@ -19,7 +19,7 @@ import { field } from '@/screens/post/StepWhat';
 import { Refused } from '@/screens/task/TaskScreen';
 import { applicationQuery, isMine } from '@/tasks/applications';
 import { taskQuery } from '@/tasks/detail';
-import { deadlineLong } from '@/tasks/format';
+import { deadlineLong, firstName } from '@/tasks/format';
 import { badge, Money } from '@/tasks/TaskCard';
 import type { MyApplication } from '@/tasks/types';
 import { PosterView } from './PosterView';
@@ -44,7 +44,7 @@ function Worker({ application, updatedAt }: { application: MyApplication; update
   const online = useOnlineStatus();
   const task = useQuery(taskQuery(application.task.ulid, null));
   const poster = task.data?.poster.display_name ?? '';
-  const first = poster.split(' ')[0] ?? poster;
+  const first = firstName(poster);
   const [dialog, setDialog] = useState<'withdraw' | 'drop' | 'started' | null>(null);
   const [reason, setReason] = useState('');
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -289,7 +289,6 @@ export default function ApplicationScreen() {
   const [search] = useSearchParams();
   const view = useQuery({
     ...applicationQuery(ulid),
-    // A pick sends nothing live (API gap N4), so a waiting application checks every 15 s.
     refetchInterval: (query) => {
       const data = query.state.data;
       return data && isMine(data) && data.status === 'pending' ? pollEveryMs : false;

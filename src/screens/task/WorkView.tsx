@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/components/Avatar';
-import { deadlineLong, points } from '@/tasks/format';
+import { deadlineLong, firstName, points } from '@/tasks/format';
 import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
 import { CancelWork } from './CancelWork';
@@ -23,11 +23,6 @@ const stepOf: Partial<Record<TaskStatus, number>> = {
   disputed: 2,
   completed: 3,
 };
-
-export function firstName(user: UserBlock | null) {
-  const name = user?.display_name ?? '';
-  return name.split(' ')[0] ?? name;
-}
 
 function meters(value: number) {
   return value < 1000 ? `${Math.round(value)} m` : `${(value / 1000).toFixed(1)} km`;
@@ -336,7 +331,7 @@ export function WorkView({
   const { t } = useTranslation();
   const poster = task.my_role === 'poster';
   const otherUser = poster ? task.worker : task.poster;
-  const other = firstName(otherUser);
+  const other = firstName(otherUser?.display_name);
   const reloaded = useRef(false);
   const expired = () => {
     if (reloaded.current) return;

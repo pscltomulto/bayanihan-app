@@ -24,7 +24,6 @@ function hoursMinutes(ms: number) {
   return hours > 0 ? `${hours} h ${minutes % 60} m` : `${minutes} m`;
 }
 
-// From auto_release_at: the exact time, the time left (refreshed each minute) and a bar, amber in the last 2 hours.
 export function AutoRelease({ task, other }: { task: PartyTask; other: string }) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());

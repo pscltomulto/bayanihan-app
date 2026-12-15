@@ -24,9 +24,8 @@ import { useNowUntil } from '@/lib/useNowUntil';
 import { mergeMessage, messagesKey, pollEveryMs, useTaskChannel } from '@/realtime/useTaskChannel';
 import { Avatar } from '@/components/Avatar';
 import { Refused } from '@/screens/task/TaskScreen';
-import { firstName } from '@/screens/task/WorkView';
 import { taskQuery } from '@/tasks/detail';
-import { points } from '@/tasks/format';
+import { firstName, points } from '@/tasks/format';
 import type { ChatMessage, ChatPage, TaskDetail } from '@/tasks/types';
 
 const bodyMax = 1000;
@@ -147,7 +146,7 @@ function Conversation({ task }: { task: TaskDetail }) {
   const poster = task.my_role === 'poster';
   const me = poster ? 'poster' : 'worker';
   const otherUser = poster ? task.worker : task.poster;
-  const other = firstName(otherUser);
+  const other = firstName(otherUser?.display_name);
   const [lockedNow, setLockedNow] = useState<string | null>(null);
   const thread = useThread(task.ulid, live === 'live', !!lockedNow);
   const pages = thread.data?.pages;
