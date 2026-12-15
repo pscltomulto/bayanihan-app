@@ -124,7 +124,8 @@ Area: tasks · Status: worked around in the app · From: I5
 **N2. No lookup of a task by its Idempotency-Key.** If someone discards a draft while a post is unconfirmed, a task that did go through only shows up later in My tasks. Locking edits after "Couldn't confirm" makes this rare.
 Area: tasks · Status: worked around in the app · From: I5
 
-**N3. Chat send has no Idempotency-Key or client id.** A retry after a lost answer to `POST /tasks/{ulid}/messages` can post the message twice. The app re-reads the thread and counts a message of mine with the same text since the send started as sent before it offers "Tap to retry". Photos have no text to match, so a lost photo answer can still be sent twice by hand.
+**N3. Chat send has no Idempotency-Key or client id.** A retry after a lost answer to `POST /tasks/{ulid}/messages` can post the message twice. The app re-reads the thread and matches by server order instead of text, since the server may mask it: each unanswered send takes the first message of mine of its kind (text or photo) newer than the thread's newest when it was written. If that check also fails, the row stays in doubt and hides once a later read shows its message, and Retry checks again before it sends.
+The same account with the chat open in two tabs can still claim the other tab's message, because nothing in a message says which send made it.
 Area: work/chat · Status: worked around in the app · From: I6
 
 **N4. A pick and a drop-out send nothing live.** No event or system message reaches the applicant when they are picked, or the poster when the worker drops out. The application and task pages re-read every 15 s while open and on focus.
