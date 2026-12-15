@@ -249,6 +249,12 @@ function Conversation({ task }: { task: TaskDetail }) {
     setPending((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   const drop = (id: number) => setPending((list) => list.filter((item) => item.id !== id));
 
+  // A row written before the account had loaded belongs to the account that loads.
+  useEffect(() => {
+    if (!owner || !rows.current.some((row) => row.owner === null)) return;
+    setPending((list) => list.map((row) => (row.owner === null ? { ...row, owner } : row)));
+  }, [owner]);
+
   // After a lost answer the thread is read again; a message of mine claimed by this row means it went.
   const landed = async (item: Pending) => {
     await client.refetchQueries({ queryKey: messagesKey(task.ulid), exact: true });
@@ -336,10 +342,11 @@ function Conversation({ task }: { task: TaskDetail }) {
       .then((user) => user?.ulid ?? null)
       .catch(() => undefined);
     let outcome: Outcome;
-    if (current === undefined) {
+    if (current === undefined || current === null || item.owner === null) {
+      // Unknown who is signed in, or who wrote it: keep the words as not sent rather than lose them.
       update(id, { state: 'failed' });
       outcome = 'lost';
-    } else if (item.owner === null || item.owner !== current) {
+    } else if (item.owner !== current) {
       drop(id);
       return;
     } else if (item.doubt && (await landed(item))) {
@@ -372,7 +379,7 @@ function Conversation({ task }: { task: TaskDetail }) {
         .fetchQuery({ ...meQuery, staleTime: 0 })
         .then((user) => user?.ulid ?? null)
         .catch(() => undefined);
-      if (current === undefined) {
+      if (!current) {
         setPending((list) =>
           list.map((row) => (row.state === 'waiting' ? { ...row, state: 'failed' } : row)),
         );
@@ -380,8 +387,12 @@ function Conversation({ task }: { task: TaskDetail }) {
       }
       setPending((list) =>
         list
-          .filter((row) => row.state !== 'waiting' || (row.owner !== null && row.owner === current))
-          .map((row) => (row.state === 'waiting' ? { ...row, state: 'queued' } : row)),
+          .filter((row) => row.state !== 'waiting' || row.owner === null || row.owner === current)
+          .map((row) =>
+            row.state !== 'waiting'
+              ? row
+              : { ...row, state: row.owner === null ? 'failed' : 'queued' },
+          ),
       );
       for (const row of rows.current.filter((item) => item.state === 'queued')) {
         await run(row.id);
@@ -718,13 +729,20 @@ export default function ChatScreen() {
   const { ulid = '' } = useParams();
   const task = useQuery(taskQuery(ulid, null));
   const data = task.data;
-  const me = useMe();
+  const me = useMe()?.ulid ?? null;
+  // A new conversation starts only when one known account gives way to another, not when the first loads.
+  const [account, setAccount] = useState<{ ulid: string | null; turn: number }>({
+    ulid: me,
+    turn: 0,
+  });
+  if (me && me !== account.ulid) {
+    setAccount({ ulid: me, turn: account.ulid ? account.turn + 1 : account.turn });
+  }
   return (
     <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
       <SubBar title={t('chat.title')} fallback={`/tasks/${ulid}`} />
       {data && data.chat_channel && data.my_role ? (
-        // Another account signing in here starts a fresh conversation: nothing written before carries over.
-        <Conversation key={me?.ulid ?? 'none'} task={data} />
+        <Conversation key={account.turn} task={data} />
       ) : data?.my_role === 'poster' && data.status === 'open' ? (
         <StateBlock
           tone="neutral"

@@ -586,6 +586,25 @@ describe('sending', () => {
     expect(sent).toEqual(['Akin ito']);
   });
 
+  test('a signed-out answer on the check before Retry sends nothing and hands over to sign-in', async () => {
+    given();
+    const sent = sending(() => HttpResponse.error());
+    const { router } = await renderRoute(path);
+    const user = await type('Hawak ko pa');
+    const retry = await screen.findByRole('button', { name: 'Not sent · Tap to retry' });
+    server.use(
+      http.get(apiUrl('/me'), () =>
+        HttpResponse.json(
+          { message: 'Unauthenticated.', code: 'UNAUTHENTICATED', errors: {} },
+          { status: 401 },
+        ),
+      ),
+    );
+    await user.click(retry);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(sent).toEqual(['Hawak ko pa']);
+  });
+
   test('messages written offline by someone else are dropped on reconnect, not offered for Retry', async () => {
     given();
     const sent = sending((body) => created(mine('01JC4MSG00000000000000M071', body ?? '')));
