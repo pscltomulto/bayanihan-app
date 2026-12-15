@@ -75,25 +75,18 @@ function Row({
   title,
   points,
   children,
-  icon,
-  photo,
+  tile,
 }: {
   to: string | null;
   title: string;
   points: number;
   children: ReactNode;
-  icon?: string;
-  photo?: string | null;
+  tile: ReactNode;
 }) {
   return (
     <li>
-      <article
-        className={cn(
-          'relative grid gap-3 rounded-card border border-line bg-card p-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus has-[a:focus:not(:focus-visible)]:outline-none',
-          icon ? 'grid-cols-[56px_minmax(0,1fr)]' : 'grid-cols-1',
-        )}
-      >
-        {icon && <CategoryThumb icon={icon} photo={photo} />}
+      <article className="relative grid grid-cols-[56px_minmax(0,1fr)] gap-3 rounded-card border border-line bg-card p-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus has-[a:focus:not(:focus-visible)]:outline-none">
+        {tile}
         <div className="min-w-0">
           <h2 className="m-0 line-clamp-2 text-base leading-[1.3] font-semibold">
             {to ? (
@@ -153,8 +146,7 @@ function TaskRow({
       to={`/tasks/${task.ulid}`}
       title={task.title}
       points={task.points}
-      icon={task.category.icon}
-      photo={task.cover_photo_url}
+      tile={<CategoryThumb icon={task.category.icon} photo={task.cover_photo_url} />}
     >
       <span className={cn(badge, checking ? 'bg-warn-soft text-warn-ink' : taskTones[task.status])}>
         <Icon size={13} aria-hidden="true" />
@@ -199,6 +191,14 @@ function ApplicationRow({ application, now }: { application: MyApplication; now:
       to={waiting ? `/applications/${application.ulid}` : null}
       title={application.task.title}
       points={application.task.points}
+      tile={
+        <span
+          aria-hidden="true"
+          className="grid size-14 flex-none place-items-center rounded-control bg-soft text-pri-ink"
+        >
+          <Icon size={26} aria-hidden="true" />
+        </span>
+      }
     >
       <span className={cn(badge, waiting ? 'bg-pri-soft text-pri-ink' : 'bg-soft text-muted')}>
         <Icon size={13} aria-hidden="true" />
