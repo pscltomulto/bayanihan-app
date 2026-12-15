@@ -7,6 +7,7 @@ import { forgetPosting, postingAs } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
 import { disconnectRealtime } from '@/realtime/connect';
 import { forgetPosition } from '@/tasks/feed';
+import { announceAccount } from './crossTab';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
 import { forgetVisit } from './visit';
@@ -45,4 +46,5 @@ export async function signOut(client: QueryClient) {
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
   client.setQueryData(meQuery.queryKey, null);
+  announceAccount(null);
 }

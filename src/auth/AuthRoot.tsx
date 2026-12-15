@@ -8,6 +8,7 @@ import { forgetPosting, postingAs } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
+import { watchAccount } from './crossTab';
 import { rememberSignedIn } from './keep';
 import { meQuery, useSession } from './session';
 import { forgetVisit } from './visit';
@@ -31,6 +32,8 @@ export function AuthRoot() {
       }),
     [client],
   );
+
+  useEffect(() => watchAccount(client), [client]);
 
   useEffect(
     () =>

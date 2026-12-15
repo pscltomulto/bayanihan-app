@@ -7,6 +7,7 @@ import { discardOtherDrafts } from '@/post/draft';
 import { forgetPosting, postingAs } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
 import { localPhone } from '@/screens/auth/phone';
+import { announceAccount } from './crossTab';
 import { landAfterSignIn, landingFor } from './guards';
 import { keepPhone, rememberSignedIn } from './keep';
 import { meQuery } from './session';
@@ -34,5 +35,6 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   landAfterSignIn(landingFor(user));
   await client.cancelQueries({ queryKey: meQuery.queryKey });
   client.setQueryData(meQuery.queryKey, user);
+  announceAccount(user.ulid);
   void syncLanguageAfterSignIn(user).catch(() => undefined);
 }

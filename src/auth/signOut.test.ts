@@ -99,3 +99,15 @@ describe('a post of mine that may have gone through', () => {
     expect(wasSignedIn()).toBe(false);
   });
 });
+
+test('signing out tells the other open tabs nobody is signed in', async () => {
+  const heard: unknown[] = [];
+  const other = new BroadcastChannel('bayanihan-auth');
+  other.onmessage = (event) => heard.push(event.data);
+  const client = createQueryClient();
+  client.setQueryData(meQuery.queryKey, meExample);
+  await signOut(client);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  other.close();
+  expect(heard).toEqual([{ user: null }]);
+});
