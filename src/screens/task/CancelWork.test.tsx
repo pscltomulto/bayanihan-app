@@ -195,6 +195,33 @@ describe('answering a request', () => {
     expect(seen.calls).toBe(1);
   });
 
+  test('a lost answer keeps the dialog open with Try again, which cancels once', async () => {
+    const current = given(
+      posterWorkTask('assigned', {
+        cancel_request: request({ requested_by: 'worker', requested_at: askedAt }),
+      }),
+    );
+    const seen = answering('post', `/tasks/${workUlid}/cancel-request/accept`, () => {
+      if (seen.calls === 1) return HttpResponse.error();
+      current.task = posterWorkTask('cancelled', { cancelled_at: '2027-01-15T00:00:00Z' });
+      return HttpResponse.json({ data: current.task });
+    });
+    const user = userEvent.setup();
+    await renderRoute(path);
+    const banner = await screen.findByRole('region', { name: 'Ben asked to cancel' });
+    await user.click(within(banner).getByRole('button', { name: 'Agree to cancel' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Agree to cancel?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Agree to cancel' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'We couldn’t confirm that went through. Trying again is safe: it won’t happen twice.',
+      ),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Task cancelled. Your points are back.')).toBeVisible();
+    expect(seen.calls).toBe(2);
+  });
+
   test('the worker keeps the task', async () => {
     const current = given(
       workerTask('assigned', {

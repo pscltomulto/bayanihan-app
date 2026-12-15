@@ -41,6 +41,7 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
   const decisions = useDecisionWait('work.tooMany');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<ReactNode>(null);
+  const [lost, setLost] = useState(false);
   const [now] = useState(() => Date.now());
   const poster = task.my_role === 'poster';
   const me = task.my_role;
@@ -54,6 +55,15 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
       : null;
   const noStartAt = poster && 'no_start_cancel_at' in task ? task.no_start_cancel_at : null;
   const noStartOpen = !!noStartAt && Date.parse(noStartAt) <= now;
+
+  const close = (open: boolean) => {
+    if (open) return;
+    setDialog(null);
+    setLost(false);
+  };
+  const lostNotice = lost ? (
+    <p className="m-0 mt-3 text-[0.875rem]">{t('common.lostAnswer')}</p>
+  ) : null;
 
   const call = useMutation({
     mutationFn: (kind: Call) => {
@@ -76,8 +86,11 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
         }
       } else setNotice(null);
     },
-    onError: (error) => {
+    onError: (error, kind) => {
       if (isApiError(error, 'TOO_MANY_REQUESTS')) return decisions.refuse(error);
+      if (kind !== 'withdraw' && isApiError(error) && error.kind === 'network') {
+        return setLost(true);
+      }
       setDialog(null);
       refreshTaskViews(client, task.ulid);
       if (!isApiError(error)) return;
@@ -248,14 +261,17 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
 
       <ConfirmDialog
         open={dialog === 'ask'}
-        onOpenChange={(open) => !open && setDialog(null)}
+        onOpenChange={close}
         title={t('cancelWork.askTitle', { name: other })}
-        confirm={t('cancelWork.askConfirm')}
+        confirm={lost ? t('common.tryAgain') : t('cancelWork.askConfirm')}
         cancel={t('cancelWork.keepTask')}
         busy={busy}
         disabled={off}
-        error={decisions.notice}
-        onConfirm={() => call.mutate('ask')}
+        error={lostNotice ?? decisions.notice}
+        onConfirm={() => {
+          setLost(false);
+          call.mutate('ask');
+        }}
       >
         <ul className="m-0 grid list-disc gap-1.5 pl-5">
           <li>
@@ -271,14 +287,17 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'agree'}
-        onOpenChange={(open) => !open && setDialog(null)}
+        onOpenChange={close}
         title={t('cancelWork.agreeTitle')}
-        confirm={t('cancelWork.agree')}
+        confirm={lost ? t('common.tryAgain') : t('cancelWork.agree')}
         cancel={t('cancelWork.keepTask')}
         busy={busy}
         disabled={off}
-        error={decisions.notice}
-        onConfirm={() => call.mutate('agree')}
+        error={lostNotice ?? decisions.notice}
+        onConfirm={() => {
+          setLost(false);
+          call.mutate('agree');
+        }}
       >
         <p className="m-0">
           {poster
@@ -288,14 +307,17 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'noStart'}
-        onOpenChange={(open) => !open && setDialog(null)}
+        onOpenChange={close}
         title={t('cancelWork.noStartTitle', { name: other })}
-        confirm={t('cancelWork.noStartConfirm')}
+        confirm={lost ? t('common.tryAgain') : t('cancelWork.noStartConfirm')}
         cancel={t('cancelWork.keepTask')}
         busy={busy}
         disabled={off}
-        error={decisions.notice}
-        onConfirm={() => call.mutate('noStart')}
+        error={lostNotice ?? decisions.notice}
+        onConfirm={() => {
+          setLost(false);
+          call.mutate('noStart');
+        }}
       >
         <p className="m-0">{t('cancelWork.noStart', { name: other })}</p>
         <ul className="m-0 mt-2 grid list-disc gap-1.5 pl-5">
@@ -305,7 +327,7 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'started'}
-        onOpenChange={(open) => !open && setDialog(null)}
+        onOpenChange={close}
         tone="pri"
         title={t('cancelWork.startedTitle', { name: other })}
         confirm={t('common.ok')}

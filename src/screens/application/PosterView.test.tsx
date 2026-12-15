@@ -266,6 +266,30 @@ describe('picking', () => {
     expect(within(dialog).getByRole('button', { name: action })).toBeVisible();
   });
 
+  test('a lost answer keeps the sheet open with Try again, which picks once', async () => {
+    given();
+    let accepted = 0;
+    accept(() => {
+      accepted += 1;
+      return accepted === 1
+        ? HttpResponse.error()
+        : HttpResponse.json({ data: posterWorkTask('assigned') });
+    });
+    const user = userEvent.setup();
+    const { router } = await renderRoute(path);
+    await user.click(await pickButton());
+    const sheet = screen.getByRole('alertdialog', { name: 'Pick Ben S.?' });
+    await user.click(within(sheet).getByRole('button', { name: 'Pick Ben' }));
+    await waitFor(() =>
+      expect(within(sheet).getByRole('alert')).toHaveTextContent(
+        'We couldn’t confirm that went through. Trying again is safe: it won’t happen twice.',
+      ),
+    );
+    await user.click(within(sheet).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/tasks/${workUlid}`));
+    expect(accepted).toBe(2);
+  });
+
   test('a 429 keeps the sheet open with the countdown and Pick off', async () => {
     given();
     accept(() =>

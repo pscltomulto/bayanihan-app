@@ -88,6 +88,7 @@ export function PosterView({
     },
   });
 
+  const [lost, setLost] = useState(false);
   const pick = useMutation({
     mutationFn: () =>
       api(`/applications/${encodeURIComponent(applicant.ulid)}/accept`, { method: 'POST' }),
@@ -99,6 +100,7 @@ export function PosterView({
     },
     onError: (error) => {
       if (isApiError(error, 'TOO_MANY_REQUESTS')) return decisions.refuse(error);
+      if (isApiError(error) && error.kind === 'network') return setLost(true);
       setSheet(false);
       const code = isApiError(error) ? error.code : null;
       if (code && refusals[code]) setRefused(refusals[code]);
@@ -226,15 +228,27 @@ export function PosterView({
       {poster && (
         <ConfirmDialog
           open={sheet}
-          onOpenChange={setSheet}
+          onOpenChange={(next) => {
+            setSheet(next);
+            if (!next) setLost(false);
+          }}
           tone="pri"
           title={t('applicant.pickTitle', { name })}
-          confirm={t('applicant.pickConfirm', { name: first })}
+          confirm={lost ? t('common.tryAgain') : t('applicant.pickConfirm', { name: first })}
           cancel={t('applicant.notYet')}
           busy={pick.isPending}
           disabled={!online || decisions.wait > 0}
-          error={decisions.notice}
-          onConfirm={() => pick.mutate()}
+          error={
+            lost ? (
+              <p className="m-0 mt-3 text-[0.875rem]">{t('common.lostAnswer')}</p>
+            ) : (
+              decisions.notice
+            )
+          }
+          onConfirm={() => {
+            setLost(false);
+            pick.mutate();
+          }}
         >
           <p className="m-0 font-semibold">
             {t('applicant.canStart', { when: sentAt(applicant.earliest_start_at) })}

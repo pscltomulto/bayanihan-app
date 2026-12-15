@@ -84,6 +84,7 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
   const [open, setOpen] = useState(false);
   const [notQuite, setNotQuite] = useState(false);
   const [hold, setHold] = useState(false);
+  const [lost, setLost] = useState(false);
 
   const confirm = useMutation({
     mutationFn: () =>
@@ -104,6 +105,8 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
     },
     onError: (error) => {
       if (isApiError(error, 'TOO_MANY_REQUESTS')) return decisions.refuse(error);
+      // The API pays once however often it is asked, so a lost answer is simply tried again.
+      if (isApiError(error) && error.kind === 'network') return setLost(true);
       setOpen(false);
       if (isApiError(error, 'INVALID_TRANSITION')) setHold(true);
       refreshTaskViews(client, task.ulid);
@@ -135,15 +138,27 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
 
       <ConfirmDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setLost(false);
+        }}
         tone="pri"
         title={t('confirm.title', { name: other })}
-        confirm={t('confirm.confirm')}
+        confirm={lost ? t('common.tryAgain') : t('confirm.confirm')}
         cancel={t('confirm.notYet')}
         busy={confirm.isPending}
         disabled={!online || decisions.wait > 0}
-        error={decisions.notice}
-        onConfirm={() => confirm.mutate()}
+        error={
+          lost ? (
+            <p className="m-0 mt-3 text-[0.875rem]">{t('common.lostAnswer')}</p>
+          ) : (
+            decisions.notice
+          )
+        }
+        onConfirm={() => {
+          setLost(false);
+          confirm.mutate();
+        }}
       >
         <p className="m-0">{t('confirm.body')}</p>
         <dl className="m-0 mt-3 divide-y divide-line">

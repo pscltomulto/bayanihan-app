@@ -1,6 +1,12 @@
 export const en = {
   boot: { loading: 'Opening Bayanihan…' },
-  common: { back: 'Back', tryAgain: 'Try again', ok: 'OK' },
+  common: {
+    back: 'Back',
+    tryAgain: 'Try again',
+    ok: 'OK',
+    lostAnswer:
+      'We couldn’t confirm that went through. Trying again is safe: it won’t happen twice.',
+  },
   language: { label: 'Language', en: 'English', fil: 'Filipino' },
   welcome: {
     title: 'Neighbors helping neighbors in Dumaguete',

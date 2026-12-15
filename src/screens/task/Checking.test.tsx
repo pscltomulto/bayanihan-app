@@ -117,6 +117,29 @@ describe('Confirm and pay', () => {
     );
   });
 
+  test('a lost answer keeps the sheet open with Try again, which pays once', async () => {
+    const current = given(posterWorkTask('proof_submitted'));
+    let calls = 0;
+    server.use(
+      http.post(apiUrl(`/tasks/${workUlid}/confirm`), () => {
+        calls += 1;
+        if (calls === 1) return HttpResponse.error();
+        current.task = posterWorkTask('completed');
+        return HttpResponse.json({ data: current.task });
+      }),
+    );
+    const { user, dialog } = await openSheet();
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm and pay' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'We couldn’t confirm that went through. Trying again is safe: it won’t happen twice.',
+      ),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Ben has been paid 380 pts.')).toBeVisible();
+    expect(calls).toBe(2);
+  });
+
   test('a 429 keeps the sheet open with the countdown', async () => {
     given(posterWorkTask('proof_submitted'));
     confirming(() =>
