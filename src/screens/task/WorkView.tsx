@@ -335,10 +335,11 @@ export function WorkView({
   const poster = task.my_role === 'poster';
   const otherUser = poster ? task.worker : task.poster;
   const other = firstName(otherUser?.display_name);
-  const reloaded = useRef(false);
+  // Signed photo links expire; one reload a minute renews them without looping on a broken one.
+  const reloadedAt = useRef(0);
   const expired = () => {
-    if (reloaded.current) return;
-    reloaded.current = true;
+    if (Date.now() - reloadedAt.current < 60_000) return;
+    reloadedAt.current = Date.now();
     onPhotoExpired();
   };
 

@@ -49,7 +49,8 @@ export function PosterView({
   const [sheet, setSheet] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [starNote, setStarNote] = useState<string | null>(null);
-  const reloaded = useRef(false);
+  // Signed photo links expire; one reload a minute renews them without looping on a broken one.
+  const reloadedAt = useRef(0);
 
   const name = applicant.worker?.display_name ?? '';
   const first = firstName(name);
@@ -194,8 +195,8 @@ export function PosterView({
             photos={applicant.photos}
             label="applicant.photo"
             onBroken={() => {
-              if (reloaded.current) return;
-              reloaded.current = true;
+              if (Date.now() - reloadedAt.current < 60_000) return;
+              reloadedAt.current = Date.now();
               onPhotoExpired();
             }}
           />

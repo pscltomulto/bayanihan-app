@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { landmark, people, posterWorkTask, workerTask, workPin, workUlid } from '@/test/msw/work';
@@ -35,6 +35,10 @@ const steps = async () => {
       .map((item) => item.textContent),
   };
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('the worker', () => {
   test('assigned: the step bar, what they receive, who posted, and the exact spot with directions', async () => {
@@ -164,7 +168,7 @@ describe('the poster', () => {
     expect(await screen.findByText('Checked in 40 m from your pin')).toBeVisible();
   });
 
-  test('proof sent: Ben’s report with photos; an expired photo link reloads the task once', async () => {
+  test('proof sent: Ben’s report with photos; an expired photo link reloads the task at most once a minute', async () => {
     const reads = given(
       posterWorkTask('proof_submitted', {
         work: {
@@ -173,6 +177,7 @@ describe('the poster', () => {
           after_photos: [
             { url: 'https://files.example.test/after1.jpg', sort: 1 },
             { url: 'https://files.example.test/after2.jpg', sort: 2 },
+            { url: 'https://files.example.test/after3.jpg', sort: 3 },
           ],
         },
       }),
@@ -182,14 +187,19 @@ describe('the poster', () => {
     expect(screen.getByText('“Dalawang sako ng dahon.”')).toBeVisible();
     const before = reads();
     fireEvent.error(
-      screen.getByRole('button', { name: 'Task photo 1 of 2' }).querySelector('img')!,
+      screen.getByRole('button', { name: 'Task photo 1 of 3' }).querySelector('img')!,
     );
     await waitFor(() => expect(reads()).toBe(before + 1));
     fireEvent.error(
-      screen.getByRole('button', { name: 'Task photo 2 of 2' }).querySelector('img')!,
+      screen.getByRole('button', { name: 'Task photo 2 of 3' }).querySelector('img')!,
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reads()).toBe(before + 1);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+    fireEvent.error(
+      screen.getByRole('button', { name: 'Task photo 3 of 3' }).querySelector('img')!,
+    );
+    await waitFor(() => expect(reads()).toBe(before + 2));
   });
 
   test('completed automatically says why and what Ben received', async () => {

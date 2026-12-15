@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -65,6 +65,10 @@ async function ask(text: string) {
   await user.type(await screen.findByLabelText('Your question'), text);
   await user.click(screen.getByRole('button', { name: 'Send question' }));
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('the poster’s questions', () => {
   test('masked text shows as the API sent it', async () => {
@@ -150,22 +154,28 @@ describe('the applicant', () => {
     );
   });
 
-  test('past-work photos open, and an expired link reloads the application once', async () => {
+  test('past-work photos open, and an expired link reloads the application at most once a minute', async () => {
     const reads = given({
       photos: [
         { url: 'https://files.example.test/a1.jpg', sort: 1 },
         { url: 'https://files.example.test/a2.jpg', sort: 2 },
+        { url: 'https://files.example.test/a3.jpg', sort: 3 },
       ],
     });
     await renderRoute(path);
-    const first = await screen.findByRole('button', { name: 'Past work 1 of 2' });
+    const first = await screen.findByRole('button', { name: 'Past work 1 of 3' });
     expect(reads()).toBe(1);
     fireEvent.error(first.querySelector('img')!);
     await waitFor(() => expect(reads()).toBe(2));
-    const again = await screen.findByRole('button', { name: 'Past work 2 of 2' });
+    const again = await screen.findByRole('button', { name: 'Past work 2 of 3' });
     fireEvent.error(again.querySelector('img')!);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reads()).toBe(2);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+    fireEvent.error(
+      (await screen.findByRole('button', { name: 'Past work 3 of 3' })).querySelector('img')!,
+    );
+    await waitFor(() => expect(reads()).toBe(3));
   });
 
   test('a star is saved and its count limit comes from the API', async () => {
