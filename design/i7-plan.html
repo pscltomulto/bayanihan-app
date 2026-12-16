@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I7 ratings, disputes, reports and wallet plan</title>
+<style>
+:root{color-scheme:light dark;--bg:#FAFAF9;--card:#FFFFFF;--fg:#1C1917;--muted:#57534E;--line:#E7E5E4;--line-strong:#8A847F;--soft:#F5F5F4;--pri:#0F766E;--pri-fg:#FFFFFF;--pri-soft:#CCFBF1;--pri-ink:#115E59;--warn-soft:#FEF3C7;--warn-ink:#92400E;--ok-soft:#DCFCE7;--ok-ink:#166534;--bad-soft:#FEE2E2;--bad-ink:#991B1B;--focus:#0F766E}
+@media (prefers-color-scheme: dark){:root{--bg:#0C0A09;--card:#1C1917;--fg:#F5F5F4;--muted:#A8A29E;--line:#292524;--line-strong:#78716C;--soft:#292524;--pri:#2DD4BF;--pri-fg:#042F2E;--pri-soft:#134E4A;--pri-ink:#5EEAD4;--warn-soft:#451A03;--warn-ink:#FBBF24;--ok-soft:#052E16;--ok-ink:#4ADE80;--bad-soft:#450A0A;--bad-ink:#FCA5A5;--focus:#2DD4BF}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--pri-ink)}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.015em;margin:48px 0 8px;scroll-margin-top:16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:75ch}
+.lede{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:16px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--card);text-decoration:none;color:var(--fg);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.in{border-left:4px solid var(--pri)}.out{border-left:4px solid var(--line-strong)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ol.tasks>li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:44px 1fr;gap:12px}
+ol.tasks .n{width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-weight:800}
+ol.tasks p{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;margin:1px 0}
+.tag.real{background:var(--ok-soft);color:var(--ok-ink)}
+.tag.sim{background:var(--warn-soft);color:var(--warn-ink)}
+.tag.unit{background:var(--pri-soft);color:var(--pri-ink)}
+.tag.req{background:var(--soft,#F5F5F4);color:inherit;border:1px solid var(--ok-ink)}
+.tag.gap{background:var(--bad-soft);color:var(--bad-ink)}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
+.qs li h3::before{content:counter(q) ". ";color:var(--pri-ink)}
+.def{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--pri);background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.flow span{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px}
+.flow i{font-style:normal;color:var(--muted)}
+.risks li{margin:6px 0}
+.flowchart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fc-row>i,.fc-col>i{font-style:normal;color:var(--muted);text-align:center}
+.fc{background:var(--soft);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px;min-width:0}
+.fc small{color:var(--muted);font-size:12px}
+.fc.pri{background:var(--pri-soft);color:var(--pri-ink);border-color:var(--pri)}
+.fc.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.fc.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.fc.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.fc-branches{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:16px;padding-top:16px;border-top:1px dashed var(--line-strong)}
+.fc-col{display:grid;gap:6px;align-content:start}
+.bar{display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line-strong);margin:8px 0 4px;background:var(--soft)}
+.bar .seg{display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.bar .code{background:var(--pri-soft);color:var(--pri-ink)}
+.bar .font{background:var(--soft);color:var(--fg);border-left:1px solid var(--line-strong)}
+.bar .new{background:var(--warn-soft);color:var(--warn-ink);border-left:1px solid var(--line-strong)}
+tbody th{color:var(--fg);font-weight:600}
+.defaults{background:var(--pri-soft);color:var(--fg);border:2px solid var(--pri);border-radius:12px;padding:16px;margin:16px 0}
+.defaults h3{color:var(--pri-ink)}
+.defaults ol{margin:0 0 8px;padding-left:22px}.defaults li{margin:4px 0}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;overflow-x:auto}
+.lh{font-weight:700;font-size:14px;padding-bottom:6px;border-bottom:2px solid var(--line-strong)}
+.lc{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0}
+.lc:nth-child(3n+2){justify-content:center;border-left:1px dashed var(--line-strong);border-right:1px dashed var(--line-strong);padding:0 6px}
+.lc:nth-child(3n){justify-content:flex-start}
+.lc:nth-child(3n+1){justify-content:flex-end}
+.lc>i{font-style:normal;color:var(--muted);font-weight:700}
+.lc .fc{width:100%}
+@media (max-width:640px){.lanes{grid-template-columns:repeat(3,minmax(140px,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<h1>I7: Ratings, problems, reports and the wallet</h1>
+<p class="lede">The plan for building the U6 and U7 screens you approved in <code>design/u6-trust.html</code> and <code>design/u7-wallet.html</code>: rating each other after a job, reporting a problem and the dispute that follows, reporting a person or a task, and the wallet (adding points, cashing out and payout accounts) against the fake payment provider. Nothing is built yet. Please read it, then answer the questions at the end by number (or say "all recommended").</p>
+<p class="meta">Branch team/i7 · planned 16 Dec 2026 · 13 tasks, each its own commit, tests written first · fake data only</p>
+
+<div class="defaults" role="note" aria-labelledby="defaults-h">
+<h3 id="defaults-h">Recommended defaults</h3>
+<p>If you say "all recommended", the build uses:</p>
+<ol>
+<li>Build every dispute screen now. The decision card reads the dispute itself; for a split it shows the share before the fee and points to the Wallet for the exact amount. The API is asked, before the pilot, to put the result and the amounts on the task.</li>
+<li>Raise the offline-copy limit from 400 KB to 460 KB.</li>
+<li>A hidden rating says "or by {date}", 7 days after the job was done, with 7 written into the app.</li>
+<li>Dispute photos are made smaller like every other photo, under 300 KB each.</li>
+<li>The money tests run for real on this Mac (twice, by the verifier); CI runs the same flows against recorded answers.</li>
+</ol>
+<p class="small">No API change is needed to start I7. One API change is needed before the pilot: the dispute result and its amounts on the task (question 1).</p>
+</div>
+
+<ul class="toc">
+<li><a href="#done">When I7 is done</a></li>
+<li><a href="#what">What gets built</a></li>
+<li><a href="#flow">Confirm, rate, cash out</a></li>
+<li><a href="#money">Money safety</a></li>
+<li><a href="#cashin">Adding points</a></li>
+<li><a href="#budget">Download budget</a></li>
+<li><a href="#endpoints">API used</a></li>
+<li><a href="#tasks">Tasks</a></li>
+<li><a href="#coverage">Every U6/U7 state</a></li>
+<li><a href="#deviations">Differences from the mockups</a></li>
+<li><a href="#gaps">API gaps</a></li>
+<li><a href="#risks">Risks</a></li>
+<li><a href="#gates">Gates</a></li>
+<li><a href="#questions">Your questions</a></li>
+</ul>
+
+<h2 id="done">When I7 is done</h2>
+<p>The build plan says: <i>confirm → rate → cash out completes, and a repeated cash-out request with the same key creates one cash-out.</i> One browser test proves it against the real API on this Mac, with the fake payment provider and a separate test database as in I4 to I6. Two browser windows, Ana and Ben:</p>
+<div class="grid">
+<div class="box"><h3>Confirm and rate</h3><ul>
+<li>Ben has sent photos of the work on "Linis ng bakuran sa Calindagan", 400 pts.</li>
+<li>Ana confirms: Ben receives 380, the fee is 20. The success screen shows the stars.</li>
+<li>Ana gives 4 stars and "Maayos at mabilis. Salamat!". It shows as Hidden: "Ben sees it when he rates you too, or by 23 Dec".</li>
+<li>Ben rates Ana 5 stars. Both ratings now show on both sides.</li>
+</ul></div>
+<div class="box"><h3>Cash out, with a lost answer</h3><ul>
+<li>Ben (ID verified, GCash •••• 4567 added more than 24 hours ago) opens Wallet: Available 380.</li>
+<li>Cash out 380: fee 15, GCash receives ₱365. He confirms.</li>
+<li>The test lets the request reach the API, then cuts the answer. The screen says "Not sure it went through" and offers only "Check again". Nothing is sent again by itself.</li>
+<li>The page is reloaded. The attempt is still there. "Check again" sends the same key: the API answers with the same cash-out, which moves to Paid when the fake provider's signed message arrives.</li>
+</ul></div>
+<div class="box"><h3>Checked in the database</h3><ul>
+<li>Exactly one cash-out for Ben with that key.</li>
+<li>The same key sent again by request gets the same cash-out; the same key with another amount is refused.</li>
+<li>Every ledger group for the task and the cash-out adds up to zero; Ben's balance is 0 after paying out.</li>
+<li>Separately: Carla adds 500 pts. Her balance changes only after the provider's signed message, never when she comes back from the payment page.</li>
+</ul></div>
+</div>
+
+<h2 id="what">What gets built</h2>
+<div class="grid">
+<div class="box in"><h3>In I7 (U6)</h3><ul>
+<li>Success screen with stars after "Confirm and pay" (replaces I6's "Rate … · next update")</li>
+<li>Rating card on the task page for both sides; rating sheet; Hidden until both rated</li>
+<li>"Report a problem" from "Not quite done?" and the ⋯ menu, with its deadline (replaces I6's placeholder)</li>
+<li>Problem form: reason, statement, up to 4 photos, "Report and hold 400 pts"</li>
+<li>Disputed task page for both sides, Ben's "Give your side" with its countdown</li>
+<li>Dispute page: 3 steps, both sides, photos, "Add photos · N left", the decision card</li>
+<li>Report a task, a person, a chat message (long-press) or a review</li>
+<li>Ben's "Something wrong?" sheet and his ⋯ menu</li>
+</ul></div>
+<div class="box in"><h3>In I7 (U7)</h3><ul>
+<li>Wallet: Available, Held for tasks, Cashing out; fix cards when cashing out is blocked; "Payments aren't live yet" notice</li>
+<li>History with All · Tasks · Added · Cash-outs</li>
+<li>Add points (from Wallet, and from a task that is short of points), the payment page in a new window, the pending card, the results</li>
+<li>Cash out: form, confirm sheet, "Not sure it went through", and the status timeline</li>
+<li>Payout accounts: list, default, remove, and Add (numbers only ever shown masked)</li>
+</ul></div>
+<div class="box out"><h3>Not in I7, and why</h3><ul>
+<li><b>Notification rows and push</b> for "you were rated", "dispute opened or decided", "points added", "cash-out paid": the notification screen is U8, built in I8, and push needs the API to accept a web push subscription. Open screens still update: the decision arrives as a line in the task chat, the dispute page checks every 15 seconds, and payments are checked while the Wallet is open.</li>
+<li><b>Me screen, Filipino text, going live on HTTPS</b>: I8.</li>
+<li><b>Real GCash and Maya</b>: the fake provider only, until the legal review (rule 11).</li>
+<li><b>A list of my reports</b> (you chose none), and <b>a list of my payments</b> (the API has none; the app remembers the unfinished ones it started).</li>
+<li><b>Deciding disputes</b>: staff do that in the admin console.</li>
+</ul></div>
+</div>
+
+<h2 id="flow">Confirm, rate, cash out</h2>
+<p>Who does what, and what the API does with the money. Every amount on the screens comes from the API; the app never adds or subtracts points itself.</p>
+<div class="lanes" role="img" aria-label="Sequence: Ana confirms and the API pays Ben 380 with a 20 fee; Ana rates Ben and her rating stays hidden; Ben rates Ana and both become visible; Ben opens Wallet with 380 available; Ben cashes out 380 with a one-time key saved on his phone; the answer is lost and he sees Not sure; after a reload he checks again with the same key and the API returns the same cash-out; the fake provider's signed message marks it paid; the database has one cash-out and every ledger group sums to zero.">
+<div class="lh">Ana (poster) · browser 1</div><div class="lh">API and fake provider</div><div class="lh">Ben (worker) · browser 2</div>
+
+<div class="lc"><span class="fc pri">1. Confirm and pay</span><i>→</i></div><div class="lc"><span class="fc">POST …/confirm<br><small>400 held → Ben 380, fee 20</small></span></div><div class="lc"><i>→</i><span class="fc ok">"Ana confirmed"<br><small>live chat line</small></span></div>
+<div class="lc"><span class="fc pri">2. Four stars</span><i>→</i></div><div class="lc"><span class="fc">POST …/rating<br><small>saved hidden</small></span></div><div class="lc"></div>
+<div class="lc"><span class="fc">Hidden until Ben rates<br><small>or by completion + 7 days</small></span></div><div class="lc"><span class="fc">POST …/rating<br><small>both rated → both visible</small></span></div><div class="lc"><i>←</i><span class="fc pri">3. Five stars</span></div>
+<div class="lc"></div><div class="lc"><span class="fc">GET /wallet</span></div><div class="lc"><span class="fc">4. Available 380</span></div>
+<div class="lc"></div><div class="lc"><span class="fc warn">Key K saved on Ben's phone first<br><small>then POST /wallet/cash-outs · Idempotency-Key K</small></span></div><div class="lc"><i>←</i><span class="fc pri">5. Cash out 380<br><small>fee 15 · receives ₱365</small></span></div>
+<div class="lc"></div><div class="lc"><span class="fc bad">Answer lost</span></div><div class="lc"><i>→</i><span class="fc warn">"Not sure it went through"<br><small>only Check again</small></span></div>
+<div class="lc"></div><div class="lc"><span class="fc">Same key K, same body<br><small>200 · the same cash-out</small></span></div><div class="lc"><i>←</i><span class="fc pri">6. Reload · Check again</span></div>
+<div class="lc"></div><div class="lc"><span class="fc">Signed payout.paid message<br><small>verified, then marked paid</small></span></div><div class="lc"><i>→</i><span class="fc ok">7. Paid<br><small>timeline: requested · processing · paid</small></span></div>
+<div class="lc"></div><div class="lc"><span class="fc ok">One cash-out for K · ledger sums to 0</span></div><div class="lc"></div>
+</div>
+<p class="small">If Ben's answer had said "refused" (not enough points, already cashed out today, account still in its 24-hour wait), nothing was created: the form opens again and his next try gets a new key.</p>
+
+<h2 id="money">Money safety</h2>
+<div class="grid">
+<div class="box"><h3>One key per attempt</h3><ul>
+<li>When Ben presses the last button, the app makes a one-time key and saves it on the phone with the amount and the account, <b>before</b> sending. If it can't save, it doesn't send.</li>
+<li>The key stays with that attempt through a reload or closing the app, as I5 does for a post.</li>
+<li>Adding points works the same way.</li>
+</ul></div>
+<div class="box"><h3>When the answer is unclear</h3><ul>
+<li>No answer, a cut connection, a timeout or a server error counts as <b>not sure</b>. The screen says so and offers only "Check again", which sends the same key and the same details.</li>
+<li>Nothing is retried by itself, not even when the signal returns.</li>
+<li>The amount and account are locked until there is a clear answer.</li>
+</ul></div>
+<div class="box"><h3>Payout account numbers</h3><ul>
+<li>The full number exists only in the Add form while you type it, and in the one request that saves it.</li>
+<li>It never goes into the phone's storage, the app's addresses, logs or the screen after saving. The API answers with "•••• 4567" only.</li>
+<li>A test types a number, saves it, and then searches storage, the screen and every request address for it.</li>
+</ul></div>
+<div class="box"><h3>Amounts</h3><ul>
+<li>Balance, fee, what the account receives and every history amount come from the API.</li>
+<li>The cash-out form previews "receives" as the amount minus the API's fee; the status page shows the API's own figure.</li>
+<li>Cashing out needs an ID-verified account; the Wallet says why when it is blocked and links to the fix.</li>
+</ul></div>
+</div>
+
+<h2 id="cashin">Adding points with the fake provider</h2>
+<div class="flowchart" role="img" aria-label="Add points: choose amount and GCash or Maya; the app saves a key and opens a blank window; the API answers with the payment page address; the window goes there; the Wallet shows a pending card and checks every few seconds; points are added only when the provider's signed message reaches the API; cancelled, declined and expired stay as cards with Try again.">
+<div class="fc-row"><span class="fc">Amount, GCash or Maya</span><i>→</i><span class="fc warn">Key saved · blank window opened</span><i>→</i><span class="fc">POST /wallet/cash-ins</span><i>→</i><span class="fc">Window goes to the payment page</span><i>→</i><span class="fc pri">Wallet: pending card<br><small>"Not in your balance yet. Don't pay again."</small></span></div>
+<div class="fc-branches">
+<div class="fc-col"><span class="fc ok">Paid</span><i>↓</i><span class="fc">Provider's signed message → API adds the points</span><i>↓</i><span class="fc ok">The app's check sees "paid": toast, balance re-read</span></div>
+<div class="fc-col"><span class="fc warn">Cancelled or declined</span><i>↓</i><span class="fc">Card with Try again, no balance change</span></div>
+<div class="fc-col"><span class="fc bad">Expired (60 min)</span><i>↓</i><span class="fc">Card with Try again; a late payment still shows up as added</span></div>
+</div>
+</div>
+<ul>
+<li><b>Coming back from the payment page never adds points.</b> The app has no "return" address that reads a result; it only checks the API.</li>
+<li><b>On this Mac and in tests</b>, the fake provider's payment page is served by the API itself with Pay, Fail and Cancel buttons. The local test setup turns payments on for the test database, starts a background worker that sends the provider's signed messages, and the test presses Pay in the second window.</li>
+<li><b>In CI</b> there is no API: the same screens run against recorded answers, including the pending card turning into "paid".</li>
+<li>If the browser blocks the new window, the pending card offers a link to open the payment page.</li>
+</ul>
+
+<h2 id="budget">Download budget</h2>
+<div class="grid">
+<div class="box"><h3>The offline copy (precache)</h3>
+<div class="bar" aria-label="Today 394.4 of 400 KB">
+<span class="seg code" style="width:86.2%">app code ~345</span><span class="seg font" style="width:12.3%">fonts 49</span>
+</div>
+<p class="small">Today: 394.4 of 400 KB compressed. About 5.6 KB left.</p>
+<div class="bar" aria-label="After I7 about 440 KB of 460">
+<span class="seg code" style="width:75.0%">~345</span><span class="seg font" style="width:10.7%">49</span><span class="seg new" style="width:10.0%">I7 ~46</span>
+</div>
+<p class="small">I7 adds about 22 screens, estimated 40–55 KB (I6's similar set added about 58 KB). That doesn't fit. Question 2: raise the limit to <b>460 KB</b> (recommended), or keep some or all I7 screens out of the offline copy.</p>
+</div>
+<div class="box"><h3>What changes with each answer</h3><ul>
+<li><b>460 KB:</b> every screen opens offline after install; Wallet shows its last copy with the buttons off, as drawn.</li>
+<li><b>430 KB:</b> the forms that need a connection to send anyway (Add points, Cash out, Add payout account, Report a problem, Give your side) are left out; opened offline first, they say "This needs a connection".</li>
+<li><b>400 KB:</b> all I7 screens are left out; each needs a connection the first time per visit.</li>
+<li>The map and live-chat files stay out in every case. Photos are made smaller on the phone first.</li>
+</ul></div>
+</div>
+
+<h2 id="endpoints">API endpoints used</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">Endpoint</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rating card, sheet</th><td><code>GET /tasks/{ulid}</code> (rating block), <code>POST /tasks/{ulid}/rating</code></td><td>1–5 stars, comment 300. 14 days after completion. Hidden until both rated or 7 days. 20 an hour.</td></tr>
+<tr><th scope="row">Profile reviews</th><td><code>GET /users/{ulid}/ratings</code></td><td>Visible ratings only, pages by cursor.</td></tr>
+<tr><th scope="row">Report a problem</th><td><code>POST /tasks/{ulid}/dispute</code></td><td>Poster only, until the automatic payment time. Reason, statement 10–1,000, up to 4 photos. Sending again returns the same dispute.</td></tr>
+<tr><th scope="row">Give your side</th><td><code>POST /disputes/{ulid}/statement</code></td><td>Worker, once. 24 hours to answer (time from the API).</td></tr>
+<tr><th scope="row">Dispute page</th><td><code>GET /disputes/{ulid}</code>, <code>POST …/evidence</code>, <code>GET …/evidence/{id}</code></td><td>Carries the decision: outcome, share, the team's note, decided time. Photo links last 30 minutes. 4 photos per side.</td></tr>
+<tr><th scope="row">Report sheet</th><td><code>POST /reports</code></td><td>Task, person, chat message, review. 10 an hour. A repeat returns the first report.</td></tr>
+<tr><th scope="row">Wallet, History</th><td><code>GET /wallet</code>, <code>GET /wallet/history</code></td><td>Available, held, cashing out, and why adding or cashing out is blocked. History 20 a page, no type filter (the phone filters).</td></tr>
+<tr><th scope="row">Add points</th><td><code>POST /wallet/cash-ins</code> + key, <code>GET /wallet/cash-ins/{ulid}</code></td><td>50–10,000 pts, GCash or Maya, 3 open payments, payment page 60 minutes.</td></tr>
+<tr><th scope="row">Cash out</th><td><code>POST /wallet/cash-outs</code> + key, <code>GET /wallet/cash-outs/{ulid}</code></td><td>ID verified, 100–10,000 pts, fee 15, once a day.</td></tr>
+<tr><th scope="row">Payout accounts</th><td><code>GET</code> / <code>POST /wallet/payout-accounts</code>, <code>PATCH</code> / <code>DELETE …/{ulid}</code></td><td>GCash or Maya, 09 and 9 digits, up to 3, usable 24 hours after adding, shown masked.</td></tr>
+</tbody></table></div>
+
+<h2 id="tasks">Tasks</h2>
+<ol class="tasks">
+<li><span class="n">1</span><div><p><b>Download budget</b> (question 2): the new screens get recognisable file names so the offline-copy rule can include or leave them out.</p><p class="small">Done when: the budget test passes and prints the size.</p></div></li>
+<li><span class="n">2</span><div><p><b>Test kit and the fake provider on this Mac</b>: recorded answers for every new endpoint, fake Dumaguete people and accounts, payments switched on for the test database, a background worker for the provider's messages.</p><p class="small">Done when: a fake payment is credited only after its signed message, and every earlier real-API test still passes twice.</p></div></li>
+<li><span class="n">3</span><div><p><b>Payment attempts</b>: one key per attempt, saved first, "not sure" rules, Check again, cleared at sign-out.</p><p class="small">Done when: every answer type (paid, refused, too many, server error, cut connection, app closed mid-send) is tested and nothing is ever sent twice by itself.</p></div></li>
+<li><span class="n">4</span><div><p><b>Wallet and History.</b></p><p class="small">Done when: every kind of history row and every fix card comes from the real API.</p></div></li>
+<li><span class="n">5</span><div><p><b>Add points</b>, the payment page, the pending card and the results.</p><p class="small">Done when: points are added only after Pay on the fake payment page; Cancel leaves a card; a lost answer leaves one payment.</p></div></li>
+<li><span class="n">6</span><div><p><b>Payout accounts</b> and adding one.</p><p class="small">Done when: add, default and remove work for real, and the typed number is found nowhere after saving.</p></div></li>
+<li><span class="n">7</span><div><p><b>Cash out</b> and its status.</p><p class="small">Done when: real cash-outs reach Paid, Failed then Refunded, and Processing (by the fake provider's test numbers), and a lost answer plus reload makes one cash-out.</p></div></li>
+<li><span class="n">8</span><div><p><b>Ratings</b> (question 3).</p><p class="small">Done when: both rate for real and both ratings show; already rated and window closed come from the API.</p></div></li>
+<li><span class="n">9</span><div><p><b>Reports</b> from every ⋯ and a long-press on a chat message.</p><p class="small">Done when: each of the four kinds is sent for real and a repeat says "You reported this on …".</p></div></li>
+<li><span class="n">10</span><div><p><b>Report a problem</b>, Ben's "Something wrong?" and his ⋯ menu (question 4).</p><p class="small">Done when: a real dispute opens with photos, the entry disappears after the payment time, and Ben can't open one.</p></div></li>
+<li><span class="n">11</span><div><p><b>Disputed task page, Give your side, the dispute page and the decision</b> (question 1).</p><p class="small">Done when: real disputes decided each way (paid to Ben, refunded to Ana, split) show correctly to both.</p></div></li>
+<li><span class="n">12</span><div><p><b>The done-when proof</b> above, for real on this Mac and with recorded answers in CI (question 5).</p><p class="small">Done when: green twice in a row, with the database checks printed.</p></div></li>
+<li><span class="n">13</span><div><p><b>Final sweep</b>: accessibility at phone, tablet and desktop widths in light and dark, keyboard only, 200% text, Safari engine, the table below fully covered, API gaps list updated.</p><p class="small">Done when: no serious accessibility findings and every test run green.</p></div></li>
+</ol>
+
+<h2 id="coverage">Every U6/U7 state and how it is tested</h2>
+<p><span class="tag real">real API</span> produced by the real API on the real screens · <span class="tag req">real API: request only</span> checked by a direct request because the screens prevent it, with a screen test for the screen · <span class="tag unit">screen test</span> fast test with recorded answers · <span class="tag sim">simulated</span> imitated in the browser (no signal, slow server, cut answer, blocked window). Phone and desktop widths and dark mode are covered by the final sweep.</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">States</th><th scope="col">Tested by</th></tr></thead>
+<tbody>
+<tr><td>Task page: rating card</td><td>can rate; mine hidden; theirs visible; both visible; window closed; refunded, no card; loading; error; offline; 429</td><td><span class="tag real">can rate, mine hidden, both visible, window closed, refunded</span> <span class="tag unit">screen test: all</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>Success screen with stars</td><td>after confirm; stars open the sheet</td><td><span class="tag real">both</span> <span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Rating sheet</td><td>empty; stars chosen; comment counter; sending; sent, hidden; 409 ALREADY_RATED; 409 RATING_CLOSED; 409 INVALID_TRANSITION; 422 CONTENT_BLOCKED; 422 stars; 403 ACCOUNT_SUSPENDED; offline; 429</td><td><span class="tag real">sent, CONTENT_BLOCKED, suspended</span> <span class="tag req">ALREADY_RATED, RATING_CLOSED, INVALID_TRANSITION, 422 stars</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Profile reviews</td><td>list; more loading; empty; 422 bad cursor; 429; ⋯ opens the report sheet</td><td><span class="tag real">list, more, empty, report</span> <span class="tag req">422 bad cursor</span> <span class="tag unit">screen test: all</span> <span class="tag sim">429</span></td></tr>
+<tr><td>Not quite done and ⋯ (poster)</td><td>with the deadline; hidden after the release time; assigned; in progress</td><td><span class="tag real">all four</span> <span class="tag unit">screen test: all, frozen clock</span></td></tr>
+<tr><td>Report a problem form</td><td>default; reason chosen; statement counter; photos 0 to 4; file too big or wrong type; sending with progress; failed, try again; opened (201); repeat (200); 409 INVALID_TRANSITION; 409 DISPUTE_WINDOW_CLOSED; 422; 403; offline; 429</td><td><span class="tag real">opened with photos, failed then try again (one dispute), DISPUTE_WINDOW_CLOSED, 422</span> <span class="tag req">repeat, INVALID_TRANSITION, 403 worker</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429, file too big</span></td></tr>
+<tr><td>Task page: disputed</td><td>poster, waiting for Ben; poster, Ben answered; worker banner and countdown; worker countdown last 2 h; worker overdue, still accepted</td><td><span class="tag real">waiting, answered, banner and countdown, overdue</span> <span class="tag unit">screen test: all, frozen clock</span></td></tr>
+<tr><td>Give your side</td><td>Ana's side shown; statement counter; photos; sending; sent; 409 STATEMENT_ALREADY_GIVEN; 409 DISPUTE_RESOLVED; 422; offline; 429</td><td><span class="tag real">Ana's side, sent with photos, 422</span> <span class="tag req">STATEMENT_ALREADY_GIVEN, DISPUTE_RESOLVED</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline, 429</span></td></tr>
+<tr><td>Dispute page</td><td>awaiting response; open; decided, paid to the worker; decided, refunded to the poster; decided, split; photos loading; photo link expired; add photos with the count left; add photos at the limit; loading; error; 404; offline; 429; suspended, read only</td><td><span class="tag real">awaiting, open, each decision for both sides, add photos, at the limit (422), 404 for a third person, suspended</span> <span class="tag unit">screen test: all</span> <span class="tag sim">photo link expired, error, offline, 429</span></td></tr>
+<tr><td>Report sheet</td><td>task; person; chat message; review; reason chosen; details counter; sending; sent toast (201); already reported (200); 422 target; 403 ACCOUNT_SUSPENDED; offline; 429</td><td><span class="tag real">all four kinds, sent, already reported, suspended</span> <span class="tag req">422 target, 429</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Something wrong (worker)</td><td>photos sent, with the release time; assigned or in progress</td><td><span class="tag real">both</span> <span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Worker ⋯ menu</td><td>chat; ask to cancel; something wrong</td><td><span class="tag unit">screen test: all</span> <span class="tag real">something wrong</span></td></tr>
+<tr><td>Task detail and profile ⋯</td><td>report this task; report the person; hidden on your own</td><td><span class="tag real">all three</span> <span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Wallet home</td><td>balance; held for tasks; cashing out; new account; loading; error; offline, last copy, actions off; 429; suspended; 401; payments not live; gate tier_too_low; gate reverify_required; gate no_payout_account; gate limit_reached; gate under_review; pending card; result toast; result card</td><td><span class="tag real">balance, held, cashing out, new account, suspended, 401, each gate the API can be put in (tier, reverify, no account, limit), pending card, result toast and card</span> <span class="tag unit">screen test: all, including not live and under review</span> <span class="tag sim">error, offline, 429</span></td></tr>
+<tr><td>History</td><td>all; tasks; added; cash-outs; filter empty, older pages exist; filter empty, no older pages; every kind; loading; next page failed; 422 cursor; offline; 429</td><td><span class="tag real">each filter, both empty cases, every kind but adjustment</span> <span class="tag req">422 cursor</span> <span class="tag unit">screen test: all, including adjustment</span> <span class="tag sim">next page failed, offline, 429</span></td></tr>
+<tr><td>Add points</td><td>from Wallet; from a task, shortfall filled; Maya; sending; answer lost, check again; 422; 409 daily limit; 409 open payments; 409 IDEMPOTENCY_CONFLICT; 502 PAYMENT_PROVIDER_UNAVAILABLE; 429; 403 TIER_TOO_LOW; 403 ACCOUNT_SUSPENDED; 503 PAYMENTS_NOT_LIVE; offline</td><td><span class="tag real">from Wallet, from a task, Maya, answer lost then check again (one payment), open payments, TIER_TOO_LOW, suspended</span> <span class="tag req">422, daily limit, IDEMPOTENCY_CONFLICT</span> <span class="tag unit">screen test: all</span> <span class="tag sim">502, 503, 429, offline</span></td></tr>
+<tr><td>Payment page and pending</td><td>new window; pending card; pending sheet; pop-up blocked; offline; 404</td><td><span class="tag real">new window, pending card and sheet, 404</span> <span class="tag unit">screen test: all</span> <span class="tag sim">pop-up blocked, offline</span></td></tr>
+<tr><td>Cash-in result</td><td>paid; paid, back to your task; declined; cancelled; provider error; expired; late payment</td><td><span class="tag real">paid, back to your task, declined, cancelled, expired, late payment</span> <span class="tag unit">screen test: all</span> <span class="tag sim">provider error</span></td></tr>
+<tr><td>Cash out</td><td>form; account picker; confirm sheet; sending; requested; not sure, check again; 409 INSUFFICIENT_POINTS; 409 PAYOUT_ACCOUNT_COOLING_DOWN; 409 CASH_OUT_FROZEN; 409 LIMIT_REACHED; 409 IDEMPOTENCY_CONFLICT; 422; 429; 403 REVERIFY_REQUIRED; 403 ACCOUNT_SUSPENDED; 403 TIER_TOO_LOW; 503 PAYMENTS_NOT_LIVE; offline</td><td><span class="tag real">form, picker, confirm, requested, not sure then check again after a reload (one cash-out), INSUFFICIENT_POINTS, COOLING_DOWN, LIMIT_REACHED, REVERIFY_REQUIRED, suspended</span> <span class="tag req">IDEMPOTENCY_CONFLICT, 422, TIER_TOO_LOW</span> <span class="tag unit">screen test: all, including CASH_OUT_FROZEN</span> <span class="tag sim">503, 429, offline</span></td></tr>
+<tr><td>Cash-out status</td><td>processing; paid; failed; refunded; loading; 404; offline</td><td><span class="tag real">processing, paid, failed then refunded, 404</span> <span class="tag unit">screen test: all</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Payout accounts</td><td>list; menu; remove; made default; empty; limit of 3; suspended; loading; 404</td><td><span class="tag real">list, menu, remove, made default, empty, limit of 3, suspended</span> <span class="tag req">404</span> <span class="tag unit">screen test: all</span></td></tr>
+<tr><td>Add payout account</td><td>form; sending; added; 422 format; 422 duplicate; 429; 403 TIER_TOO_LOW; 403 REVERIFY_REQUIRED; offline</td><td><span class="tag real">added (number found nowhere after), 422 duplicate, TIER_TOO_LOW, REVERIFY_REQUIRED</span> <span class="tag req">422 format</span> <span class="tag unit">screen test: all</span> <span class="tag sim">429, offline</span></td></tr>
+<tr><td>Done when</td><td>confirm, rate both ways, cash out to paid; the same key repeated makes one cash-out; points added only by the payment webhook; a lost cash-out answer survives a reload</td><td><span class="tag real">all four, with database and ledger checks</span> <span class="tag sim">the same flows in CI with recorded answers</span></td></tr>
+</tbody></table></div>
+<p class="small">203 screen states (u9 counts 87 + 98; split finer here, plus "answer lost, check again" on Add points from your decision 0009 #12) and 4 done-when checks. Out of I7, so not in the table: notification rows for ratings, disputes and payments (I8) and the Me screen's wallet row (U8). A test reads this table: any state without a named test fails the build.</p>
+
+<h2 id="deviations">Where the build differs from the mockups</h2>
+<p>Expected now; more are recorded here while building, as in I6.</p>
+<ul>
+<li><b>D1. A split decision</b> shows Ben's share before the fee and "See the exact amount in your Wallet" (question 1), until the API sends the amounts.</li>
+<li><b>D2. "Visible by {date}"</b> uses 7 days written into the app (question 3).</li>
+<li><b>D3. "Add photos · N left"</b> uses 4 per side written into the app; the API's refusal is the backstop.</li>
+<li><b>D4. The cash-out form's "receives"</b> is the amount minus the API's fee, as a preview; the status page shows the API's own figure.</li>
+<li><b>D5. An unfinished payment</b> shows only on the phone that started it; other phones see it in History once it settles.</li>
+<li><b>D6. The amount charged for adding points</b> (with the provider's fee) appears only after "Continue".</li>
+<li><b>D7. A failed cash-out's timeline</b> has no times for failing and refunding; the API doesn't send them.</li>
+<li><b>D8. History rows for adding points and cashing out</b> say "Added points" or "Cash out" without the account; tapping opens the details.</li>
+<li><b>D9. Dispute changes other than the decision</b> appear within 15 seconds while the page is open.</li>
+<li><b>D10. Notification rows</b> wait for the notification screen in I8.</li>
+</ul>
+
+<h2 id="gaps">API gaps and what the API needs</h2>
+<ul>
+<li><b>Nothing blocks starting I7.</b> Ratings, disputes, reports, the wallet, the fake provider, one-time keys on both money requests and masked payout numbers all exist in the API with tests.</li>
+<li><b>P6, before the pilot (question 1):</b> the task's dispute block still has no result, share or decided time; the dispute itself does, so the app reads it. Still missing anywhere: the split's fee and what each side got (L13). The API change asked for: put the result on the task, and the fee, what the worker received and what the poster got back on a decided dispute.</li>
+<li><b>Worked around:</b> no reveal time for ratings (L14), no photo count left (L15), no fee quote before paying (L16), no list of my payments (L17), no failed/refund times (L18), thin history rows (L19), no reason on staff corrections (L20), no failed-payment notice (L23), no list of my reports (R18), no history type filter (R19), one "limit reached" for two limits on the Wallet (R20; the refusal itself says which), undocumented failure reasons (D5).</li>
+<li><b>New:</b> payment and payout changes send nothing live; the app checks while the page is open.</li>
+<li><b>New:</b> the Wallet doesn't preview what a cash-out account receives, so the form shows amount minus fee.</li>
+<li><b>New (test tooling):</b> the fake provider can only be paid through its own page or a signed message; that is enough for the tests here.</li>
+</ul>
+
+<h2 id="risks">Risks</h2>
+<ul class="risks">
+<li><b>Download budget</b> doesn't fit without question 2. Task 1 settles it before any screen is built.</li>
+<li><b>The local API tests get a background worker.</b> The fake provider's messages need it, and I6's live chat lines then go through it too. Task 2 runs every earlier real-API test twice with it on; if that is unstable, the tests send the provider's signed message themselves instead.</li>
+<li><b>The API calls itself</b> when the fake provider sends its message, so the local test server runs with several workers.</li>
+<li><b>Money sent twice:</b> prevented by one saved key per attempt and no automatic retries; proven by cutting the answer and reloading, and by sending the same key twice.</li>
+<li><b>Daily and hourly limits</b> (one cash-out a day, 3 open payments, 10 reports an hour): every test uses fresh accounts; limits are never raised.</li>
+<li><b>Time:</b> the rating window, the dispute countdowns, the payment page's hour and the 24-hour account wait are tested with a frozen clock, and against the API with times moved back in the test database.</li>
+<li><b>Payout numbers</b> exist only while typed; a test searches for them everywhere afterwards.</li>
+<li><b>The payment page address</b> is opened only from the API's answer and only over https (or on this Mac).</li>
+<li><b>Safari engine runs only in CI</b>, against recorded answers; the real money proof runs in Chrome on this Mac.</li>
+<li><b>Busy machine, slow tests</b> (seen in I5 and I6): one test at a time, the app built once, waits up to 20 seconds for payment results; nothing is retried to hide a failure.</li>
+</ul>
+
+<h2 id="gates">Gates</h2>
+<ul>
+<li><b>Each task:</b> tests written first and seen failing, then the checks (lint, format, types, unit tests) and the task's own browser tests green, then one commit.</li>
+<li><b>Before review:</b> the production build; all browser tests (Chrome and Safari engine in CI); the real-API tests twice by the verifier with the database, Redis, the chat server and the payment worker; zero serious accessibility findings; keyboard-only and 200% text walks; screenshots at phone, tablet and desktop in light and dark against u6 and u7; the offline-copy size recorded.</li>
+<li><b>Reviews:</b> a code review, and a security review of the payment attempts (keys, no automatic retries, no amounts made up on the phone), the payout number's lifetime and the payment page address.</li>
+<li><b>Fix rounds:</b> at most three, then you review the build.</li>
+</ul>
+
+<h2 id="questions">Your questions</h2>
+<ol class="qs">
+<li><h3>The dispute decision (P6)</h3><p>The API puts the decision on the dispute (result, Ben's share, the team's note, decided time) but not on the task, and nowhere sends the split's fee or what each side got. A: build every dispute screen now; the decision card reads the dispute; "paid to Ben" and "refunded to Ana" show the API's amounts; a split shows "Ben's share: 200 pts, before the fee" and "See the exact amount in your Wallet". The API is asked, before the pilot, to add the result to the task and the amounts to a decided dispute; a small app update then uses them. B: the same screens, but the decision card shows only the result and the note, no amounts, until the API change. C: leave the dispute screens out of I7 until the API change lands; "Report a problem" stays a placeholder.</p><p class="def">Recommended: A</p></li>
+<li><h3>Download budget</h3><p>The offline copy is 394.4 of 400 KB; I7 adds about 40–55 KB. A: raise the limit to 460 KB; every screen opens offline after install (measured at the end; if over, I ask again). B: 430 KB, with the five send-only forms left out ("This needs a connection" if first opened offline). C: keep 400 KB with every I7 screen left out.</p><p class="def">Recommended: A</p></li>
+<li><h3>When a hidden rating shows</h3><p>The API shows a rating when both have rated, or 7 days after the job was done, but doesn't send that date. A: "Ben sees it when he rates you too, or by 23 Dec", with 7 days written into the app. B: "…or a few days later", without a date.</p><p class="def">Recommended: A</p></li>
+<li><h3>Dispute photo size</h3><p>The API takes photos up to 5 MB. A: shrink them like every other photo, under 300 KB each (the photos of the work, which the team also sees, are already that size); quick on mobile data. B: a larger size for dispute photos only (about 1 MB each) for more detail; slower on weak signal.</p><p class="def">Recommended: A</p></li>
+<li><h3>Where the money tests run</h3><p>A: for real on this Mac with the fake payment provider, run twice by the verifier; CI runs the same flows with recorded answers on every push (as in I6). B: also run the real API and provider in CI; needs a read token for the private API repository as a CI secret, about one more task, and slower CI.</p><p class="def">Recommended: A</p></li>
+</ol>
+<p class="small" style="margin-top:24px">Full technical plan: <code>.claude/state/i7/plan.md</code>. Sources: <code>docs/BUILD_PLAN.md</code>, decisions 0008, 0009 and 0012, <code>design/u6-trust.html</code>, <code>design/u7-wallet.html</code>, <code>design/u9-handoff.html</code>, <code>docs/api-gaps.md</code>, the I6 plan and status, and the API's routes, controllers, resources, services, the fake payment provider and <code>openapi.yaml</code>.</p>
+</main>
+</body>
+</html>
