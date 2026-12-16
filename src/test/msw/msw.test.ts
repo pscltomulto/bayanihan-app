@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { meExample } from './fixtures';
 import { apiUrl } from './handlers';
 import { takeUnhandledRequests } from './server';
+import { cashIn, cashInUlid, cashOut, cashOutUlid, everyKind } from './money';
 import { feedTasks, posterTask, quoteExample, taskDetail } from './tasks';
 import {
   applicants,
@@ -11,6 +12,7 @@ import {
   workerTask,
   workUlid,
 } from './work';
+import { disputeUlid } from './trust';
 
 async function get(path: string) {
   const response = await fetch(apiUrl(path), { credentials: 'include' });
@@ -77,5 +79,74 @@ describe('the API stand-in', () => {
     expect(openPublicTask()).not.toHaveProperty('location');
     expect(openPublicTask()).toMatchObject({ chat_channel: null, worker: null, work: null });
     for (const row of applicants) expect(row).not.toHaveProperty('standing');
+  });
+});
+
+describe('the I7 stand-ins', () => {
+  test('answer the wallet endpoints in the API resources’ shapes, with masked numbers only', async () => {
+    const wallet = (await get('/wallet')).body.data as Record<string, unknown>;
+    expect(Object.keys(wallet).sort()).toEqual(
+      ['available', 'cash_in', 'cash_out', 'locked', 'payments_live', 'pending_cash_out'].sort(),
+    );
+    expect(Object.keys(wallet.cash_out as object).sort()).toEqual(
+      ['allowed', 'blocked_reason', 'fee', 'left_today', 'max', 'min'].sort(),
+    );
+    const accounts = (await get('/wallet/payout-accounts')).body.data as Record<string, unknown>[];
+    for (const account of accounts) {
+      expect(Object.keys(account).sort()).toEqual(
+        [
+          'account_number_masked',
+          'channel',
+          'created_at',
+          'is_default',
+          'ulid',
+          'usable_from',
+        ].sort(),
+      );
+      expect(account.account_number_masked).toMatch(/^•••• \d{4}$/);
+    }
+    const history = await get('/wallet/history');
+    expect((history.body as unknown as { meta: unknown }).meta).toEqual({
+      next_cursor: null,
+      per_page: 20,
+    });
+    const row = (history.body.data as Record<string, unknown>[])[0]!;
+    expect(Object.keys(row).sort()).toEqual(
+      [
+        'amount',
+        'buckets',
+        'cash_in',
+        'cash_out',
+        'created_at',
+        'group_ulid',
+        'kind',
+        'task',
+      ].sort(),
+    );
+    expect((await get(`/wallet/cash-outs/${cashOutUlid}`)).body.data).toEqual(cashOut());
+    expect((await get(`/wallet/cash-ins/${cashInUlid}`)).body.data).toEqual(cashIn());
+    expect(everyKind.map((item) => item.kind)).toHaveLength(10);
+  });
+
+  test('answer the dispute read with both sides and no amounts the API does not send', async () => {
+    const shown = (await get(`/disputes/${disputeUlid}`)).body.data as Record<string, unknown>;
+    expect(Object.keys(shown).sort()).toEqual(
+      [
+        'admin_note',
+        'created_at',
+        'decision_due_at',
+        'evidence',
+        'opened_by',
+        'outcome',
+        'reason',
+        'resolved_at',
+        'response_due_at',
+        'statements',
+        'status',
+        'task_ulid',
+        'ulid',
+        'worker_share',
+      ].sort(),
+    );
   });
 });

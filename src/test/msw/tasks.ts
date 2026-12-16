@@ -233,6 +233,7 @@ export const walletExample: Wallet = {
   pending_cash_out: 0,
   payments_live: true,
   cash_in: { allowed: true, blocked_reason: null, min: 50, max: 10000, left_today: 18750 },
+  cash_out: { allowed: true, blocked_reason: null, min: 100, max: 10000, fee: 15, left_today: 1 },
 };
 
 export const profileExample: PublicProfile = {

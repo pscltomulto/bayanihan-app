@@ -39,7 +39,13 @@ export const apiEnv: Record<string, string> = {
   REDIS_URL: '',
   // A path that never exists: a config cached by the developer would otherwise ignore everything here.
   APP_CONFIG_CACHE: join(tmpdir(), 'bayanihan-e2e-never-cached', 'config.php'),
-  QUEUE_CONNECTION: 'sync',
+  // The payment provider's webhook is queued with a delay and is an HTTP call back into this API, so jobs run
+  // on a worker over the test Redis database, and the PHP server answers more than one request at a time.
+  QUEUE_CONNECTION: 'redis',
+  PHP_CLI_SERVER_WORKERS: '4',
+  PAYMENTS_LIVE: 'true',
+  PAYMENTS_DRIVER: 'fake',
+  FAKE_GATEWAY_WEBHOOK_SECRET: 'e2e-only-fake-gateway-secret',
   OTP_DRIVER: 'log',
   PUSH_DRIVER: 'log',
   BROADCAST_CONNECTION: 'reverb',

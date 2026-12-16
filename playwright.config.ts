@@ -74,7 +74,14 @@ export default defineConfig({
             timeout: 60_000,
           },
           {
-            // Every write that broadcasts posts to Reverb inside the request (sync queue), so it must be up first.
+            // Broadcasts, payouts and the fake provider's webhooks run here, on the test Redis database only.
+            command: `php artisan queue:work redis --queue=otp,default --sleep=1 --tries=5 2>> '${e2eLog}'`,
+            cwd: apiDir,
+            env: apiEnv,
+            reuseExistingServer: false,
+          },
+          {
+            // The queue worker posts each broadcast to Reverb, so it must be up before the specs.
             command: `php artisan reverb:start --host=127.0.0.1 --port=${reverb.port} 2>> '${e2eLog}'`,
             cwd: apiDir,
             env: apiEnv,

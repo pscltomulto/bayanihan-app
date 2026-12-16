@@ -1,4 +1,6 @@
 import type { Barangay, Category } from '@/api/types';
+import type { RatingBlock } from '@/trust/types';
+import type { CashOutGate } from '@/wallet/types';
 
 export type UserBlock = {
   ulid: string;
@@ -91,6 +93,8 @@ export type PublicTask = {
   chat_channel: string | null;
   cancel_request: CancelRequest | null;
   dispute: DisputeBlock | null;
+  // Sent to the two parties once the task is completed.
+  rating?: RatingBlock | null;
   created_at: string;
 };
 
@@ -231,4 +235,5 @@ export type Wallet = {
     max: number;
     left_today: number;
   };
+  cash_out: CashOutGate;
 };

@@ -22,13 +22,19 @@ function textSince(mark: number) {
   return buffer.toString('utf8');
 }
 
-// The log driver writes "OTP for <phone>: <code>" with the phone redacted, inside the request (sync queue).
+// The log driver writes "OTP for <phone>: <code>" with the phone redacted, from the queue worker.
 export function codesSince(mark: number) {
   return [...textSince(mark).matchAll(/OTP for \[redacted\]: (\d{6})/g)].map((match) => match[1]!);
 }
 
+// The code is sent by the queue worker a moment after the request answers, so the log is read until it appears.
 export function codeSince(mark: number) {
-  const code = codesSince(mark).at(-1);
+  const until = Date.now() + 10_000;
+  let code = codesSince(mark).at(-1);
+  while (!code && Date.now() < until) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    code = codesSince(mark).at(-1);
+  }
   if (!code) throw new Error('The API logged no "OTP for [redacted]: <code>" line since the mark.');
   return code;
 }
