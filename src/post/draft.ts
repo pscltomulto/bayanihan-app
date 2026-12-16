@@ -261,6 +261,20 @@ export async function clearDrafts() {
   await (await usable()).clear();
 }
 
+// Other records kept beside the drafts (money attempts), in the same store so clearing it on sign-out clears them.
+export async function readRecord<T>(name: string) {
+  return (await (await usable()).get(name)) as T | undefined;
+}
+
+export async function writeRecord(name: string, value: unknown) {
+  await (await usable()).put(name, value as StoredDraft);
+}
+
+export async function removeRecords(prefix: string) {
+  const drafts = await usable();
+  for (const key of await drafts.keys()) if (key.startsWith(prefix)) await drafts.remove(key);
+}
+
 // Something worth resuming: anything typed, picked or found.
 export function hasContent(draft: Draft) {
   return (
