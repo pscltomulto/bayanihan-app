@@ -48,7 +48,7 @@ async function cashOutStatusOf(api: APIRequestContext, ulid: string) {
 }
 
 test('the I7 fixture helpers refuse a database that is not an _e2e one', () => {
-  const local = phone(31, 0);
+  const local = phone(40, 0);
   expect(() => addPayoutAccount(local, '09171234567', {}, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => cashOutsFor(local, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => cashOutCountByKey('k', elsewhere)).toThrow(/must end in _e2e/);
@@ -71,7 +71,7 @@ test('the I7 fixture helpers refuse a database that is not an _e2e one', () => {
 test('a cash-in paid on the fake checkout page is credited only once its webhook arrives', async ({
   page,
 }) => {
-  const carla = phone(31, 1);
+  const carla = phone(40, 1);
   createCompleteUser(carla);
   const { api, csrf } = await signInByRequest(carla);
   const created = await api.post('wallet/cash-ins', {
@@ -103,8 +103,8 @@ test('a cash-in paid on the fake checkout page is credited only once its webhook
 test('a payout to …4567 is paid by its webhook, and one to …2222 fails and is refunded', async () => {
   // Two sign-ins, two payouts sent 5 s after their request, and the worker in between.
   test.setTimeout(90_000);
-  const ben = phone(31, 2);
-  const dan = phone(31, 3);
+  const ben = phone(40, 2);
+  const dan = phone(40, 3);
   for (const local of [ben, dan]) {
     createCompleteUser(local);
     makeIdVerified(local);
