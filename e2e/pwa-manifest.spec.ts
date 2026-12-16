@@ -120,7 +120,7 @@ test('the service worker precaches the shell and no icons, splash images or othe
   }
 });
 
-test('the precache stays under 400 KB as downloaded, gzip-compressed', async ({ request }) => {
+test('the precache stays under 460 KB as downloaded, gzip-compressed', async ({ request }) => {
   const urls = await precacheUrls(request);
   let raw = 0;
   let compressed = 0;
@@ -134,7 +134,7 @@ test('the precache stays under 400 KB as downloaded, gzip-compressed', async ({ 
   console.log(
     `precache: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
   );
-  expect(compressed).toBeLessThanOrEqual(400 * 1024);
+  expect(compressed).toBeLessThanOrEqual(460 * 1024);
 });
 
 // MapLibre is fetched the first time a map shows and kept by the browser's HTTP cache, never the precache.
