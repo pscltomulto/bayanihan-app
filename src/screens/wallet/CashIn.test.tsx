@@ -314,6 +314,48 @@ describe('Waiting for the payment on Wallet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  test('offline while waiting: the card stays, and asking pauses until the connection is back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await tracked();
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-ins/:ulid'), () => {
+          asked += 1;
+          return HttpResponse.json({ data: cashIn() });
+        }),
+      );
+      await renderRoute('/wallet');
+      await screen.findByRole('button', { name: /Adding 500 pts · waiting for GCash/ });
+      await waitFor(() => expect(asked).toBeGreaterThan(0));
+      act(() => setOnline(false));
+      const before = asked;
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(asked).toBe(before);
+      expect(
+        screen.getByRole('button', { name: /Adding 500 pts · waiting for GCash/ }),
+      ).toBeVisible();
+      act(() => setOnline(true));
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(asked).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('the status page for a payment this account can’t see says so', async () => {
+    server.use(
+      http.get(apiUrl('/wallet/cash-ins/:ulid'), () =>
+        HttpResponse.json({ message: 'x', code: 'NOT_FOUND', errors: {} }, { status: 404 }),
+      ),
+    );
+    await renderRoute(`/wallet/cash-ins/01JC4CASH1N000000000000C91`);
+    expect(
+      await screen.findByRole('heading', { name: 'We can’t find this payment' }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Wallet' })).toHaveAttribute('href', '/wallet');
+  });
+
   test('paid: a toast, the new balance, and the card is gone', async () => {
     await tracked();
     let paid = false;

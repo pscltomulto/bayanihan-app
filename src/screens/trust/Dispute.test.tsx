@@ -293,6 +293,36 @@ describe('The dispute page', () => {
     }
   });
 
+  test('photos loading: each tile keeps its place and size on a grey square until the image arrives', async () => {
+    given(posterWorkTask('disputed'));
+    await renderRoute(page);
+    const photo = await screen.findByRole('img', { name: 'Ana’s photo 1 of 1' });
+    expect(photo).toHaveClass('size-full', 'object-cover');
+    expect(photo.closest('li')).toHaveClass('size-20', 'bg-soft');
+    expect(photo.closest('a')).toHaveAttribute('href', dispute().evidence.poster[0]!.url);
+  });
+
+  test('offline: the last copy with its time, and adding photos waits', async () => {
+    given(posterWorkTask('disputed'));
+    await renderRoute(page);
+    await screen.findByText('Add photos · 3 left');
+    act(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(
+      await screen.findByText(
+        /^Showing the last copy from \d{1,2}:\d\d [AP]M\. Adding photos needs a connection\.$/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Ana (you)' })).toHaveTextContent(
+      'Kalahati lang ng bakuran ang nalinis.',
+    );
+    expect(
+      screen.getByText('Add photos · 3 left').closest('label')!.querySelector('input'),
+    ).toBeDisabled();
+  });
+
   test('suspended: read only', async () => {
     given(posterWorkTask('disputed'));
     server.use(
@@ -370,6 +400,35 @@ describe('Give your side', () => {
     await user.click(screen.getByRole('button', { name: 'Send your side' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(page));
     expect(sent).toEqual([{ fields: { statement: workerSide }, files: 1 }]);
+    expect(await screen.findByText('Your side was sent to our team.')).toBeVisible();
+  });
+
+  test('sending: the progress shows and nothing can be sent twice', async () => {
+    given(workerTask('disputed'));
+    let answer: (response: Response) => void = () => undefined;
+    const sent: Request[] = [];
+    server.use(
+      http.post(apiUrl(`/disputes/${disputeUlid}/statement`), ({ request }) => {
+        sent.push(request);
+        return new Promise<Response>((resolve) => {
+          answer = (response) => {
+            Object.entries(cors(request)).forEach(([k, v]) => response.headers.set(k, v));
+            resolve(response);
+          };
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    await renderRoute(respond);
+    await write(user);
+    await user.click(screen.getByRole('button', { name: 'Send your side' }));
+    expect(await screen.findByRole('progressbar', { name: /^Sending… \d+%$/ })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Your side' })).toBeDisabled();
+    const busy = screen.getByRole('button', { name: /^Sending… \d+%$/ });
+    expect(busy).toBeDisabled();
+    await user.click(busy);
+    expect(sent).toHaveLength(1);
+    answer(HttpResponse.json({ data: dispute({ status: 'open' }) }));
     expect(await screen.findByText('Your side was sent to our team.')).toBeVisible();
   });
 

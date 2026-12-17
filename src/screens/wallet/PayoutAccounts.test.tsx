@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { memoryStore, setDraftStore } from '@/post/draft';
@@ -169,6 +170,19 @@ describe('Payout accounts', () => {
       ),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /^More for/ })).toBeNull();
+  });
+
+  test('loading says so', async () => {
+    server.use(
+      http.get(apiUrl('/wallet/payout-accounts'), async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      }),
+    );
+    await renderRoute('/wallet/accounts');
+    expect(
+      await screen.findByRole('status', { name: 'Loading your payout accounts' }),
+    ).toBeInTheDocument();
   });
 
   test('a load error can be tried again', async () => {

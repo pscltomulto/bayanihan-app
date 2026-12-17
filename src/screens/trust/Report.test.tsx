@@ -78,6 +78,20 @@ describe('Report this task', () => {
     expect(bodies[0]).toEqual({ type: 'task', target: taskDetail.ulid, reason: 'other' });
   });
 
+  test('while sending, the button says so and nothing is sent twice', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const bodies = reports(() => new Promise<Response>((resolve) => (answer = resolve)) as never);
+    const sheet = await openTaskReport();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Spam' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send report' }));
+    const sending = await within(sheet).findByRole('button', { name: 'Sending…' });
+    expect(sending).toBeDisabled();
+    await userEvent.click(sending);
+    expect(bodies).toHaveLength(1);
+    answer(sent(bodies[0]!));
+    expect(await screen.findByText('Thanks. Our team will take a look.')).toBeVisible();
+  });
+
   test('a repeat (200) says when it was first reported', async () => {
     reports((body) => sent(body, 200, '2027-01-12T02:00:00Z'));
     const sheet = await openTaskReport();

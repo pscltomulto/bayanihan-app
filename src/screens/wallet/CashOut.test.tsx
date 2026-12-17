@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { memoryStore, setDraftStore } from '@/post/draft';
@@ -306,6 +307,17 @@ describe('Cash-out status', () => {
     expect(
       screen.getByText('All 380 pts, fee included. You can cash out again today.'),
     ).toBeVisible();
+  });
+
+  test('loading says so', async () => {
+    server.use(
+      http.get(apiUrl('/wallet/cash-outs/:ulid'), async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      }),
+    );
+    await renderRoute(`/wallet/cash-outs/${cashOutUlid}`);
+    expect(await screen.findByRole('status', { name: 'Loading the cash-out' })).toBeInTheDocument();
   });
 
   test('not found: it may belong to another account', async () => {

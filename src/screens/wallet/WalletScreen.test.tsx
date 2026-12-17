@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test } from 'vitest';
+import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { benWallet, everyKind, historyRow, moneyErrors } from '@/test/msw/money';
 import { server } from '@/test/msw/server';
@@ -85,12 +86,25 @@ describe('Wallet home', () => {
       ),
     );
     await renderRoute('/wallet');
+    expect(screen.getByRole('status', { name: 'Loading your wallet' })).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'We couldn’t load your wallet' }),
     ).toBeVisible();
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('region', { name: 'Available' })).toHaveTextContent('380 pts');
+  });
+
+  test('a 401 ends the session on the sign-in screen', async () => {
+    localStorage.setItem('bayanihan.signed-in', '1');
+    server.use(
+      http.get(apiUrl('/wallet'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    const { router } = await renderRoute('/wallet');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?expired=1');
+    localStorage.clear();
   });
 
   test('offline it keeps the last copy and turns both actions off', async () => {
