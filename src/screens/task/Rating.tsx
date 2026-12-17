@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
+import { RadioGroup } from 'radix-ui';
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -60,24 +61,27 @@ export function StarRow({
     );
   }
   return (
-    <div role="radiogroup" aria-label={t('rating.stars')} className="flex gap-1">
+    <RadioGroup.Root
+      value={String(value)}
+      onValueChange={(next) => onChange(Number(next))}
+      orientation="horizontal"
+      aria-label={t('rating.stars')}
+      className="flex gap-1"
+    >
       {[1, 2, 3, 4, 5].map((n) => (
-        <button
+        <RadioGroup.Item
           key={n}
-          type="button"
-          role="radio"
-          aria-checked={value === n}
+          value={String(n)}
           aria-label={t('rating.starLabel', { n, word: word(n) })}
-          onClick={() => onChange(n)}
           className={cn(
             'grid size-12 place-items-center rounded-full',
             n <= value ? 'text-warn' : 'text-line-strong',
           )}
         >
           <Star size={size} aria-hidden="true" fill={n <= value ? 'currentColor' : 'none'} />
-        </button>
+        </RadioGroup.Item>
       ))}
-    </div>
+    </RadioGroup.Root>
   );
 }
 
@@ -290,6 +294,7 @@ function Given({ title, rating, note }: { title: string; rating: Rating; note?: 
 export function RatingCard({ task, other }: { task: PartyTask; other: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [opens, setOpens] = useState(0);
   const block = task.rating;
   if (task.status !== 'completed' || !block) return null;
   const until = sentAt(block.rate_until);
@@ -298,7 +303,10 @@ export function RatingCard({ task, other }: { task: PartyTask; other: string }) 
   const rateButton = (
     <button
       type="button"
-      onClick={() => setOpen(true)}
+      onClick={() => {
+        setOpens((n) => n + 1);
+        setOpen(true);
+      }}
       className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-pri px-4 font-bold text-pri-fg"
     >
       <Star size={18} aria-hidden="true" />
@@ -348,13 +356,7 @@ export function RatingCard({ task, other }: { task: PartyTask; other: string }) 
         </>
       )}
       {block.can_rate && (
-        <RatingSheet
-          key={String(open)}
-          task={task}
-          other={other}
-          open={open}
-          onOpenChange={setOpen}
-        />
+        <RatingSheet key={opens} task={task} other={other} open={open} onOpenChange={setOpen} />
       )}
     </section>
   );

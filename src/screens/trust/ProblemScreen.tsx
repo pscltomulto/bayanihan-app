@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Clock, SearchX } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
+import { RadioGroup } from 'radix-ui';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { upload } from '@/api/upload';
@@ -151,23 +152,21 @@ function Form({ task }: { task: TaskDetail }) {
       </p>
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-1.5 p-0 text-[0.9375rem] font-semibold">{t('problem.why')}</legend>
-        <div
-          role="radiogroup"
+        <RadioGroup.Root
+          value={reason ?? ''}
+          onValueChange={(value) => {
+            setReason(value as DisputeReason);
+            setErrors((current) => without(current, 'reason'));
+          }}
+          disabled={sending}
           aria-label={t('problem.why')}
           aria-describedby={errors.reason ? 'problem-reason-error' : undefined}
           className="grid gap-2"
         >
           {reasons.map((value) => (
-            <button
+            <RadioGroup.Item
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={reason === value}
-              disabled={sending}
-              onClick={() => {
-                setReason(value);
-                setErrors((current) => without(current, 'reason'));
-              }}
+              value={value}
               className={cn(
                 'min-h-12 rounded-control border px-3 py-2 text-left',
                 reason === value ? 'border-pri bg-pri-soft' : 'border-line-strong bg-card',
@@ -175,13 +174,18 @@ function Form({ task }: { task: TaskDetail }) {
             >
               <span className="block font-semibold">{t(`problem.reason.${value}`)}</span>
               {t(`problem.reasonNote.${value}`, { defaultValue: '' }) && (
-                <span className="block text-[0.8125rem] text-muted">
+                <span
+                  className={cn(
+                    'block text-[0.8125rem]',
+                    reason === value ? 'text-pri-ink' : 'text-muted',
+                  )}
+                >
                   {t(`problem.reasonNote.${value}`)}
                 </span>
               )}
-            </button>
+            </RadioGroup.Item>
           ))}
-        </div>
+        </RadioGroup.Root>
         {!more && (
           <button
             type="button"
@@ -248,9 +252,9 @@ function Form({ task }: { task: TaskDetail }) {
         aria-labelledby="problem-next"
         className="mt-4 rounded-card border border-line bg-card px-3 py-2.5"
       >
-        <h3 id="problem-next" className="m-0 text-[0.9375rem] font-bold">
+        <h2 id="problem-next" className="m-0 text-[0.9375rem] font-bold">
           {t('problem.nextTitle')}
-        </h3>
+        </h2>
         <ul className="m-0 mt-1 list-disc ps-5 text-[0.875rem]">
           <li>{t('problem.nextHeld', { points: held })}</li>
           <li>

@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useMemo, useState, type RefObject } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { RadioGroup } from 'radix-ui';
 import { api } from '@/api/client';
 import { isApiError, type ApiError } from '@/api/errors';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
@@ -222,14 +223,16 @@ function ReportForm({
         aria-describedby={missing ? 'report-reason-error' : undefined}
       >
         <legend className="mb-1.5 p-0 text-[0.875rem] font-semibold">{t('report.why')}</legend>
-        <div role="radiogroup" aria-label={t('report.why')} className="flex flex-wrap gap-2">
+        <RadioGroup.Root
+          value={reason ?? ''}
+          onValueChange={(value) => (setReason(value as ReportReason), setMissing(false))}
+          aria-label={t('report.why')}
+          className="flex flex-wrap gap-2"
+        >
           {reasons.map((value) => (
-            <button
+            <RadioGroup.Item
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={reason === value}
-              onClick={() => (setReason(value), setMissing(false))}
+              value={value}
               className={cn(
                 'min-h-11 rounded-full border px-3.5 text-[0.875rem] font-semibold',
                 reason === value
@@ -238,7 +241,7 @@ function ReportForm({
               )}
             >
               {t(`report.reason.${value}`)}
-            </button>
+            </RadioGroup.Item>
           ))}
           {!more && (
             <button
@@ -249,7 +252,7 @@ function ReportForm({
               {t('report.more')}
             </button>
           )}
-        </div>
+        </RadioGroup.Root>
         {missing && (
           <p
             id="report-reason-error"
