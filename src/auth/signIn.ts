@@ -5,6 +5,7 @@ import type { SignedIn } from '@/api/types';
 import { syncLanguageAfterSignIn } from '@/i18n';
 import { discardOtherDrafts } from '@/post/draft';
 import { forgetPosting, postingAs } from '@/post/sending';
+import { forgetReports } from '@/trust/reported';
 import { forgetUploads } from '@/post/uploads';
 import { localPhone } from '@/screens/auth/phone';
 import { announceAccount } from './crossTab';
@@ -29,6 +30,7 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   // A post or uploads still running belong to whoever was here before.
   forgetPosting();
   forgetUploads();
+  forgetReports();
   postingAs(user.ulid);
   // A shared phone must not show one account's draft, photos or pin to the next.
   await discardOtherDrafts(user.ulid).catch(() => undefined);

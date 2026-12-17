@@ -15,6 +15,7 @@ export type RequestOptions = {
   signal?: AbortSignal;
   // A 401 here means "not signed in", not "the session just ended".
   signedOutIsAnswer?: boolean;
+  onStatus?: (status: number) => void;
 };
 
 export function isWrite(method: Method) {
@@ -50,6 +51,7 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     if (!options.idempotencyKey) response = await send(path, options, method);
   }
 
+  options.onStatus?.(response.status);
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
   if (response.ok) return body as T;

@@ -5,6 +5,7 @@ import { Outlet } from 'react-router';
 import { onConsentRequired, onUnauthenticated } from '@/api/client';
 import type { Me } from '@/api/types';
 import { forgetPosting, postingAs } from '@/post/sending';
+import { forgetReports } from '@/trust/reported';
 import { forgetUploads } from '@/post/uploads';
 import { forgetPosition } from '@/tasks/feed';
 import { FirstScreen, type FirstScreenState } from '@/components/shell/useScreen';
@@ -26,6 +27,7 @@ export function AuthRoot() {
         forgetPosition();
         forgetPosting();
         forgetUploads();
+        forgetReports();
         if (!client.getQueryData(meQuery.queryKey)) return;
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
         client.setQueryData(meQuery.queryKey, null);

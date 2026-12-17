@@ -4,6 +4,7 @@ import { renewCsrfToken } from '@/api/csrf';
 import { isApiError } from '@/api/errors';
 import { clearDrafts, discardDraft, discardOtherDrafts, loadDraft } from '@/post/draft';
 import { forgetPosting, postingAs } from '@/post/sending';
+import { forgetReports } from '@/trust/reported';
 import { forgetUploads } from '@/post/uploads';
 import { disconnectRealtime } from '@/realtime/connect';
 import { forgetPosition } from '@/tasks/feed';
@@ -44,6 +45,7 @@ export async function signOut(client: QueryClient) {
     }
   }
   forgetPosting();
+  forgetReports();
   if (keep) await discardDraft(user!).catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });

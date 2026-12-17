@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { createElement, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
 import { MapView } from '@/map/MapView';
@@ -31,7 +31,15 @@ import { badge, Money, TrustChips } from '@/tasks/TaskCard';
 import { isPosterTask, type PublicTask, type TaskDetail } from '@/tasks/types';
 import { useMe } from '@/auth/session';
 import { TaskBar } from './TaskBar';
-import { FeeSheet, Photos, ReportSheet } from './TaskParts';
+import {
+  MoreMenu,
+  ReportedChip,
+  ReportSheet,
+  reportToast,
+  type ReportTarget,
+} from '@/screens/trust/Report';
+import { reportedAt } from '@/trust/reported';
+import { FeeSheet, Photos } from './TaskParts';
 import { WorkView, type PartyTask } from './WorkView';
 
 // Only the public shape is accepted here, so an exact pin cannot be drawn even if one were sent (golden rule 7).
@@ -257,7 +265,10 @@ export default function TaskScreen() {
   });
   useTaskChannel(task.data);
   const [feeOpen, setFeeOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [report, setReport] = useState<ReportTarget | null>(null);
+  const [reported, setReported] = useState(() => reportedAt('task', ulid));
+  const navigate = useNavigate();
   const feeButton = useRef<HTMLButtonElement | null>(null);
   const moreButton = useRef<HTMLButtonElement | null>(null);
   const data = task.data;
@@ -270,12 +281,13 @@ export default function TaskScreen() {
           title={t('detail.title')}
           actions={
             data &&
-            !isParty(data) && (
+            !isParty(data) &&
+            !isPosterTask(data) && (
               <button
                 ref={moreButton}
                 type="button"
                 aria-label={t('detail.more')}
-                onClick={() => setReportOpen(true)}
+                onClick={() => setMenuOpen(true)}
                 className="grid size-11 flex-none place-items-center rounded-full text-fg"
               >
                 <Ellipsis size={22} aria-hidden="true" />
@@ -322,13 +334,35 @@ export default function TaskScreen() {
                 receive={data.worker_receives}
                 returnFocusTo={feeButton}
               />
-              <ReportSheet
-                open={reportOpen}
-                onOpenChange={setReportOpen}
+              {reported && <ReportedChip at={reported} />}
+              <MoreMenu
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
                 returnFocusTo={moreButton}
-                title={t('detail.reportTitle')}
-                label={t('detail.report')}
-                note={t('detail.reportNote')}
+                title={data.title}
+                items={[
+                  {
+                    label: t('report.task'),
+                    onSelect: () => {
+                      setMenuOpen(false);
+                      setReport({
+                        type: 'task',
+                        target: data.ulid,
+                        title: t('report.task'),
+                        notTold: t('report.posterWho'),
+                      });
+                    },
+                  },
+                ]}
+              />
+              <ReportSheet
+                report={report}
+                onOpenChange={(open) => !open && setReport(null)}
+                returnFocusTo={moreButton}
+                onSent={(sent) => {
+                  setReported(sent.at);
+                  void navigate('.', { replace: true, state: { toast: reportToast(t, sent) } });
+                }}
               />
             </div>
             {me && <TaskBar task={data} me={me} />}

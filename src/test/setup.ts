@@ -6,6 +6,7 @@ import '@/i18n';
 import { resetCsrfToken } from '@/api/csrf';
 import { forgetPosting } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
+import { forgetReports } from '@/trust/reported';
 
 // Lazy screens load on first use; under a full parallel run that can pass the default 1 s.
 configure({ asyncUtilTimeout: 5000 });
@@ -38,6 +39,7 @@ afterEach(() => {
   resetCsrfToken();
   forgetPosting();
   forgetUploads();
+  forgetReports();
   server.resetHandlers();
   const missed = takeUnhandledRequests();
   if (missed.length > 0) throw new Error(`Requests with no API stand-in: ${missed.join(', ')}`);

@@ -197,13 +197,18 @@ describe('Task detail', () => {
     expect(screen.getByRole('heading', { level: 2, name: taskDetail.title })).toBeVisible();
   });
 
-  test('Report this task from the menu explains where reports go', async () => {
+  test('Report this task from the menu opens the report form; Cancel returns focus', async () => {
     await renderRoute(path);
     await userEvent.click(await screen.findByRole('button', { name: 'More: report this task' }));
-    const sheet = screen.getByRole('dialog', { name: 'This task' });
-    expect(within(sheet).getByText(/Reports are private; the poster isn’t told\./)).toBeVisible();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    const menu = screen.getByRole('dialog', { name: taskDetail.title });
+    expect(within(menu).getByRole('button', { name: 'Report this task' })).toBeVisible();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('button', { name: 'More: report this task' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'More: report this task' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Report this task' }));
+    expect(await screen.findByRole('dialog', { name: 'Report this task' })).toHaveTextContent(
+      'Only our team sees this. The poster isn’t told.',
+    );
   });
 });

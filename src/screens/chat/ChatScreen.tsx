@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { Camera, ImageOff, Lock, MessageCircle, SearchX, Send } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { isApiError, type ApiError } from '@/api/errors';
 import { upload } from '@/api/upload';
@@ -24,6 +24,7 @@ import { useNowUntil } from '@/lib/useNowUntil';
 import { mergeMessage, messagesKey, pollEveryMs, useTaskChannel } from '@/realtime/useTaskChannel';
 import { Avatar } from '@/components/Avatar';
 import { Refused } from '@/screens/task/TaskScreen';
+import { MoreMenu, ReportSheet, reportToast, type ReportTarget } from '@/screens/trust/Report';
 import { taskQuery } from '@/tasks/detail';
 import { firstName, points } from '@/tasks/format';
 import type { ChatMessage, ChatPage, TaskDetail } from '@/tasks/types';
@@ -95,13 +96,20 @@ function Bubble({
   mine,
   other,
   onExpired,
+  onMenu,
 }: {
   message: ChatMessage;
   mine: boolean;
   other: string;
   onExpired: () => void;
+  onMenu?: (bubble: HTMLElement) => void;
 }) {
   const { t } = useTranslation();
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const release = () => {
+    if (press.current) clearTimeout(press.current);
+    press.current = null;
+  };
   if (message.from === 'system') {
     return (
       <li className="my-1 text-center text-[0.8125rem] text-muted">
@@ -112,8 +120,35 @@ function Bubble({
   return (
     <li className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
       <div
+        {...(onMenu && {
+          tabIndex: 0,
+          'aria-haspopup': 'dialog' as const,
+          'aria-description': t('chat.holdToReport'),
+          onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+            event.preventDefault();
+            onMenu(event.currentTarget);
+          },
+          onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+            if (event.pointerType === 'mouse') return;
+            const bubble = event.currentTarget;
+            press.current = setTimeout(() => onMenu(bubble), 500);
+          },
+          onPointerUp: release,
+          onPointerLeave: release,
+          onPointerCancel: release,
+          onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+            if (
+              event.key === 'Enter' ||
+              event.key === 'ContextMenu' ||
+              (event.shiftKey && event.key === 'F10')
+            ) {
+              event.preventDefault();
+              onMenu(event.currentTarget);
+            }
+          },
+        })}
         className={cn(
-          'max-w-[80%] rounded-card px-3 py-2 text-[0.9375rem] break-words whitespace-pre-line',
+          'max-w-[80%] rounded-card px-3 py-2 text-[0.9375rem] break-words whitespace-pre-line select-none',
           mine ? 'bg-pri text-pri-fg' : 'bg-card text-fg ring-1 ring-line',
         )}
       >
@@ -160,6 +195,10 @@ function Conversation({ task }: { task: TaskDetail }) {
   const now = useNowUntil(lockedAt ? Date.parse(lockedAt) : null);
   const closed = !!lockedNow || (!!lockedAt && Date.parse(lockedAt) <= now);
   const owner = useMe()?.ulid ?? null;
+  const navigate = useNavigate();
+  const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
+  const [report, setReport] = useState<ReportTarget | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   const [body, setBody] = useState('');
   const [pending, setPendingState] = useState<Pending[]>([]);
@@ -548,6 +587,14 @@ function Conversation({ task }: { task: TaskDetail }) {
               message={message}
               mine={message.from === me}
               other={other}
+              onMenu={
+                message.from !== me && message.from !== 'system'
+                  ? (bubble) => {
+                      opener.current = bubble;
+                      setMenuFor(message);
+                    }
+                  : undefined
+              }
               onExpired={() => {
                 if (Date.now() - reloadedAt.current < 60_000) return;
                 reloadedAt.current = Date.now();
@@ -704,6 +751,51 @@ function Conversation({ task }: { task: TaskDetail }) {
           )}
         </form>
       )}
+      <MoreMenu
+        open={!!menuFor}
+        onOpenChange={(open) => !open && setMenuFor(null)}
+        returnFocusTo={opener}
+        title={otherUser?.display_name ?? other}
+        items={[
+          {
+            label: t('report.message'),
+            onSelect: () => {
+              if (menuFor)
+                setReport({
+                  type: 'chat_message',
+                  target: menuFor.ulid,
+                  title: t('report.message'),
+                  notTold: other,
+                });
+              setMenuFor(null);
+            },
+          },
+          ...(otherUser
+            ? [
+                {
+                  label: t('report.person', { name: other }),
+                  onSelect: () => {
+                    setReport({
+                      type: 'user',
+                      target: otherUser.ulid,
+                      title: t('report.person', { name: other }),
+                      notTold: other,
+                    });
+                    setMenuFor(null);
+                  },
+                },
+              ]
+            : []),
+        ]}
+      />
+      <ReportSheet
+        report={report}
+        onOpenChange={(open) => !open && setReport(null)}
+        returnFocusTo={opener}
+        onSent={(sent) =>
+          void navigate('.', { replace: true, state: { toast: reportToast(t, sent) } })
+        }
+      />
     </div>
   );
 }

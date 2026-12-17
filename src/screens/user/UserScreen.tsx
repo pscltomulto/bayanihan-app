@@ -2,7 +2,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CircleAlert, Ellipsis, MessageSquare, Star, UserX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { useMe } from '@/auth/session';
 import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
@@ -10,7 +11,14 @@ import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ReportSheet } from '@/screens/task/TaskParts';
+import {
+  MoreMenu,
+  ReportedChip,
+  ReportSheet,
+  reportToast,
+  type ReportTarget,
+} from '@/screens/trust/Report';
+import { reportedAt } from '@/trust/reported';
 import { initials } from '@/tasks/format';
 import { badge, TrustChips } from '@/tasks/TaskCard';
 import type { Page, PublicProfile, Review } from '@/tasks/types';
@@ -59,8 +67,17 @@ function Avatar({
   );
 }
 
-function Reviews({ ulid, count }: { ulid: string; count: number }) {
+function Reviews({
+  ulid,
+  count,
+  onMore,
+}: {
+  ulid: string;
+  count: number;
+  onMore: (review: Review, button: HTMLButtonElement) => void;
+}) {
   const { t } = useTranslation();
+  const me = useMe();
   const list = useInfiniteQuery({
     queryKey: ['ratings', ulid],
     queryFn: ({ pageParam, signal }) =>
@@ -108,6 +125,16 @@ function Reviews({ ulid, count }: { ulid: string; count: number }) {
                           ? t('user.asWorker')
                           : t('user.asPoster')}
                       </span>
+                      {me && review.from.ulid !== me.ulid && (
+                        <button
+                          type="button"
+                          aria-label={t('report.reviewMore', { name: review.from.display_name })}
+                          onClick={(event) => onMore(review, event.currentTarget)}
+                          className="-my-2 ml-auto grid size-11 flex-none place-items-center rounded-full text-muted"
+                        >
+                          <Ellipsis size={18} aria-hidden="true" />
+                        </button>
+                      )}
                     </p>
                     <p
                       className="m-0 mt-1 flex gap-0.5"
@@ -153,7 +180,13 @@ function Reviews({ ulid, count }: { ulid: string; count: number }) {
   );
 }
 
-function Body({ person }: { person: PublicProfile }) {
+function Body({
+  person,
+  onReviewMore,
+}: {
+  person: PublicProfile;
+  onReviewMore: (review: Review, button: HTMLButtonElement) => void;
+}) {
   const { t } = useTranslation();
   const since = monthYear(person.member_since);
   return (
@@ -179,7 +212,7 @@ function Body({ person }: { person: PublicProfile }) {
         </span>
       </p>
       {person.bio && <p className="m-0 mt-3 text-base leading-6 wrap-anywhere">{person.bio}</p>}
-      <Reviews ulid={person.ulid} count={person.rating_count} />
+      <Reviews ulid={person.ulid} count={person.rating_count} onMore={onReviewMore} />
     </>
   );
 }
@@ -192,21 +225,44 @@ export default function UserScreen() {
     queryFn: async ({ signal }) =>
       (await api<{ data: PublicProfile }>(`/users/${encodeURIComponent(ulid)}`, { signal })).data,
   });
-  const [reporting, setReporting] = useState(false);
+  const [menu, setMenu] = useState<'person' | Review | null>(null);
+  const [report, setReport] = useState<ReportTarget | null>(null);
+  const [reported, setReported] = useState(() => reportedAt('user', ulid));
   const more = useRef<HTMLButtonElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const navigate = useNavigate();
+  const me = useMe();
   const data = person.data;
+  const name = data?.display_name ?? '';
+  const reportPerson = (): ReportTarget => ({
+    type: 'user',
+    target: ulid,
+    title: t('report.person', { name }),
+    notTold: name,
+  });
+  const reportReview = (review: Review): ReportTarget => ({
+    type: 'rating',
+    target: review.ulid,
+    title: t('report.review'),
+    notTold: review.from.display_name ?? '',
+  });
 
   return (
     <div className="mx-auto w-full max-w-[600px] pb-6 lg:mx-0 lg:px-2">
       <SubBar
         title={t('user.title')}
         actions={
-          data && (
+          data &&
+          me &&
+          me.ulid !== data.ulid && (
             <button
               ref={more}
               type="button"
               aria-label={t('user.more')}
-              onClick={() => setReporting(true)}
+              onClick={() => {
+                opener.current = more.current;
+                setMenu('person');
+              }}
               className="grid size-11 flex-none place-items-center rounded-full text-fg"
             >
               <Ellipsis size={22} aria-hidden="true" />
@@ -221,15 +277,39 @@ export default function UserScreen() {
             message={t('user.offline', { time: clock(person.dataUpdatedAt) })}
           />
           <div className="px-4 pt-1">
-            <Body person={data} />
+            {reported && <ReportedChip at={reported} />}
+            <Body
+              person={data}
+              onReviewMore={(review, button) => {
+                opener.current = button;
+                setMenu(review);
+              }}
+            />
           </div>
+          <MoreMenu
+            open={!!menu}
+            onOpenChange={(open) => !open && setMenu(null)}
+            returnFocusTo={opener}
+            title={menu === 'person' || !menu ? name : (menu.from.display_name ?? '')}
+            items={[
+              {
+                label:
+                  menu === 'person' || !menu ? t('report.person', { name }) : t('report.review'),
+                onSelect: () => {
+                  setReport(menu === 'person' || !menu ? reportPerson() : reportReview(menu));
+                  setMenu(null);
+                },
+              },
+            ]}
+          />
           <ReportSheet
-            open={reporting}
-            onOpenChange={setReporting}
-            returnFocusTo={more}
-            title={data.display_name ?? ''}
-            label={t('user.report')}
-            note={t('user.reportNote')}
+            report={report}
+            onOpenChange={(open) => !open && setReport(null)}
+            returnFocusTo={opener}
+            onSent={(sent) => {
+              if (report?.type === 'user') setReported(sent.at);
+              void navigate('.', { replace: true, state: { toast: reportToast(t, sent) } });
+            }}
           />
         </>
       ) : person.isPending ? (

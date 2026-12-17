@@ -128,13 +128,18 @@ describe('Public profile', () => {
     );
   });
 
-  test('Report this person from the menu explains where reports go', async () => {
+  test('Report this person from the menu opens the report form; Cancel returns focus', async () => {
     await renderRoute(path);
     await userEvent.click(await screen.findByRole('button', { name: 'More: report this person' }));
-    const sheet = screen.getByRole('dialog', { name: 'Grace L.' });
-    expect(within(sheet).getByText(/Reports are private\./)).toBeVisible();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    const menu = screen.getByRole('dialog', { name: 'Grace L.' });
+    expect(within(menu).getByRole('button', { name: 'Report Grace L.' })).toBeVisible();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('button', { name: 'More: report this person' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'More: report this person' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Report Grace L.' }));
+    expect(await screen.findByRole('dialog', { name: 'Report Grace L.' })).toHaveTextContent(
+      'Only our team sees this. Grace L. isn’t told.',
+    );
   });
 });

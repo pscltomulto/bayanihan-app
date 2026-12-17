@@ -154,7 +154,9 @@ const covered: Record<string, Record<string, Ref[]>> = {
         'another neighbor sees the task without its exact spot, with the API’s own fee',
       ],
     ],
-    'report this task': [[detail, 'Report this task from the menu explains where reports go']],
+    'report this task': [
+      [detail, 'Report this task from the menu opens the report form; Cancel returns focus'],
+    ],
     loading: [[detail, 'loading shows a skeleton']],
     'offline, saved copy': [
       [detail, 'offline, the copy from this visit stays with the time it was saved'],
@@ -208,7 +210,9 @@ const covered: Record<string, Record<string, Ref[]>> = {
         'a real profile shows only public fields, and no reviews yet',
       ],
     ],
-    'report this person': [[user, 'Report this person from the menu explains where reports go']],
+    'report this person': [
+      [user, 'Report this person from the menu opens the report form; Cancel returns focus'],
+    ],
     'offline, saved copy': [[user, 'offline, the copy from this visit stays with its time']],
     'error with retry': [[user, 'an error offers to try again']],
     'not available (404)': [
