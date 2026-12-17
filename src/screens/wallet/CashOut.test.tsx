@@ -115,7 +115,8 @@ describe('Cash out', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.key).toMatch(/^[0-9a-f-]{36}$/);
     expect(sent[0]!.body).toEqual({ points: 1000, payout_account: gcashAccount.ulid });
-    expect(await screen.findByText('₱985')).toBeVisible();
+    const card = await screen.findByRole('region', { name: 'Cash-out' });
+    expect(within(card).getByText('₱985')).toBeVisible();
   });
 
   test('less than the minimum, or more than available, is stopped before review', async () => {
