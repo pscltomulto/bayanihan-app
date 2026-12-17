@@ -143,13 +143,20 @@ describe('app shell', () => {
     expect(first).toHaveTextContent('Skip to main content');
   });
 
-  test.each([
-    ['/wallet', 'Wallet'],
-    ['/notifications', 'Notifications'],
-  ])('%s shows the %s placeholder with no data', async (path, title) => {
-    await renderRoute(path);
-    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByText('This screen is being built.')).toBeInTheDocument();
+  test.each([['/notifications', 'Notifications']])(
+    '%s shows the %s placeholder with no data',
+    async (path, title) => {
+      await renderRoute(path);
+      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+      expect(screen.getByText('This screen is being built.')).toBeInTheDocument();
+    },
+  );
+
+  test('/wallet is the real screen now, with the balance', async () => {
+    await renderRoute('/wallet');
+    expect(screen.getByRole('heading', { level: 1, name: 'Wallet' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Available' })).toBeInTheDocument();
+    expect(screen.queryByText('This screen is being built.')).not.toBeInTheDocument();
   });
 
   test('/my-tasks is the real screen now, with its Posted and Applied tabs', async () => {

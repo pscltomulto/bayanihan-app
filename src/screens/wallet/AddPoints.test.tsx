@@ -30,18 +30,19 @@ function wallet(patch: Partial<typeof walletExample>) {
 }
 
 describe('Add points for a task', () => {
-  test('with cash-in open, the shortfall is filled in and the way back leads to the task', async () => {
-    await renderRoute('/wallet?add=150');
+  test('with cash-in open, the shortfall is filled in and the task is named', async () => {
+    await renderRoute('/wallet/add?amount=150');
     expect(await screen.findByRole('heading', { name: 'Add points' })).toBeVisible();
-    expect(await screen.findByText(/^For your task:/)).toHaveTextContent(
-      'For your task: Clean the roof gutter before the rains needs 150 more pts. We’ll bring you back to it after.',
+    expect(await screen.findByText(/^For your task/)).toHaveTextContent(
+      'For your task Clean the roof gutter before the rains: you need 150 more pts. We’ll bring you back to it.',
     );
+    expect(screen.getByRole('textbox', { name: 'Points to add' })).toHaveValue('150');
     expect(screen.getByText('150 pts · ₱150')).toBeVisible();
-    await userEvent.click(screen.getByRole('link', { name: 'Back to my task' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Post a task · step 3 of 3' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Continue your task?' })).toBeNull();
+    expect(screen.getByRole('button', { name: '150 needed' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Continue to GCash · ₱150' })).toBeEnabled();
   });
 
   test('with cash-in not open, it says so and offers to lower the offer', async () => {
@@ -50,7 +51,7 @@ describe('Add points for a task', () => {
       payments_live: false,
       cash_in: { ...walletExample.cash_in, allowed: false, blocked_reason: 'payments_not_live' },
     });
-    await renderRoute('/wallet?add=150');
+    await renderRoute('/wallet/add?amount=150');
     expect(
       await screen.findByRole('heading', { name: 'Adding points isn’t open yet' }),
     ).toBeVisible();
@@ -64,12 +65,26 @@ describe('Add points for a task', () => {
   });
 
   test('Keep my draft goes home and says how to come back', async () => {
-    wallet({ cash_in: { ...walletExample.cash_in, allowed: false, blocked_reason: 'suspended' } });
-    const { router } = await renderRoute('/wallet?add=150');
-    expect(await screen.findByText('You can’t add points right now.')).toBeVisible();
-    await userEvent.click(screen.getByRole('link', { name: 'Keep my draft' }));
+    wallet({
+      payments_live: false,
+      cash_in: { ...walletExample.cash_in, allowed: false, blocked_reason: 'payments_not_live' },
+    });
+    const { router } = await renderRoute('/wallet/add?amount=150');
+    await userEvent.click(await screen.findByRole('link', { name: 'Keep my draft' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(await screen.findByText('Saved on this phone. Tap + to continue.')).toBeVisible();
+  });
+
+  test('suspended for a task: the suspended screen, with the points safe', async () => {
+    wallet({ cash_in: { ...walletExample.cash_in, allowed: false, blocked_reason: 'suspended' } });
+    await renderRoute('/wallet/add?amount=150');
+    expect(await screen.findByRole('heading', { name: 'Your account is suspended' })).toBeVisible();
+    expect(
+      screen.getByText(
+        'Adding points is off while your account is suspended. Your points are safe.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Wallet' })).toHaveAttribute('href', '/wallet');
   });
 
   test('when the wallet does not load, it can be asked again', async () => {
@@ -88,8 +103,9 @@ describe('Add points for a task', () => {
     expect(await screen.findByText('150 pts · ₱150')).toBeVisible();
   });
 
-  test('without an amount, the wallet is still being built', async () => {
-    await renderRoute('/wallet');
-    expect(await screen.findByText('This screen is being built.')).toBeVisible();
+  test('the old ?add= hand-off opens Add points with the amount', async () => {
+    const { router } = await renderRoute('/wallet?add=150');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/wallet/add'));
+    expect(router.state.location.search).toBe('?amount=150');
   });
 });

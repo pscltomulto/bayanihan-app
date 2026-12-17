@@ -233,7 +233,23 @@ export const routes: RouteObject[] = [
                     lazy: {
                       Component: async () => (await import('@/screens/WalletScreen')).default,
                     },
-                    handle: { title: 'Wallet' },
+                    handle: { title: 'Wallet', ownOfflineBanner: true },
+                  },
+                  {
+                    path: 'wallet/history',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/wallet/HistoryScreen')).default,
+                    },
+                    handle: { title: 'History', sub: true, ownOfflineBanner: true },
+                  },
+                  {
+                    path: 'wallet/add',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/wallet/AddPointsScreen')).default,
+                    },
+                    handle: { title: 'Add points', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: 'me',

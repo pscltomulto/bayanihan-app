@@ -1,5 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { codeSince, logMark } from './otp';
+import { appUrl } from './env';
+import { signInByRequest } from './sign-in';
 
 // Signs in through the screens, accepting the Terms and Privacy notice when asked.
 export async function signInThroughUi(page: Page, number: string) {
@@ -76,4 +78,13 @@ export async function cameraJpeg(page: Page, seed: number) {
     return url.slice(url.indexOf(',') + 1);
   }, seed);
   return Buffer.from(base64, 'base64');
+}
+
+// A browser context signed in as this phone (cookies from a request sign-in), on the app.
+export async function pageAs(browser: Browser, local: string) {
+  const session = await signInByRequest(local);
+  const context = await browser.newContext({ baseURL: appUrl });
+  await context.addCookies((await session.api.storageState()).cookies);
+  const page = await context.newPage();
+  return { page, context, session };
 }

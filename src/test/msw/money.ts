@@ -159,12 +159,12 @@ export const moneyErrors = {
   dailyMax: {
     message: 'You can add up to 20,000 points a day.',
     code: 'LIMIT_REACHED',
-    errors: { limit: 'cash_in_daily_max', left_today: 1250 },
+    errors: { limit: 'cash_in_daily_max', max: 20000 },
   },
   openPayments: {
     message: 'You already have 3 payments waiting.',
     code: 'LIMIT_REACHED',
-    errors: { limit: 'max_pending_cash_ins' },
+    errors: { limit: 'max_pending_cash_ins', max: 3 },
   },
   cashOutDaily: {
     message: 'You can cash out once a day.',

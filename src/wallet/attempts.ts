@@ -36,6 +36,7 @@ export type TrackedCashIn = {
   channel: Channel;
   forTask: boolean;
   created_at?: number;
+  dismissed?: boolean;
 };
 
 const paths: Record<MoneyKind, string> = {

@@ -1,5 +1,7 @@
 import { e164Of, tinker, tinkerJson } from './artisan';
 import { apiEnv } from './env';
+import { seedOpenTask } from './tasks';
+import { pick, seedApplication, startTask, submitProof } from './work';
 
 type Env = Record<string, string>;
 
@@ -119,4 +121,26 @@ export function reportsBy(local: string, env: Env = apiEnv) {
     `$result = App\\Models\\Report::query()->where('reporter_id', ${user(local)}->id)->orderBy('id')->get()->map(fn ($r) => ['type' => $r->reportable_type, 'reason' => $r->reason->value])->values();`,
     env,
   );
+}
+
+// Ana's task taken by Ben up to his proof, through the same services as the API's own endpoints.
+export function seedProofSubmitted(
+  posterLocal: string,
+  workerLocal: string,
+  task: { title?: string; points?: number } = {},
+  env: Env = apiEnv,
+) {
+  const ulid = seedOpenTask(
+    posterLocal,
+    {
+      title: task.title ?? 'Linis ng bakuran sa Calindagan',
+      points: task.points ?? 400,
+      at: 'calindagan',
+    },
+    env,
+  );
+  pick(seedApplication(ulid, workerLocal, { near: 'calindagan' }, env), env);
+  startTask(ulid, workerLocal, 'calindagan', env);
+  submitProof(ulid, workerLocal, env);
+  return ulid;
 }
