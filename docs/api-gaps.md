@@ -1,6 +1,6 @@
 # API gaps for the PWA
 
-Date: 2026-11-27, updated 2026-12-04 by I5. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
+Date: 2026-11-27, updated 2026-12-04 by I5 and 2026-12-17 by I7. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
 
 One deduplicated list of what the backend (`../bayanihan-api`) doesn't do yet that the approved designs need. Sources: the "API gaps found" sections of decisions 0002–0010 and the "What a PWA will need from the API" list in 0001. The screen-by-screen endpoint map is in `design/u9-handoff.html`.
 
@@ -203,6 +203,18 @@ Area: profile · Status: open · From: 0010
 
 **R24. No version on profile edits.** Two phones editing the profile: the last save wins.
 Area: profile · Status: open · From: 0010
+
+**R25. Dispute timers can't be read before a dispute exists.** The Report a problem form says when the worker must answer and when the team decides by adding the API's default `dispute_response_hours` (24) and `dispute_hours` (72) to now; the API exposes neither until the dispute is opened.
+Area: trust · Status: worked around in the design · From: I7
+
+**R26. A statement has no time.** `GET /disputes/{ulid}` gives the opener's side the dispute's `created_at` but nothing for when the other side answered, so the answer shows without a time.
+Area: trust · Status: worked around in the design · From: I7
+
+**R27. Wallet changes aren't broadcast.** A cash-in or cash-out that settles sends nothing live; the app re-reads the payment while the Wallet or its status page is open (every 5 s for two minutes, then every 15 s).
+Area: wallet · Status: worked around in the design · From: I7
+
+**R28. No cash-out preview.** The Wallet gives the cash-out fee but not what the account receives, so the form shows amount minus fee as a preview and the status page shows the API's own `net_amount`.
+Area: wallet · Status: worked around in the design · From: I7
 
 ## Owner calls
 

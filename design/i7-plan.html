@@ -310,7 +310,7 @@ tbody th{color:var(--fg);font-weight:600}
 <p class="small">203 screen states (u9 counts 87 + 98; split finer here, plus "answer lost, check again" on Add points from your decision 0009 #12) and 4 done-when checks. Out of I7, so not in the table: notification rows for ratings, disputes and payments (I8) and the Me screen's wallet row (U8). A test reads this table: any state without a named test fails the build.</p>
 
 <h2 id="deviations">Where the build differs from the mockups</h2>
-<p>Expected now; more are recorded here while building, as in I6.</p>
+<p>D1 to D10 were expected; D11 onward were recorded while building.</p>
 <ul>
 <li><b>D1. A split decision</b> shows Ben's share before the fee and "See the exact amount in your Wallet" (question 1), until the API sends the amounts.</li>
 <li><b>D2. "Visible by {date}"</b> uses 7 days written into the app (question 3).</li>
@@ -322,6 +322,26 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D8. History rows for adding points and cashing out</b> say "Added points" or "Cash out" without the account; tapping opens the details.</li>
 <li><b>D9. Dispute changes other than the decision</b> appear within 15 seconds while the page is open.</li>
 <li><b>D10. Notification rows</b> wait for the notification screen in I8.</li>
+<li><b>D11. No <code>i7-*</code> chunk naming rule.</b> With the 460 KB budget every I7 chunk is precached, so nothing needs leaving out by name, and the rule would have meant editing <code>vite.config.ts</code>.</li>
+<li><b>D12. Test cash-ins are back-dated</b> (a test helper) because a fresh cash-in makes the API hold a cash-out for fraud review.</li>
+<li><b>D13. A 502 from the provider counts as "not sure"</b>: only Check again, with the same key, instead of a new-key Try again. The repeat returns the failed payment, shown as its card, so no second payment page is made.</li>
+<li><b>D14. Add points from a task</b> follows U7 (task named, shortfall chip, suspended screen) in place of I6's hand-off copy.</li>
+<li><b>D15. The recorded daily-limit answer</b> was matched to the real API's shape.</li>
+<li><b>D16. The API's payout-number format 422</b> is proved by request only: the phone checks 09 + 9 digits first and never sends a wrong format.</li>
+<li><b>D17. Cash-out 409s</b> for not enough points, a cooling-down number and a second cash-out today are proved by request: the phone stops all three before sending.</li>
+<li><b>D18. The open-payments limit for adding points</b> is proved by request plus the Wallet's closed form, for the same reason.</li>
+<li><b>D19. After Confirm, the success sheet with stars</b> replaces I6's "is paid" toast.</li>
+<li><b>D20. "You reported this"</b> is kept in memory for the visit only (cleared when the account changes): the API has no "reported by me".</li>
+<li><b>D21. The app's request helper reports the answer's status</b>, so the report form can tell a new report (201) from a repeat (200).</li>
+<li><b>D22. Menus:</b> the poster's ⋯ has no "See Ben's profile" (the person card links it); the worker's ⋯ keeps I6's items and adds Something wrong?.</li>
+<li><b>D23. "What happens next"</b> dates on the problem form come from the API's default timers (24 h, 72 h); see gap R25.</li>
+<li><b>D24. Screen tests of dispute pages</b> run the task channel as polling, so a socket from one test can't leak into the next.</li>
+<li><b>D25. No separate task-dispute address</b>: the task page links straight to <code>/disputes/{ulid}</code>.</li>
+<li><b>D26. The answering side's statement has no time</b> (gap R26).</li>
+<li><b>D27. I6's "Our team is looking at this"</b> is replaced by the U6 notes on both sides of a disputed task.</li>
+<li><b>D28. Rating, report and problem choices are one radio group each</b>: Tab enters the group once and the arrow keys move and choose, as the mockups' Radio Group asks.</li>
+<li><b>D29. Sheets opened from a button return focus to it when closed</b>, Escape included (a fix in the shared sheet).</li>
+<li><b>D30. Payment changes reach an open screen by polling</b> (gap R27), and the cash-out form's "receives" is a preview (gap R28).</li>
 </ul>
 
 <h2 id="gaps">API gaps and what the API needs</h2>
