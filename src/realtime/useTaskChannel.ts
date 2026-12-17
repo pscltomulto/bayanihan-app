@@ -50,6 +50,7 @@ export function refreshTaskViews(client: QueryClient, task: string) {
   void client.invalidateQueries({ queryKey: ['my-tasks'] });
   void client.invalidateQueries({ queryKey: ['my-jobs'] });
   void client.invalidateQueries({ queryKey: ['my-applications'] });
+  void client.invalidateQueries({ queryKey: ['dispute'] });
 }
 
 export function useLiveStatus(channel: string | null): LiveStatus {

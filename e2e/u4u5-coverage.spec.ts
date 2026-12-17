@@ -429,7 +429,9 @@ const covered: Record<string, Record<string, Ref[]>> = {
     'photos sent': [[work, 'proof sent: their report, and nothing to do']],
     completed: [[work, 'completed by the poster: what was received and the card to rate Ana']],
     cancelled: [[work, 'cancelled: no pin, and a way to find another task']],
-    disputed: [[work, 'disputed reads that the team is looking']],
+    disputed: [
+      [work, 'disputed: the worker is told, with the due time, Ana’s side and Give your side'],
+    ],
     'exact spot shown': [
       [
         work,
@@ -492,7 +494,10 @@ const covered: Record<string, Record<string, Ref[]>> = {
     ],
     cancelled: [[work, 'cancelled: the refund in the poster’s own words']],
     disputed: [
-      [work, 'disputed: the poster reads that the team is looking and has nothing to confirm'],
+      [
+        work,
+        'disputed: the poster sees the problem is reported, until when Ben can answer, and nothing to confirm',
+      ],
     ],
     'check-in distance': [
       [work, 'a near check-in reads in metres, unflagged'],

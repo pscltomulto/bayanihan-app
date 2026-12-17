@@ -10,6 +10,7 @@ import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
 import { CancelWork } from './CancelWork';
 import { AutoRelease } from './Checking';
+import { DecidedNote, DisputeNote } from '@/screens/trust/DisputeNote';
 import { PaidSheet, RatingCard } from './Rating';
 import { Photos } from './TaskParts';
 import { WorkDock } from './WorkDock';
@@ -214,6 +215,12 @@ function StatusNote({
   const poster = task.my_role === 'poster';
   const receives = points(task.worker_receives);
   const box = 'mb-3 rounded-card bg-soft px-3 py-2.5 text-[0.9375rem]';
+  if (
+    task.dispute?.status === 'resolved' &&
+    (task.status === 'completed' || task.status === 'cancelled')
+  ) {
+    return <DecidedNote task={task} />;
+  }
   switch (task.status) {
     case 'assigned':
       if (!poster) return null;
@@ -297,7 +304,7 @@ function StatusNote({
         </div>
       );
     case 'disputed':
-      return <p className={box}>{t('work.disputed')}</p>;
+      return <DisputeNote task={task} />;
     case 'cancelled':
       return (
         <div className={box}>

@@ -23,12 +23,10 @@ import { Refused } from '@/screens/task/TaskScreen';
 import { taskQuery } from '@/tasks/detail';
 import { firstName, points } from '@/tasks/format';
 import type { TaskDetail } from '@/tasks/types';
+import { maxPhotosPerSide, statementMax, statementMin } from '@/trust/disputes';
 import type { DisputeReason } from '@/trust/types';
 import { problemUntil } from './problemWindow';
 
-export const statementMin = 10;
-export const statementMax = 1000;
-export const maxDisputePhotos = 4;
 const responseHours = 24;
 const decisionHours = 72;
 const mainReasons: DisputeReason[] = ['not_done', 'poor_quality', 'no_show', 'wrong_task'];
@@ -236,7 +234,7 @@ function Form({ task }: { task: TaskDetail }) {
         <PhotoPicker
           label={t('problem.photos')}
           photos={photos}
-          max={maxDisputePhotos}
+          max={maxPhotosPerSide}
           disabled={sending}
           onChange={(next) => {
             setPhotos(next);

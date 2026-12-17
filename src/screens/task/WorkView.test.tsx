@@ -121,12 +121,21 @@ describe('the worker', () => {
     expect(screen.getByRole('link', { name: 'Find another task' })).toHaveAttribute('href', '/');
   });
 
-  test('disputed reads that the team is looking', async () => {
+  test('disputed: the worker is told, with the due time, Ana’s side and Give your side', async () => {
     given(workerTask('disputed'));
     await renderRoute(path);
-    expect(
-      await screen.findByText('Our team is looking at this. The points are on hold.'),
-    ).toBeVisible();
+    const note = await screen.findByRole('region', { name: 'Ana reported a problem' });
+    expect(note).toHaveTextContent('Your 380 pts are on hold until our team decides.');
+    expect(note).toHaveTextContent(/Your side is due 16 Jan, 10:15 AM\d+ h \d+ m left/);
+    const theirs = await screen.findByRole('region', { name: 'Ana’s side' });
+    expect(theirs).toHaveTextContent(
+      'Ana’s sideNot doneKalahati lang ng bakuran ang nalinis. Naiwan pa ang mga dahon sa likod.',
+    );
+    expect(screen.getByRole('link', { name: 'Give your side' })).toHaveAttribute(
+      'href',
+      '/disputes/01JC4D1SPVTE00000000000D01/respond',
+    );
+    expect(screen.getByText('Late answers are still read until the decision.')).toBeVisible();
   });
 });
 
@@ -218,12 +227,18 @@ describe('the poster', () => {
     ).toBeVisible();
   });
 
-  test('disputed: the poster reads that the team is looking and has nothing to confirm', async () => {
+  test('disputed: the poster sees the problem is reported, until when Ben can answer, and nothing to confirm', async () => {
     given(posterWorkTask('disputed'));
     await renderRoute(path);
-    expect(
-      await screen.findByText('Our team is looking at this. The points are on hold.'),
-    ).toBeVisible();
+    const note = await screen.findByRole('region', { name: 'You reported a problem' });
+    expect(note).toHaveTextContent(
+      'The 400 pts stay held until our team decides. Automatic payment is off.',
+    );
+    expect(note).toHaveTextContent(/Ben can answer until 16 Jan, 10:15 AM · \d+ h \d+ m left/);
+    expect(within(note).getByRole('link', { name: 'See the problem' })).toHaveAttribute(
+      'href',
+      '/disputes/01JC4D1SPVTE00000000000D01',
+    );
     expect(screen.queryByRole('button', { name: /^Confirm and pay/ })).not.toBeInTheDocument();
   });
 

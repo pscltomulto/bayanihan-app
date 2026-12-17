@@ -247,7 +247,7 @@ describe('the automatic payment countdown', () => {
   test('is gone once the task is no longer waiting', async () => {
     given(posterWorkTask('disputed'));
     await renderRoute(path);
-    await screen.findByText('Our team is looking at this. The points are on hold.');
+    await screen.findByRole('region', { name: 'You reported a problem' });
     expect(screen.queryByRole('region', { name: /paid automatically/ })).not.toBeInTheDocument();
   });
 });
