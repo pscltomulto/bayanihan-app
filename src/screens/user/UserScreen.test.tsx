@@ -64,6 +64,58 @@ describe('Public profile', () => {
     expect(seen[1]!.searchParams.get('cursor')).toBe('r2');
   });
 
+  test('a 422 on the next cursor: Try again starts the reviews over without it', async () => {
+    let refused = false;
+    const seen = ratings((url) => {
+      if (url.searchParams.get('cursor') && !refused) {
+        refused = true;
+        return HttpResponse.json(
+          { message: 'x', code: 'VALIDATION_FAILED', errors: { cursor: ['Invalid cursor.'] } },
+          { status: 422 },
+        );
+      }
+      return HttpResponse.json({
+        data: reviewsExample.slice(0, 2),
+        meta: { next_cursor: 'r2', per_page: 2 },
+      });
+    });
+    await renderRoute(path);
+    expect(await screen.findAllByRole('article')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Show more reviews' }));
+    const failed = await screen.findByRole('alert');
+    expect(failed).toHaveTextContent('We couldn’t load reviews.');
+    expect(screen.queryByRole('button', { name: 'Show more reviews' })).toBeNull();
+    await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(seen).toHaveLength(3));
+    expect(seen[2]!.searchParams.get('cursor')).toBeNull();
+    expect(await screen.findAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('a 429 on the reviews counts down, then offers Try again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      ratings(() =>
+        HttpResponse.json(
+          { message: 'x', code: 'TOO_MANY_REQUESTS', errors: {} },
+          { status: 429, headers: { 'Retry-After': '60' } },
+        ),
+      );
+      await renderRoute(path);
+      const wait = await screen.findByText(
+        (_, element) =>
+          element?.getAttribute('role') === 'status' &&
+          /^Too many requests/.test(element.textContent ?? ''),
+      );
+      expect(wait).toHaveTextContent(/^Too many requests\. Try again in [01]:\d\d\.$/);
+      expect(screen.queryByRole('article')).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t load reviews.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('no reviews yet says when they come', async () => {
     ratings(() => HttpResponse.json({ data: [], meta: { next_cursor: null, per_page: 20 } }));
     server.use(

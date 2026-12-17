@@ -667,6 +667,8 @@ export const en = {
     stars: 'Rated {{stars}} of 5',
     more_reviews: 'Show more reviews',
     loadingMore: 'Loading more reviews',
+    reviewsFailed: 'We couldn’t load reviews.',
+    reviewsTooMany: 'Too many requests. Try again in <time/>.',
     noneTitle: 'No reviews yet',
     none: 'Reviews show here after a finished task, once both sides rate or a week passes.',
     offline: 'Saved at {{time}}.',
@@ -1409,6 +1411,9 @@ export const en = {
     closed: 'Rating for this task has closed. It was open until {{when}}.',
     already: 'You already rated this task on {{when}}. Ratings can’t be changed.',
     blocked: 'Some words in your comment aren’t allowed. Change them and send again.',
+    notNow: 'This task can’t be rated now. Only a finished task can be rated.',
+    suspended:
+      'Your account is suspended, so you can’t send ratings. You can still read your tasks.',
     tooMany: 'Too many tries. Try again in <time/>. Your stars and comment are kept.',
     offline: 'You’re offline. Your rating is kept here; send it when you’re back.',
     failed: 'We couldn’t send your rating. Try again; your stars and comment are kept.',

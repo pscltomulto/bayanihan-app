@@ -128,8 +128,15 @@ export function RatingSheet({
   const closed = isApiError(refusal, 'RATING_CLOSED');
   const already = isApiError(refusal, 'ALREADY_RATED');
   const blocked = isApiError(refusal, 'CONTENT_BLOCKED');
-  const final = closed || already;
-  const errors = (refusal?.errors ?? {}) as { rate_until?: string; rated_at?: string };
+  const notNow = isApiError(refusal, 'INVALID_TRANSITION');
+  const suspended = isApiError(refusal, 'ACCOUNT_SUSPENDED');
+  const final = closed || already || notNow || suspended;
+  const errors = (refusal?.errors ?? {}) as {
+    rate_until?: string;
+    rated_at?: string;
+    stars?: string[];
+  };
+  const starsError = refusal?.status === 422 && !blocked ? errors.stars?.[0] : undefined;
 
   return (
     <Sheet open={open} onOpenChange={(next) => !send.isPending && onOpenChange(next)}>
@@ -157,9 +164,13 @@ export function RatingSheet({
                 ? t('rating.closed', {
                     when: sentAt(errors.rate_until ?? task.rating?.rate_until ?? ''),
                   })
-                : t('rating.already', {
-                    when: sentAt(errors.rated_at ?? new Date().toISOString()),
-                  })}
+                : already
+                  ? t('rating.already', {
+                      when: sentAt(errors.rated_at ?? new Date().toISOString()),
+                    })
+                  : suspended
+                    ? t('rating.suspended')
+                    : t('rating.notNow')}
             </p>
             <button
               type="button"
@@ -204,6 +215,11 @@ export function RatingSheet({
             {blocked && (
               <p role="alert" className="m-0 mt-2 text-[0.875rem] font-semibold text-bad-ink">
                 {t('rating.blocked')}
+              </p>
+            )}
+            {starsError && (
+              <p role="alert" className="m-0 mt-2 text-[0.875rem] font-semibold text-bad-ink">
+                {starsError}
               </p>
             )}
             {wait > 0 && (

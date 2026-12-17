@@ -184,6 +184,73 @@ describe('Rating each other', () => {
     expect(comment).toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('while sending, the button says so and waits', async () => {
+    given(posterWorkTask('completed'));
+    let answer: (response: Response) => void = () => undefined;
+    const bodies = rates(() => new Promise<Response>((resolve) => (answer = resolve)) as never);
+    await renderRoute(path);
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+    const sending = await within(sheet).findByRole('button', { name: 'Sending…' });
+    expect(sending).toBeDisabled();
+    await userEvent.click(sending);
+    expect(bodies).toHaveLength(1);
+    answer(HttpResponse.json({ data: rating({ stars: 4 }) }, { status: 201 }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test.each([
+    [
+      'INVALID_TRANSITION',
+      { status: 'cancelled' },
+      'This task can’t be rated now. Only a finished task can be rated.',
+    ],
+    [
+      'ACCOUNT_SUSPENDED',
+      {},
+      'Your account is suspended, so you can’t send ratings. You can still read your tasks.',
+    ],
+  ])('a %s refusal says why, with only Close', async (code, errors, words) => {
+    given(posterWorkTask('completed'));
+    rates(() =>
+      HttpResponse.json(
+        { message: 'x', code, errors },
+        { status: code === 'ACCOUNT_SUSPENDED' ? 403 : 409 },
+      ),
+    );
+    await renderRoute(path);
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole('radio', { name: '3 of 5: Okay' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(words);
+    expect(within(sheet).queryByRole('button', { name: 'Send rating' })).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('a 422 on the stars shows the API’s words and keeps the sheet open', async () => {
+    given(posterWorkTask('completed'));
+    rates(() =>
+      HttpResponse.json(
+        {
+          message: 'x',
+          code: 'VALIDATION_FAILED',
+          errors: { stars: ['The stars must be between 1 and 5.'] },
+        },
+        { status: 422 },
+      ),
+    );
+    await renderRoute(path);
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole('radio', { name: '5 of 5: Great' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      'The stars must be between 1 and 5.',
+    );
+    expect(within(sheet).getByRole('button', { name: 'Send rating' })).toBeVisible();
+  });
+
   test('a 429 counts down and keeps the stars and comment', async () => {
     given(posterWorkTask('completed'));
     rates(() =>

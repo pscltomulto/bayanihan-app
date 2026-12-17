@@ -1,11 +1,12 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, Ellipsis, MessageSquare, Star, UserX } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useMe } from '@/auth/session';
 import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
+import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
@@ -67,6 +68,36 @@ function Avatar({
   );
 }
 
+function ReviewsFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const throttled = isApiError(error, 'TOO_MANY_REQUESTS') ? error : null;
+  const until = useMemo(
+    () => (throttled ? deadlineIn(throttled.retryAfter ?? 60) : null),
+    [throttled],
+  );
+  const left = useCountdown(until);
+  if (left > 0) {
+    return (
+      <p role="status" className="m-0 py-3 text-center text-[0.875rem] text-warn-ink">
+        <Trans
+          i18nKey="user.reviewsTooMany"
+          components={{
+            time: <span className="font-semibold tabular-nums">{formatCountdown(left)}</span>,
+          }}
+        />
+      </p>
+    );
+  }
+  return (
+    <div role="alert" className="grid justify-items-center py-3">
+      <p className="m-0 text-[0.875rem] text-muted">{t('user.reviewsFailed')}</p>
+      <button type="button" onClick={onRetry} className="mt-1 min-h-11 font-bold text-pri-ink">
+        {t('common.tryAgain')}
+      </button>
+    </div>
+  );
+}
+
 function Reviews({
   ulid,
   count,
@@ -88,7 +119,10 @@ function Reviews({
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor,
   });
+  const client = useQueryClient();
   const reviews = list.data?.pages.flatMap((page) => page.data) ?? [];
+  // Try again starts the list over, so a cursor the API refused (422) is not sent again.
+  const retry = () => void client.resetQueries({ queryKey: ['ratings', ulid], exact: true });
 
   return (
     <section aria-labelledby="reviews-title" className="mt-4">
@@ -101,7 +135,9 @@ function Reviews({
             <span key={index} className="h-20 rounded-card bg-soft" />
           ))}
         </div>
-      ) : reviews.length === 0 && !list.isError ? (
+      ) : list.isError && reviews.length === 0 ? (
+        <ReviewsFailed error={list.error} onRetry={retry} />
+      ) : reviews.length === 0 ? (
         <StateBlock
           icon={<MessageSquare size={26} aria-hidden="true" />}
           tone="neutral"
@@ -165,7 +201,8 @@ function Reviews({
               {t('user.loadingMore')}
             </p>
           )}
-          {list.hasNextPage && !list.isFetchingNextPage && (
+          {list.isFetchNextPageError && <ReviewsFailed error={list.error} onRetry={retry} />}
+          {list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError && (
             <button
               type="button"
               onClick={() => void list.fetchNextPage()}
