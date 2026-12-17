@@ -13,6 +13,8 @@ import { refreshTaskViews } from '@/realtime/useTaskChannel';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { points } from '@/tasks/format';
+import { useNowUntil } from '@/lib/useNowUntil';
+import { problemUntil } from '@/screens/trust/problemWindow';
 import type { PaidState } from './Rating';
 import type { PartyTask } from './WorkView';
 
@@ -84,6 +86,8 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
   const [notQuite, setNotQuite] = useState(false);
   const [hold, setHold] = useState(false);
   const [lost, setLost] = useState(false);
+  const now = useNowUntil(task.auto_release_at ? Date.parse(task.auto_release_at) : null);
+  const until = problemUntil(task, now);
 
   const confirm = useMutation({
     mutationFn: () =>
@@ -219,8 +223,19 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
               />
             </p>
           )}
-          <p className="m-0 mt-4 font-semibold">{t('confirm.report')}</p>
-          <p className="m-0 text-[0.8125rem] text-muted">{t('confirm.reportNote')}</p>
+          {until && (
+            <>
+              <Link
+                to={`/tasks/${task.ulid}/problem`}
+                className="mt-4 flex min-h-12 w-full items-center justify-center rounded-control border border-line-strong bg-card font-bold text-bad-ink"
+              >
+                {t('confirm.report')}
+              </Link>
+              <p className="m-0 mt-1 text-center text-[0.8125rem] text-muted">
+                {t('confirm.reportNote', { points: points(task.points), when: sentAt(until) })}
+              </p>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </>

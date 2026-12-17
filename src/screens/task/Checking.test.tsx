@@ -203,7 +203,13 @@ describe('Not quite done?', () => {
     expect(sheet).toHaveTextContent(
       'Ben is still paid automatically on 16 Jan, 9:40 AM unless you confirm or report a problem first.',
     );
-    expect(sheet).toHaveTextContent('Report a problem · next update');
+    expect(within(sheet).getByRole('link', { name: 'Report a problem' })).toHaveAttribute(
+      'href',
+      `/tasks/${workUlid}/problem`,
+    );
+    expect(sheet).toHaveTextContent(
+      'Holds the 400 pts while our team looks. Until 16 Jan, 9:40 AM.',
+    );
   });
 });
 

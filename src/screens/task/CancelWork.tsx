@@ -15,6 +15,9 @@ import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { refreshTaskViews } from '@/realtime/useTaskChannel';
 import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { points } from '@/tasks/format';
+import { problemUntil } from '@/screens/trust/problemWindow';
+import { ReportSheet, reportToast, type ReportTarget } from '@/screens/trust/Report';
+import { SomethingWrong } from '@/screens/trust/SomethingWrong';
 import type { PartyTask } from './WorkView';
 
 type Dialog = 'ask' | 'agree' | 'noStart' | 'started' | null;
@@ -50,7 +53,11 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
   const now = useNowUntil(
     request?.cooldown_until ? Date.parse(request.cooldown_until) : null,
     noStartAt ? Date.parse(noStartAt) : null,
+    task.auto_release_at ? Date.parse(task.auto_release_at) : null,
   );
+  const until = problemUntil(task, now);
+  const [wrong, setWrong] = useState(false);
+  const [report, setReport] = useState<ReportTarget | null>(null);
   const assigned = task.status === 'assigned';
   const mine = assigned && request?.requested_by === me;
   const theirs = assigned && !!request?.requested_by && request.requested_by !== me;
@@ -182,14 +189,35 @@ export function CancelWork({ task, other }: { task: PartyTask; other: string }) 
                   </Link>
                 </DropdownMenu.Item>
               )}
-              <DropdownMenu.Item disabled className={item}>
-                {t('cancelWork.report')}
-              </DropdownMenu.Item>
+              {poster && until !== false && (
+                <DropdownMenu.Item asChild className={item}>
+                  <Link to={`/tasks/${task.ulid}/problem`}>
+                    {until
+                      ? t('cancelWork.problemUntil', { when: sentAt(until) })
+                      : t('cancelWork.problem')}
+                  </Link>
+                </DropdownMenu.Item>
+              )}
+              {!poster && (
+                <DropdownMenu.Item onSelect={() => setWrong(true)} className={item}>
+                  {t('wrong.title')}
+                </DropdownMenu.Item>
+              )}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
 
+      {!poster && (
+        <SomethingWrong task={task} open={wrong} onOpenChange={setWrong} onReport={setReport} />
+      )}
+      <ReportSheet
+        report={report}
+        onOpenChange={(open) => !open && setReport(null)}
+        onSent={(sent) =>
+          void navigate('.', { replace: true, state: { toast: reportToast(t, sent) } })
+        }
+      />
       {notice && <Notice>{notice}</Notice>}
       {!dialog && decisions.notice}
       {!online && (mine || theirs) && (

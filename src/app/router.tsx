@@ -194,6 +194,13 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Send photos of the work', sub: true, ownOfflineBanner: true },
                   },
                   {
+                    path: 'tasks/:ulid/problem',
+                    lazy: {
+                      Component: () => ulidOnly(import('@/screens/trust/ProblemScreen')),
+                    },
+                    handle: { title: 'Report a problem', sub: true, ownOfflineBanner: true },
+                  },
+                  {
                     path: 'tasks/:ulid/applicants',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/applicants/ApplicantsScreen')),
