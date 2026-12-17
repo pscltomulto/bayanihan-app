@@ -268,6 +268,28 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Add payout account', sub: true },
                   },
                   {
+                    path: 'wallet/cash-out',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/wallet/CashOutScreen')).default,
+                    },
+                    handle: { title: 'Cash out', sub: true },
+                  },
+                  {
+                    path: 'wallet/cash-outs/:ulid',
+                    lazy: {
+                      Component: () => ulidOnly(import('@/screens/wallet/CashOutStatusScreen')),
+                    },
+                    handle: { title: 'Cash-out', sub: true, ownOfflineBanner: true },
+                  },
+                  {
+                    path: 'wallet/cash-ins/:ulid',
+                    lazy: {
+                      Component: () => ulidOnly(import('@/screens/wallet/CashInStatusScreen')),
+                    },
+                    handle: { title: 'Adding points', sub: true, ownOfflineBanner: true },
+                  },
+                  {
                     path: 'me',
                     lazy: { Component: async () => (await import('@/screens/MeScreen')).default },
                     handle: { title: 'Me', ownOfflineBanner: true },

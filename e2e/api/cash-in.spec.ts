@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
 import { phone } from '../support/api/phones';
 import { pageAs } from '../support/api/ui';
+import { setTier } from '../support/api/work';
 import {
   cashInCountByKey,
   cashInsFor,
@@ -94,4 +96,79 @@ test('the payment page closes unpaid: the card says so and offers to start again
     '/wallet/add',
   );
   expect(walletBuckets(carla).available).toBe(0);
+});
+
+test('an aborted answer, a reload and Check again leave one cash-in for the key', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const erin = phone(42, 3);
+  createCompleteUser(erin);
+  const { page, context } = await pageAs(browser, erin);
+  const keys: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/wallet/cash-ins')) {
+      keys.push(request.headers()['idempotency-key'] ?? '');
+    }
+  });
+  await page.route('**/api/v1/wallet/cash-ins', async (route) => {
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await page.goto('/wallet/add');
+  await page.getByRole('button', { name: 'Continue to GCash · ₱500' }).click();
+  await expect(page.getByRole('alert')).toContainText('We couldn’t hear back from Bayanihan.');
+  await page.unroute('**/api/v1/wallet/cash-ins');
+  await page.reload();
+  const popup = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await popup;
+  await expect(page.getByText('Adding 500 pts · waiting for GCash')).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+  expect(cashInCountByKey(keys[0]!)).toBe(1);
+  expect(cashInsFor(erin)).toHaveLength(1);
+});
+
+test('three open payments: the wallet closes adding, and a fourth is the real LIMIT_REACHED', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const fay = phone(42, 4);
+  createCompleteUser(fay);
+  const { page, session } = await pageAs(browser, fay);
+  const create = () =>
+    session.api.post('wallet/cash-ins', {
+      headers: { 'X-CSRF-TOKEN': session.csrf, 'Idempotency-Key': randomUUID() },
+      data: { points: 100, channel: 'gcash' },
+    });
+  for (let i = 0; i < 3; i += 1) {
+    const created = await create();
+    expect(created.status(), await created.text()).toBe(201);
+  }
+  const fourth = await create();
+  expect(fourth.status()).toBe(409);
+  expect(((await fourth.json()) as { errors: { limit?: string } }).errors.limit).toBe(
+    'max_pending_cash_ins',
+  );
+  await page.goto('/wallet/add');
+  await expect(
+    page.getByRole('heading', { name: 'You can’t add more points right now' }),
+  ).toBeVisible();
+  expect(cashInsFor(fay)).toHaveLength(3);
+});
+
+test('a profile that is not finished meets the real TIER_TOO_LOW', async ({ browser }) => {
+  const gil = phone(42, 5);
+  createCompleteUser(gil);
+  setTier(gil, 0);
+  const { page, session } = await pageAs(browser, gil);
+  await page.goto('/wallet/add');
+  await expect(page.getByRole('heading', { name: 'Finish your profile first' })).toBeVisible();
+  const refused = await session.api.post('wallet/cash-ins', {
+    headers: { 'X-CSRF-TOKEN': session.csrf, 'Idempotency-Key': randomUUID() },
+    data: { points: 100, channel: 'gcash' },
+  });
+  expect(refused.status()).toBe(403);
+  expect(((await refused.json()) as { code: string }).code).toBe('TIER_TOO_LOW');
 });

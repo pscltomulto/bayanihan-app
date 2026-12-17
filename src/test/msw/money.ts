@@ -19,8 +19,8 @@ export const gcashAccount: PayoutAccount = {
   channel: 'gcash',
   account_number_masked: '•••• 4567',
   is_default: true,
-  usable_from: '2027-01-10T02:00:00Z',
-  created_at: '2027-01-09T02:00:00Z',
+  usable_from: '2026-11-13T02:00:00Z',
+  created_at: '2026-11-12T02:00:00Z',
 };
 
 export const mayaAccount: PayoutAccount = {
