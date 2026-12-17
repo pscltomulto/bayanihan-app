@@ -336,11 +336,13 @@ const covered: Record<string, Record<string, Ref[]>> = {
     'photo proof off': [[when, 'photo proof is on by default and can be turned off']],
   },
   'Add points': {
+    // I7 replaced the link back with the paid toast's "Back to your task" (U7), so two tests cover it.
     'cash-in open': [
       [
         'src/screens/wallet/AddPoints.test.tsx',
-        'with cash-in open, the shortfall is filled in and the way back leads to the task',
+        'with cash-in open, the shortfall is filled in and the task is named',
       ],
+      ['src/screens/wallet/CashIn.test.tsx', 'paid for a task: the toast goes back to the task'],
     ],
     'cash-in not open': [
       [
