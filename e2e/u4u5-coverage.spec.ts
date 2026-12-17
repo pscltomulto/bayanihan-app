@@ -427,7 +427,7 @@ const covered: Record<string, Record<string, Ref[]>> = {
       [actions, 'sends the before photos and one check-in, then the page reads Started'],
     ],
     'photos sent': [[work, 'proof sent: their report, and nothing to do']],
-    completed: [[work, 'completed by the poster: what was received and the rating placeholder']],
+    completed: [[work, 'completed by the poster: what was received and the card to rate Ana']],
     cancelled: [[work, 'cancelled: no pin, and a way to find another task']],
     disputed: [[work, 'disputed reads that the team is looking']],
     'exact spot shown': [

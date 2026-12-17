@@ -108,6 +108,7 @@ type Stamps = Partial<
     | 'completed_at'
     | 'completed_by'
     | 'dispute'
+    | 'rating'
   >
 >;
 
@@ -124,6 +125,7 @@ const stamps: Partial<Record<TaskStatus, Stamps>> = {
     auto_release_at: '2027-01-16T01:40:00Z',
     completed_at: '2027-01-15T03:05:00Z',
     completed_by: 'poster',
+    rating: { mine: null, theirs: null, can_rate: true, rate_until: '2027-01-29T03:05:00Z' },
   },
   disputed: {
     started_at: '2027-01-14T23:10:00Z',

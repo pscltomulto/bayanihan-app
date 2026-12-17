@@ -892,7 +892,6 @@ export const en = {
     autoWorker:
       'Paid automatically on <time>{{when}}</time>. You received {{receives}} pts · ₱{{receives}}.',
     locksAgain: 'The exact spot locks again 7 days after the task ended.',
-    rate: 'Rate {{name}} · next update',
     disputed: 'Our team is looking at this. The points are on hold.',
     cancelledPoster:
       'Cancelled on <time>{{when}}</time>. {{points}} pts · ₱{{points}} are back in your available balance.',

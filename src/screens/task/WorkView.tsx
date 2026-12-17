@@ -10,6 +10,7 @@ import { Money, TrustChips } from '@/tasks/TaskCard';
 import type { PosterTask, TaskStatus, UserBlock, WorkerTask } from '@/tasks/types';
 import { CancelWork } from './CancelWork';
 import { AutoRelease } from './Checking';
+import { PaidSheet, RatingCard } from './Rating';
 import { Photos } from './TaskParts';
 import { WorkDock } from './WorkDock';
 
@@ -293,7 +294,6 @@ function StatusNote({
           {!poster && task.location && (
             <p className="m-0 mt-1 text-[0.8125rem] text-muted">{t('work.locksAgain')}</p>
           )}
-          <p className="m-0 mt-2 text-[0.875rem] text-muted">{t('work.rate', { name: other })}</p>
         </div>
       );
     case 'disputed':
@@ -374,6 +374,8 @@ export function WorkView({
       </p>
       <StatusNote task={task} other={other} onPhotoExpired={expired} />
       <Person label={poster ? t('work.yourWorker') : t('work.postedBy')} user={otherUser} />
+      <RatingCard task={task} other={other} />
+      <PaidSheet task={task} other={other} />
       <ExactSpot task={task} other={other} />
       <WorkDock task={task} other={other} />
     </div>

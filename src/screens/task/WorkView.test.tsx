@@ -93,7 +93,7 @@ describe('the worker', () => {
     expect(screen.getByText('Nothing to do. Ana checks your photos.')).toBeVisible();
   });
 
-  test('completed by the poster: what was received and the rating placeholder', async () => {
+  test('completed by the poster: what was received and the card to rate Ana', async () => {
     given(workerTask('completed'));
     await renderRoute(path);
     expect(
@@ -102,7 +102,11 @@ describe('the worker', () => {
       ),
     ).toBeVisible();
     expect((await steps()).now).toBeNull();
-    expect(screen.getByText('Rate Ana · next update')).toBeVisible();
+    const card = screen.getByRole('region', { name: 'How was working with Ana?' });
+    expect(card).toHaveTextContent(
+      /^How was working with Ana\?Rate by 29 Jan, 11:05 AM\. Ana sees your stars only after rating you too, or after 22 Jan, 11:05 AM\./,
+    );
+    expect(within(card).getByRole('button', { name: 'Rate Ana' })).toBeVisible();
   });
 
   test('cancelled: no pin, and a way to find another task', async () => {

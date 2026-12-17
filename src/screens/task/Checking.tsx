@@ -5,7 +5,6 @@ import { Link, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import type { ToastState } from '@/components/shell/Toast';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -14,6 +13,7 @@ import { refreshTaskViews } from '@/realtime/useTaskChannel';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { useDecisionWait } from '@/components/forms/useDecisionWait';
 import { points } from '@/tasks/format';
+import type { PaidState } from './Rating';
 import type { PartyTask } from './WorkView';
 
 const lastHoursMs = 2 * 3_600_000;
@@ -94,13 +94,16 @@ export function ConfirmDock({ task, other }: { task: PartyTask; other: string })
       setOpen(false);
       refreshTaskViews(client, task.ulid);
       void client.invalidateQueries({ queryKey: ['wallet'] });
-      const toast: ToastState = {
-        toast:
-          data.completed_by === 'system'
-            ? t('confirm.already')
-            : t('confirm.paid', { name: other, receives: points(data.worker_receives) }),
+      // The success sheet on the task page replaces the I6 toast (U6 decision 1).
+      const state: PaidState = {
+        justPaid: {
+          auto: data.completed_by === 'system',
+          receives: data.worker_receives,
+          fee: data.fee,
+          rating: data.rating ?? null,
+        },
       };
-      void navigate('.', { replace: true, state: toast });
+      void navigate('.', { replace: true, state });
     },
     onError: (error) => {
       if (isApiError(error, 'TOO_MANY_REQUESTS')) return decisions.refuse(error);

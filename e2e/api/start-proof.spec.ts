@@ -165,7 +165,9 @@ test('done when: a real confirm pays once, the ledger group sums to 0, and a sec
   await expect(dialog).toContainText('Held for this task400 pts · ₱400');
   await expect(dialog).toContainText(/receives380 pts · ₱380/);
   await dialog.getByRole('button', { name: 'Confirm and pay' }).click();
-  await expect(page.getByText(/^\S+ has been paid 380 pts\.$/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^\S+ is paid$/ })).toContainText(
+    /380 pts went to \S+\. The 20 pts fee went to Bayanihan\./,
+  );
   expect(taskState(task).status).toBe('completed');
   expect(walletOf(ben).available).toBe(before.available + 380);
 

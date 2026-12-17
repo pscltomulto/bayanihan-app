@@ -58,7 +58,9 @@ describe('Confirm and pay', () => {
     expect(dialog).toHaveTextContent('Fee (5%, min ₱10)20 pts');
     expect(dialog).toHaveTextContent('Ben receives380 pts · ₱380');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm and pay' }));
-    expect(await screen.findByText('Ben has been paid 380 pts.')).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Ben is paid' })).toHaveTextContent(
+      '380 pts went to Ben. The 20 pts fee went to Bayanihan.',
+    );
     expect(calls()).toBe(1);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Confirm and pay Ben' })).not.toBeInTheDocument(),
@@ -87,7 +89,9 @@ describe('Confirm and pay', () => {
     );
     expect(within(dialog).getByRole('button', { name: 'Not yet' })).toBeDisabled();
     release();
-    expect(await screen.findByText('Ben has been paid 380 pts.')).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Ben is paid' })).toHaveTextContent(
+      '380 pts went to Ben. The 20 pts fee went to Bayanihan.',
+    );
   });
 
   test('already paid automatically: the 200 says so, nothing more', async () => {
@@ -97,7 +101,9 @@ describe('Confirm and pay', () => {
     );
     const { user, dialog } = await openSheet();
     await user.click(within(dialog).getByRole('button', { name: 'Confirm and pay' }));
-    expect(await screen.findByText('This was already paid automatically.')).toBeVisible();
+    expect(
+      await screen.findByRole('dialog', { name: 'This was already paid automatically' }),
+    ).toBeVisible();
   });
 
   test('a 409 while a problem report is open says the task is on hold', async () => {
@@ -136,7 +142,9 @@ describe('Confirm and pay', () => {
       ),
     );
     await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Ben has been paid 380 pts.')).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Ben is paid' })).toHaveTextContent(
+      '380 pts went to Ben. The 20 pts fee went to Bayanihan.',
+    );
     expect(calls).toBe(2);
   });
 
