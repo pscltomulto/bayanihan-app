@@ -121,8 +121,8 @@ export function ledgerProblems(env: Env = apiEnv) {
 }
 
 export function payoutAccountsOf(local: string, env: Env = apiEnv) {
-  return tinkerJson<{ ulid: string; is_default: boolean }[]>(
-    `$result = App\\Models\\PayoutAccount::query()->where('user_id', ${user(local)}->id)->orderBy('id')->get()->map(fn ($a) => ['ulid' => $a->ulid, 'is_default' => (bool) $a->is_default])->values();`,
+  return tinkerJson<{ ulid: string; is_default: boolean; channel: string }[]>(
+    `$result = App\\Models\\PayoutAccount::query()->where('user_id', ${user(local)}->id)->orderBy('id')->get()->map(fn ($a) => ['ulid' => $a->ulid, 'is_default' => (bool) $a->is_default, 'channel' => $a->channel->value])->values();`,
     env,
   );
 }

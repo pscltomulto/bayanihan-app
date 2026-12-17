@@ -252,6 +252,22 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Add points', sub: true, ownOfflineBanner: true },
                   },
                   {
+                    path: 'wallet/accounts',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/wallet/PayoutAccountsScreen')).default,
+                    },
+                    handle: { title: 'Payout accounts', sub: true, ownOfflineBanner: true },
+                  },
+                  {
+                    path: 'wallet/accounts/new',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/wallet/AddPayoutAccountScreen')).default,
+                    },
+                    handle: { title: 'Add payout account', sub: true },
+                  },
+                  {
                     path: 'me',
                     lazy: { Component: async () => (await import('@/screens/MeScreen')).default },
                     handle: { title: 'Me', ownOfflineBanner: true },
