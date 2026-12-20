@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { memoryStore, setDraftStore } from '@/post/draft';
 import { apiUrl } from '@/test/msw/handlers';
 import {
@@ -290,6 +290,33 @@ describe('Cash-out status', () => {
     titles.forEach((title, index) =>
       expect(steps[index]!.querySelector('.font-semibold')!.textContent).toMatch(title),
     );
+  });
+
+  test.each([
+    ['a 500', 500, taskErrors.serverError],
+    ['a 404', 404, taskErrors.notFound],
+    ['a 429', 429, { message: 'x', code: 'TOO_MANY_REQUESTS', errors: {} }],
+  ])('stops asking after %s', async (_, code, error) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-outs/:ulid'), () => {
+          asked += 1;
+          return asked === 1
+            ? HttpResponse.json({ data: cashOut({ status: 'processing' }) })
+            : HttpResponse.json(error, { status: code });
+        }),
+      );
+      await renderRoute(`/wallet/cash-outs/${cashOutUlid}`);
+      await screen.findByRole('region', { name: 'Cash-out' });
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      await waitFor(() => expect(asked).toBe(2));
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('paid says when and where', async () => {

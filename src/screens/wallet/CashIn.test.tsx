@@ -356,6 +356,54 @@ describe('Waiting for the payment on Wallet', () => {
     expect(screen.getByRole('link', { name: 'Go to Wallet' })).toHaveAttribute('href', '/wallet');
   });
 
+  test('the status page asks every 5 s for two minutes, then every 15 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-ins/:ulid'), () => {
+          asked += 1;
+          return HttpResponse.json({ data: cashIn() });
+        }),
+      );
+      await renderRoute(`/wallet/cash-ins/01JC4CASH1N000000000000C91`);
+      await screen.findByText('Waiting for GCash');
+      await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
+      const before = asked;
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(asked - before).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test.each([
+    ['a 500', 500, taskErrors.serverError],
+    ['a 403', 403, { message: 'x', code: 'FORBIDDEN', errors: {} }],
+    ['a 429', 429, moneyErrors.tooMany],
+  ])('the status page stops asking after %s', async (_, status, error) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-ins/:ulid'), () => {
+          asked += 1;
+          return asked === 1
+            ? HttpResponse.json({ data: cashIn() })
+            : HttpResponse.json(error, { status });
+        }),
+      );
+      await renderRoute(`/wallet/cash-ins/01JC4CASH1N000000000000C91`);
+      await screen.findByText('Waiting for GCash');
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      await waitFor(() => expect(asked).toBe(2));
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('paid: a toast, the new balance, and the card is gone', async () => {
     await tracked();
     let paid = false;

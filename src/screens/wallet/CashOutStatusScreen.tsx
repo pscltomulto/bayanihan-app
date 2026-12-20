@@ -168,7 +168,10 @@ export default function CashOutStatusScreen() {
   const cashOut = useQuery({
     ...cashOutQuery(ulid),
     refetchInterval: (query) =>
-      query.state.data && ['paid', 'refunded'].includes(query.state.data.status) ? false : pollMs,
+      query.state.error ||
+      (query.state.data && ['paid', 'refunded'].includes(query.state.data.status))
+        ? false
+        : pollMs,
   });
 
   let body: ReactNode;

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, SearchX } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
@@ -24,10 +24,11 @@ const tones: Record<CashInStatus, string> = {
 export default function CashInStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
+  const [startedAt] = useState(Date.now);
   const cashIn = useQuery({
     ...cashInQuery(ulid),
     refetchInterval: (query) =>
-      pollEvery(query.state.data, query.state.dataUpdatedAt, query.state.dataUpdatedAt),
+      query.state.error ? false : pollEvery(query.state.data, startedAt),
   });
 
   let body: ReactNode;
