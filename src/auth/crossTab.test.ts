@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 import * as realtime from '@/realtime/connect';
 import { meExample } from '@/test/msw/fixtures';
+import { rememberReport, reportedAt } from '@/trust/reported';
 import { announceAccount, watchAccount } from './crossTab';
 import { meQuery } from './session';
 
@@ -38,6 +39,14 @@ test('a sign-out elsewhere clears this tab too', async () => {
   announceAccount(null);
   await heard();
   expect(client.getQueryData(['task', '01JC4TSK00000000000000T001'])).toBeUndefined();
+});
+
+test('another account elsewhere also forgets this visit’s “You reported this” chips', async () => {
+  signedInTab();
+  rememberReport('task', '01JC4TSK00000000000000T001', '2027-01-15T02:00:00Z');
+  announceAccount('01JC4USR0000000000000OTHER');
+  await heard();
+  expect(reportedAt('task', '01JC4TSK00000000000000T001')).toBeUndefined();
 });
 
 test('the same account signing in again elsewhere changes nothing here', async () => {

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { disconnectRealtime } from '@/realtime/connect';
+import { forgetReports } from '@/trust/reported';
 import { meQuery } from './session';
 
 const channelName = 'bayanihan-auth';
@@ -22,6 +23,7 @@ export function watchAccount(client: QueryClient) {
     const user = event.data?.user ?? null;
     if (user === (client.getQueryData(meQuery.queryKey)?.ulid ?? null)) return;
     disconnectRealtime();
+    forgetReports();
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
     void client.invalidateQueries({ queryKey: meQuery.queryKey });
   };
