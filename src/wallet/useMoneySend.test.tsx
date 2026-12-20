@@ -97,3 +97,28 @@ test('a second press while the first send is on its way sends nothing', async ()
   });
   expect(keys).toHaveLength(1);
 });
+
+test('after a switch, the new account’s first press is sent even while the old account’s send is out', async () => {
+  answerCashOuts(async () => {
+    await delay(200);
+    return HttpResponse.json({ data: cashOut() }, { status: 201 });
+  });
+  const hook = renderSend(ana);
+  await waitFor(() => expect(hook.result.current.loaded).toBe(true));
+  let first!: Promise<unknown>;
+  act(() => {
+    first = hook.result.current.start(body);
+  });
+  hook.rerender({ account: ben });
+  await waitFor(() => expect(hook.result.current.loaded).toBe(true));
+  let second!: Promise<unknown>;
+  act(() => {
+    second = hook.result.current.start(body);
+  });
+  await waitFor(() => expect(keys).toHaveLength(2));
+  await act(async () => {
+    await first;
+    expect(await second).toMatchObject({ ulid: cashOut().ulid });
+  });
+  expect(await openAttempt(ben, 'cash_out')).toBeUndefined();
+});

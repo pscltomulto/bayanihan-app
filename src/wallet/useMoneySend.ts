@@ -32,7 +32,8 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
   const [problem, setProblem] = useState<Problem | null>(null);
   const [shownFor, setShownFor] = useState(account);
   const current = useRef(account);
-  const inFlight = useRef(false);
+  // The account whose send is out; another account's press is never held up by it.
+  const inFlight = useRef<string | null>(null);
 
   // Another tab can switch the account under an open form; nothing of the old account may stay usable.
   if (shownFor !== account) {
@@ -71,13 +72,13 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
   const wait = useCountdown(until);
 
   async function send(sentFor: string, request: Promise<SendResult<K>>) {
-    inFlight.current = true;
+    inFlight.current = sentFor;
     setSending(true);
     try {
       const result = await request;
       return sentFor === current.current ? settle(result) : null;
     } finally {
-      inFlight.current = false;
+      if (inFlight.current === sentFor) inFlight.current = null;
     }
   }
 
@@ -121,12 +122,14 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
     wait,
     clearProblem: () => setProblem(null),
     start(body: Bodies[K], options: { forTask?: boolean } = {}) {
-      if (!account || inFlight.current) return Promise.resolve(null);
+      if (!account || inFlight.current === account) return Promise.resolve(null);
       setProblem(null);
       return send(account, startAttempt(account, kind, body, options));
     },
     again() {
-      if (!attempt || attempt.account !== account || inFlight.current) return Promise.resolve(null);
+      if (!attempt || attempt.account !== account || inFlight.current === account) {
+        return Promise.resolve(null);
+      }
       return send(account, retryAttempt(attempt));
     },
   };
