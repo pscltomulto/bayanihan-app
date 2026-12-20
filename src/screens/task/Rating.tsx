@@ -141,6 +141,7 @@ export function RatingSheet({
     stars?: string[];
   };
   const starsError = refusal?.status === 422 && !blocked ? errors.stars?.[0] : undefined;
+  const unknown = !!refusal && !throttled && !final && !blocked && !starsError;
 
   return (
     <Sheet open={open} onOpenChange={(next) => !send.isPending && onOpenChange(next)}>
@@ -244,6 +245,11 @@ export function RatingSheet({
             {failed && (
               <p role="alert" className="m-0 mt-2 text-[0.875rem] font-semibold text-bad-ink">
                 {t('rating.failed')}
+              </p>
+            )}
+            {unknown && (
+              <p role="alert" className="m-0 mt-2 text-[0.875rem] font-semibold text-bad-ink">
+                {t('rating.refused')}
               </p>
             )}
             {!online && (

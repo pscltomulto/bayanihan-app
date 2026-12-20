@@ -162,6 +162,32 @@ describe('Report this task', () => {
     );
   });
 
+  test.each([
+    ['a 403', 403, { message: 'x', code: 'FORBIDDEN', errors: {} }],
+    [
+      'a 422 on the reason',
+      422,
+      { message: 'x', code: 'VALIDATION_FAILED', errors: { reason: ['Pick a reason.'] } },
+    ],
+    [
+      'a 422 on the details',
+      422,
+      { message: 'x', code: 'VALIDATION_FAILED', errors: { details: ['Too long.'] } },
+    ],
+  ])(
+    '%s it doesn’t know says the report wasn’t sent and keeps the form',
+    async (_, status, error) => {
+      reports(() => HttpResponse.json(error, { status }));
+      const sheet = await openTaskReport();
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Spam' }));
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Send report' }));
+      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+        'We couldn’t send this report. Your reason and details are kept.',
+      );
+      expect(within(sheet).getByRole('button', { name: 'Send report' })).toBeVisible();
+    },
+  );
+
   test('offline: the button says why and sends nothing', async () => {
     const bodies = reports((body) => sent(body));
     const sheet = await openTaskReport();

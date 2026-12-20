@@ -1417,6 +1417,7 @@ export const en = {
     tooMany: 'Too many tries. Try again in <time/>. Your stars and comment are kept.',
     offline: 'You’re offline. Your rating is kept here; send it when you’re back.',
     failed: 'We couldn’t send your rating. Try again; your stars and comment are kept.',
+    refused: 'We couldn’t send this rating. Your stars and comment are kept.',
     yours: 'Your rating for {{name}}',
     youRated: 'You rated {{name}}',
     theyRated: '{{name}} rated you',
@@ -1629,6 +1630,7 @@ export const en = {
     tooMany:
       'You’ve sent a lot of reports. Try again in <time/>. Your reason and details are kept.',
     failed: 'We couldn’t send your report. Check your connection and try again.',
+    refused: 'We couldn’t send this report. Your reason and details are kept.',
     offline: 'You’re offline. Reports need a connection.',
     reviewMore: 'More: report this review by {{name}}',
   },

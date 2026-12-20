@@ -251,6 +251,29 @@ describe('Rating each other', () => {
     expect(within(sheet).getByRole('button', { name: 'Send rating' })).toBeVisible();
   });
 
+  test.each([
+    ['a 403', 403, { message: 'x', code: 'FORBIDDEN', errors: {} }],
+    [
+      'a 422 on the comment',
+      422,
+      { message: 'x', code: 'VALIDATION_FAILED', errors: { comment: ['Too long.'] } },
+    ],
+  ])(
+    '%s it doesn’t know says the rating wasn’t sent and keeps the sheet',
+    async (_, status, error) => {
+      given(posterWorkTask('completed'));
+      rates(() => HttpResponse.json(error, { status }));
+      await renderRoute(path);
+      const sheet = await openSheet();
+      await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+      expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+        'We couldn’t send this rating. Your stars and comment are kept.',
+      );
+      expect(within(sheet).getByRole('button', { name: 'Send rating' })).toBeVisible();
+    },
+  );
+
   test('a 429 counts down and keeps the stars and comment', async () => {
     given(posterWorkTask('completed'));
     rates(() =>

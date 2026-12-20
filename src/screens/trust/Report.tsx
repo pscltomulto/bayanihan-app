@@ -300,6 +300,11 @@ function ReportForm({
           {t('report.failed')}
         </p>
       )}
+      {refusal && !throttled && (
+        <p role="alert" className="m-0 mt-2 text-[0.875rem] font-semibold text-bad-ink">
+          {t('report.refused')}
+        </p>
+      )}
       {!online && <p className="m-0 mt-2 text-[0.875rem] text-muted">{t('report.offline')}</p>}
       <button
         type="submit"
