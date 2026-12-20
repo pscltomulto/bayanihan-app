@@ -8,7 +8,7 @@ import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { cn } from '@/lib/utils';
 import { points } from '@/tasks/format';
-import { cashInQuery } from '@/wallet/queries';
+import { cashInQuery, pollAfterError } from '@/wallet/queries';
 import type { CashInStatus } from '@/wallet/types';
 import { pollEvery } from './CashInCards';
 import { card, weekdayDayTime } from './parts';
@@ -27,7 +27,9 @@ export default function CashInStatusScreen() {
   const cashIn = useQuery({
     ...cashInQuery(ulid),
     refetchInterval: (query) =>
-      query.state.error ? false : pollEvery(query.state.data, startedAt),
+      query.state.error
+        ? pollAfterError(query.state.error, query.state.errorUpdateCount)
+        : pollEvery(query.state.data, startedAt),
   });
 
   let body: ReactNode;

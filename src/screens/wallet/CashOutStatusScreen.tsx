@@ -11,7 +11,7 @@ import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { points } from '@/tasks/format';
-import { cashOutQuery } from '@/wallet/queries';
+import { cashOutQuery, pollAfterError } from '@/wallet/queries';
 import type { CashOut, CashOutStatus } from '@/wallet/types';
 import { card, peso, weekdayDayTime } from './parts';
 
@@ -168,10 +168,11 @@ export default function CashOutStatusScreen() {
   const cashOut = useQuery({
     ...cashOutQuery(ulid),
     refetchInterval: (query) =>
-      query.state.error ||
-      (query.state.data && ['paid', 'refunded'].includes(query.state.data.status))
-        ? false
-        : pollMs,
+      query.state.error
+        ? pollAfterError(query.state.error, query.state.errorUpdateCount)
+        : query.state.data && ['paid', 'refunded'].includes(query.state.data.status)
+          ? false
+          : pollMs,
   });
 
   let body: ReactNode;

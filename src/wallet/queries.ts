@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { isApiError } from '@/api/errors';
 import type { Page, Wallet } from '@/tasks/types';
 import type { CashIn, CashOut, HistoryKind, HistoryRow, PayoutAccount } from './types';
 
@@ -64,4 +65,10 @@ export function rowLink(row: HistoryRow) {
   if (row.cash_out) return `/wallet/cash-outs/${row.cash_out.ulid}`;
   if (row.task) return `/tasks/${row.task.ulid}`;
   return null;
+}
+
+// A status page gives up only on answers that won't change; a server or connection failure is asked again, more slowly.
+export function pollAfterError(error: unknown, errors: number) {
+  if (isApiError(error) && [403, 404, 429].includes(error.status)) return false;
+  return Math.min(30_000 * 2 ** Math.max(0, errors - 1), 5 * 60_000);
 }

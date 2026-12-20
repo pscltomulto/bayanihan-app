@@ -307,7 +307,7 @@ describe('Cash-out status', () => {
   });
 
   test.each([
-    ['a 500', 500, taskErrors.serverError],
+    ['a 403', 403, { message: 'x', code: 'FORBIDDEN', errors: {} }],
     ['a 404', 404, taskErrors.notFound],
     ['a 429', 429, { message: 'x', code: 'TOO_MANY_REQUESTS', errors: {} }],
   ])('stops asking after %s', async (_, code, error) => {
@@ -328,6 +328,33 @@ describe('Cash-out status', () => {
       await waitFor(() => expect(asked).toBe(2));
       await act(() => vi.advanceTimersByTimeAsync(120_000));
       expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a 500 makes it wait longer, then it keeps asking', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-outs/:ulid'), () => {
+          asked += 1;
+          return asked === 2
+            ? HttpResponse.json(taskErrors.serverError, { status: 500 })
+            : HttpResponse.json({ data: cashOut({ status: 'processing' }) });
+        }),
+      );
+      await renderRoute(`/wallet/cash-outs/${cashOutUlid}`);
+      await screen.findByRole('region', { name: 'Cash-out' });
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      await waitFor(() => expect(asked).toBe(2));
+      await act(() => vi.advanceTimersByTimeAsync(25_000));
+      expect(asked).toBe(2);
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(asked).toBe(3);
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(asked).toBe(4);
     } finally {
       vi.useRealTimers();
     }

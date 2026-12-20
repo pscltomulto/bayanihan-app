@@ -417,8 +417,8 @@ describe('Waiting for the payment on Wallet', () => {
   });
 
   test.each([
-    ['a 500', 500, taskErrors.serverError],
     ['a 403', 403, { message: 'x', code: 'FORBIDDEN', errors: {} }],
+    ['a 404', 404, { message: 'x', code: 'NOT_FOUND', errors: {} }],
     ['a 429', 429, moneyErrors.tooMany],
   ])('the status page stops asking after %s', async (_, status, error) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -438,6 +438,39 @@ describe('Waiting for the payment on Wallet', () => {
       await waitFor(() => expect(asked).toBe(2));
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test.each([
+    ['a 500', 1, () => HttpResponse.json(taskErrors.serverError, { status: 500 })],
+    ['a 502 without a code', 1, () => new HttpResponse('Bad gateway', { status: 502 })],
+  ])('the status page waits longer after %s, then keeps asking', async (_, tries, failure) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let asked = 0;
+      server.use(
+        http.get(apiUrl('/wallet/cash-ins/:ulid'), () => {
+          asked += 1;
+          return asked >= 2 && asked < 2 + tries
+            ? failure()
+            : HttpResponse.json({ data: cashIn() });
+        }),
+      );
+      await renderRoute(`/wallet/cash-ins/01JC4CASH1N000000000000C91`);
+      await screen.findByText('Waiting for GCash');
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      const afterFailure = asked;
+      expect(afterFailure).toBe(1 + tries);
+      // The failure came at about 5 s: nothing until 30 s after it, then every 5 s again.
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(asked).toBe(afterFailure);
+      await act(() => vi.advanceTimersByTimeAsync(7_000));
+      expect(asked).toBe(afterFailure + 1);
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(asked).toBe(afterFailure + 2);
     } finally {
       vi.useRealTimers();
     }
