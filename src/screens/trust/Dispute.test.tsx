@@ -269,6 +269,31 @@ describe('The dispute page', () => {
     }
   });
 
+  test('a photo that fails to prepare with a plain error says so, and nothing is sent', async () => {
+    given(posterWorkTask('disputed'));
+    const sent = posting(`/disputes/${disputeUlid}/evidence`, () =>
+      HttpResponse.json({ data: dispute() }),
+    );
+    const failed = Promise.reject(new Error('decode failed'));
+    failed.catch(() => undefined);
+    compressing.until = failed;
+    const user = userEvent.setup();
+    try {
+      await renderRoute(page);
+      const input = (await screen.findByText('Add photos · 3 left'))
+        .closest('label')!
+        .querySelector('input')!;
+      await user.upload(input, new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'That photo is over 5 MB or not a photo. Pick a smaller one (jpg, png or webp).',
+      );
+      expect(screen.getByText('Add photos · 3 left')).toBeVisible();
+      expect(sent).toEqual([]);
+    } finally {
+      compressing.until = Promise.resolve();
+    }
+  });
+
   test('an expired photo link re-reads the dispute once and offers Tap to reload', async () => {
     let reads = 0;
     server.use(
