@@ -7,7 +7,7 @@ import { cashIn, cashOut, moneyErrors } from '@/test/msw/money';
 import { server } from '@/test/msw/server';
 import { taskErrors } from '@/test/msw/tasks';
 import {
-  forgetAttempts,
+  keepMoneyOf,
   moneyTimeout,
   openAttempt,
   retryAttempt,
@@ -197,7 +197,22 @@ describe('money attempts', () => {
     expect(await trackedCashIns(ben)).toHaveLength(1);
   });
 
-  test('a cash-in that is answered is tracked until it settles; sign-out forgets everything', async () => {
+  test('keeping one account’s money records drops every other account’s, and keeps its own', async () => {
+    answerCashOuts(() => HttpResponse.error());
+    await startAttempt(ben, 'cash_out', body);
+    await startAttempt(ana, 'cash_out', body);
+    await trackCashIn(ana, { ulid: cashIn().ulid, points: 500, channel: 'gcash', forTask: false });
+    await trackCashIn(ben, { ulid: cashIn().ulid, points: 500, channel: 'gcash', forTask: false });
+    await keepMoneyOf(ben);
+    expect((await openAttempt(ben, 'cash_out'))?.key).toBe(seen[0]!.key);
+    expect(await trackedCashIns(ben)).toHaveLength(1);
+    expect(await openAttempt(ana, 'cash_out')).toBeUndefined();
+    expect(await trackedCashIns(ana)).toEqual([]);
+    await keepMoneyOf(null);
+    expect(await openAttempt(ben, 'cash_out')).toBeUndefined();
+  });
+
+  test('a cash-in that is answered is tracked until it settles', async () => {
     server.use(
       http.post(apiUrl('/wallet/cash-ins'), () =>
         HttpResponse.json({ data: cashIn() }, { status: 201 }),
@@ -218,7 +233,7 @@ describe('money attempts', () => {
         forTask: true,
       }),
     ]);
-    await forgetAttempts();
+    await keepMoneyOf(null);
     expect(await trackedCashIns(ben)).toEqual([]);
   });
 });

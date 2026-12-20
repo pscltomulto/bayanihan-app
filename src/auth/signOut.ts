@@ -8,7 +8,7 @@ import { forgetReports } from '@/trust/reported';
 import { forgetUploads } from '@/post/uploads';
 import { disconnectRealtime } from '@/realtime/connect';
 import { forgetPosition } from '@/tasks/feed';
-import { forgetAttempts } from '@/wallet/attempts';
+import { keepMoneyOf, moneyRecordsOf } from '@/wallet/attempts';
 import { announceAccount } from './crossTab';
 import { forgetDevice } from './keep';
 import { meQuery } from './session';
@@ -33,8 +33,11 @@ export async function signOut(client: QueryClient) {
   forgetUploads();
   forgetPosition();
   disconnectRealtime();
-  await (keep ? discardOtherDrafts(user!) : clearDrafts()).catch(() => undefined);
-  await forgetAttempts();
+  // Money keys are never dropped here: Check again must still work after signing back in.
+  await (keep ? discardOtherDrafts(user!) : clearDrafts(user && moneyRecordsOf(user))).catch(
+    () => undefined,
+  );
+  await keepMoneyOf(user ?? null);
   try {
     await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
   } catch (error) {

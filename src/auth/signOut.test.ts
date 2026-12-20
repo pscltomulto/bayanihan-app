@@ -2,7 +2,15 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import type { Me } from '@/api/types';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { emptyDraft, loadDraft, memoryStore, saveDraft, setDraftStore } from '@/post/draft';
+import {
+  emptyDraft,
+  loadDraft,
+  memoryStore,
+  readRecord,
+  saveDraft,
+  setDraftStore,
+  writeRecord,
+} from '@/post/draft';
 import { locate, nearRemembered, rememberNear, usePosition } from '@/tasks/feed';
 import { mockGeolocation, removeGeolocation } from '@/test/geo';
 import { apiUrl } from '@/test/msw/handlers';
@@ -97,6 +105,52 @@ describe('a post of mine that may have gone through', () => {
     expect((await loadDraft('ana'))?.key).toBe('kept-key');
     expect(await loadDraft('ben')).toBeUndefined();
     expect(wasSignedIn()).toBe(false);
+  });
+});
+
+describe('money of mine that may have gone through', () => {
+  const ana = '01JC4ANA0RSANT0S0000000AN1';
+  const ben = '01JC4BEN0S0RA0000000000BN1';
+  const attempt = { kind: 'cash_out', key: 'cash-out-key', state: 'unconfirmed' };
+  const cashIns = [{ ulid: '01JC4CASH1N000000000000C01', points: 500 }];
+
+  async function signedInAsAna() {
+    const client = createQueryClient();
+    const me: Me = { ...meExample, ulid: ana };
+    client.setQueryData(meQuery.queryKey, me);
+    await writeRecord(`money:${ana}:cash_out`, attempt);
+    await writeRecord(`money:${ana}:cash-ins`, cashIns);
+    await writeRecord(`money:${ben}:cash_out`, { ...attempt, key: 'ben-key' });
+    return client;
+  }
+
+  async function money() {
+    return {
+      attempt: await readRecord(`money:${ana}:cash_out`),
+      cashIns: await readRecord(`money:${ana}:cash-ins`),
+      ben: await readRecord(`money:${ben}:cash_out`),
+    };
+  }
+
+  const kept = { attempt, cashIns, ben: undefined };
+
+  test('keeps its key and tracked cash-ins while the sign-out is on its way and after it is answered', async () => {
+    let seen: unknown;
+    server.use(
+      http.delete(apiUrl('/auth/token'), async () => {
+        seen = await money();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await act(async () => signOut(await signedInAsAna()));
+    expect(seen).toEqual(kept);
+    expect(await money()).toEqual(kept);
+  });
+
+  test('keeps them when the sign-out never reaches the API', async () => {
+    server.use(http.delete(apiUrl('/auth/token'), () => HttpResponse.error()));
+    await expect(signOut(await signedInAsAna())).rejects.toThrow();
+    expect(await money()).toEqual(kept);
   });
 });
 

@@ -256,9 +256,10 @@ export async function discardDraft(user: string) {
   await (await usable()).remove(id(user));
 }
 
-export async function clearDrafts() {
+export async function clearDrafts(except?: string) {
   releaseKey();
-  await (await usable()).clear();
+  if (!except) return (await usable()).clear();
+  await removeRecords('', (name) => !name.startsWith(except));
 }
 
 // Other records kept beside the drafts (money attempts), in the same store so clearing it on sign-out clears them.
@@ -270,9 +271,11 @@ export async function writeRecord(name: string, value: unknown) {
   await (await usable()).put(name, value as StoredDraft);
 }
 
-export async function removeRecords(prefix: string) {
+export async function removeRecords(prefix: string, also: (name: string) => boolean = () => true) {
   const drafts = await usable();
-  for (const key of await drafts.keys()) if (key.startsWith(prefix)) await drafts.remove(key);
+  for (const key of await drafts.keys()) {
+    if (key.startsWith(prefix) && also(key)) await drafts.remove(key);
+  }
 }
 
 // Something worth resuming: anything typed, picked or found.

@@ -84,8 +84,14 @@ export async function untrackCashIn(account: string, ulid: string) {
   ).catch(() => undefined);
 }
 
-export async function forgetAttempts() {
-  await removeRecords('money:').catch(() => undefined);
+export const moneyRecordsOf = (account: string) => `money:${account}:`;
+
+// Only the account on the phone keeps its money records: a key it may already have used must survive a sign-out.
+export async function keepMoneyOf(account: string | null) {
+  await removeRecords(
+    'money:',
+    (name) => !account || !name.startsWith(moneyRecordsOf(account)),
+  ).catch(() => undefined);
 }
 
 function isUnconfirmed(error: unknown) {
