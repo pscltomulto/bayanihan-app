@@ -342,6 +342,11 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D28. Rating, report and problem choices are one radio group each</b>: Tab enters the group once and the arrow keys move and choose, as the mockups' Radio Group asks.</li>
 <li><b>D29. Sheets opened from a button return focus to it when closed</b>, Escape included (a fix in the shared sheet).</li>
 <li><b>D30. Payment changes reach an open screen by polling</b> (gap R27), and the cash-out form's "receives" is a preview (gap R28).</li>
+<li><b>D31. Signing out keeps the account's own money keys on the phone.</b> An unconfirmed, sending or throttled cash-in or cash-out and the tracked cash-ins stay through the sign-out, whether it succeeds or fails, so Check again still sends the same key after signing back in. Nothing else of the account stays, and no warning is shown because nothing is lost. Signing in as another account drops them (and that account cannot use them anyway).</li>
+<li><b>D32. A 419 or 401 on a money send is unconfirmed</b>, like a 5xx: the key is kept for Check again, because an earlier send with that key may have arrived.</li>
+<li><b>D33. The paid-for-task toast reads the balance from a fresh wallet read</b>; if that read fails, the toast says only how many points were added.</li>
+<li><b>D34. A cash-in still pending after polling stops</b> (5 minutes past its page's expiry) is shown as a closed payment page, which says late payments still arrive.</li>
+<li><b>D35. A finished task's header says "paid"</b> for the poster, matching the Paid step, including a split decided by our team.</li>
 </ul>
 
 <h2 id="gaps">API gaps and what the API needs</h2>
