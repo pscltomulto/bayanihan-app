@@ -91,6 +91,8 @@ export async function forgetAttempts() {
 function isUnconfirmed(error: unknown) {
   if (!isApiError(error)) return true;
   if (error.kind === 'network') return true;
+  // A stale token (419) or an ended session (401) says nothing about whether an earlier send with this key arrived.
+  if (error.status === 419 || error.status === 401) return true;
   return error.status >= 500 && error.code !== 'PAYMENTS_NOT_LIVE';
 }
 

@@ -85,6 +85,32 @@ describe('money attempts', () => {
     },
   );
 
+  test.each([
+    [
+      'a 419 (stale CSRF token)',
+      419,
+      { message: 'CSRF token mismatch.', code: 'CSRF_MISMATCH', errors: {} },
+    ],
+    [
+      'a 401 (session ended)',
+      401,
+      { message: 'Unauthenticated.', code: 'UNAUTHENTICATED', errors: {} },
+    ],
+  ])(
+    '%s on a money send is unconfirmed: the key is kept and Check again sends it again',
+    async (_, status, error) => {
+      answerCashOuts(() => HttpResponse.json(error, { status }));
+      const first = await startAttempt(ben, 'cash_out', body);
+      expect(first.outcome).toBe('unconfirmed');
+      if (first.outcome !== 'unconfirmed') return;
+      expect(seen).toHaveLength(1);
+      expect((await openAttempt(ben, 'cash_out'))?.key).toBe(seen[0]!.key);
+      answerCashOuts(() => HttpResponse.json({ data: cashOut() }, { status: 201 }));
+      expect((await retryAttempt(first.attempt)).outcome).toBe('done');
+      expect(seen[1]).toEqual(seen[0]);
+    },
+  );
+
   test('a 429 keeps the attempt, and pressing again sends the same key and body', async () => {
     answerCashOuts(() =>
       HttpResponse.json(moneyErrors.tooMany, { status: 429, headers: { 'Retry-After': '42' } }),
