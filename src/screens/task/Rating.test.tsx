@@ -163,6 +163,28 @@ describe('Rating each other', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  test.each(['RATING_CLOSED', 'ALREADY_RATED'])(
+    'a %s refusal reads the task again so the card catches up',
+    async (code) => {
+      given(posterWorkTask('completed'));
+      let reads = 0;
+      server.use(
+        http.get(apiUrl(`/tasks/${workUlid}`), () => {
+          reads += 1;
+          return HttpResponse.json({ data: posterWorkTask('completed') });
+        }),
+      );
+      rates(() => HttpResponse.json({ message: 'x', code, errors: {} }, { status: 409 }));
+      await renderRoute(path);
+      const sheet = await openSheet();
+      const before = reads;
+      await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+      await within(sheet).findByRole('alert');
+      await waitFor(() => expect(reads).toBeGreaterThan(before));
+    },
+  );
+
   test('blocked words keep the comment and mark it', async () => {
     given(posterWorkTask('completed'));
     rates(() =>

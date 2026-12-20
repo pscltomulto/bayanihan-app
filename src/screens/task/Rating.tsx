@@ -126,6 +126,9 @@ export function RatingSheet({
     onError: (error) => {
       if (isApiError(error) && error.kind === 'http') setRefusal(error);
       else setFailed(true);
+      if (isApiError(error, 'RATING_CLOSED') || isApiError(error, 'ALREADY_RATED')) {
+        refreshTaskViews(client, task.ulid);
+      }
     },
   });
 
