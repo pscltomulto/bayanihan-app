@@ -11,9 +11,13 @@ import { renderRoute } from '@/test/renderRoute';
 import type { TaskDetail } from '@/tasks/types';
 import type { Dispute } from '@/trust/types';
 
+const compressing = vi.hoisted(() => ({ until: Promise.resolve() }));
+
 vi.mock('@/lib/image/compress', () => ({
-  prepareImage: (file: File) =>
-    Promise.resolve(new File([file], 'photo.jpg', { type: 'image/jpeg' })),
+  prepareImage: async (file: File) => {
+    await compressing.until;
+    return new File([file], 'photo.jpg', { type: 'image/jpeg' });
+  },
 }));
 
 vi.mock('@/realtime/useTaskChannel', async (original) => ({
@@ -226,6 +230,43 @@ describe('The dispute page', () => {
     expect(
       await screen.findByText('Each side can add at most 4 photos; you have 4.'),
     ).toBeVisible();
+  });
+
+  test('more photos than fit: the extra ones are left out and the page says so; nothing can be picked while preparing', async () => {
+    const state = given(posterWorkTask('disputed'));
+    const sent = posting(`/disputes/${disputeUlid}/evidence`, () => {
+      state.dispute = dispute({
+        evidence: { poster: [1, 2, 3, 4].map((n) => evidence('P', n)), worker: [] },
+      });
+      return HttpResponse.json({ data: state.dispute });
+    });
+    let prepared: () => void = () => undefined;
+    compressing.until = new Promise<void>((resolve) => (prepared = resolve));
+    const user = userEvent.setup();
+    try {
+      await renderRoute(page);
+      const input = (await screen.findByText('Add photos · 3 left'))
+        .closest('label')!
+        .querySelector('input')!;
+      await user.upload(
+        input,
+        ['a', 'b', 'c', 'd', 'e'].map(
+          (name) => new File(['x'], `${name}.jpg`, { type: 'image/jpeg' }),
+        ),
+      );
+      expect(await screen.findByText(/^Adding 3 photos… 0%$/)).toBeVisible();
+      expect(screen.queryByText('Add photos · 3 left')).toBeNull();
+      prepared();
+      expect(
+        await screen.findByText('Each side can add 4 photos, so 2 weren’t added.'),
+      ).toBeVisible();
+      await waitFor(() => expect(sent).toEqual([{ fields: {}, files: 3 }]));
+      expect(
+        await screen.findByText('You’ve added 4 photos, the most for each side.'),
+      ).toBeVisible();
+    } finally {
+      compressing.until = Promise.resolve();
+    }
   });
 
   test('an expired photo link re-reads the dispute once and offers Tap to reload', async () => {

@@ -288,25 +288,28 @@ function AddPhotos({ dispute, mine }: { dispute: Dispute; mine: Side }) {
   const client = useQueryClient();
   const online = useOnlineStatus();
   const decisions = useDecisionWait('work.tooMany');
-  const input = useRef<HTMLInputElement | null>(null);
   const [progress, setProgress] = useState<{ count: number; done: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(0);
   const left = Math.max(0, maxPhotosPerSide - dispute.evidence[mine].length);
 
   const add = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).slice(0, left);
+    const picked = Array.from(event.target.files ?? []);
+    const files = picked.slice(0, left);
     event.target.value = '';
     if (files.length === 0) return;
     setProblem(null);
+    setDropped(picked.length - files.length);
+    setProgress({ count: files.length, done: 0 });
     const form = new FormData();
     try {
       for (const [index, file] of files.entries()) {
         form.append('photos[]', await prepareImage(file, 'task'), `evidence-${index + 1}.jpg`);
       }
     } catch {
+      setProgress(null);
       return setProblem(t('dispute.photoRefused'));
     }
-    setProgress({ count: files.length, done: 0 });
     try {
       const answer = await upload<{ data: Dispute }>(
         `/disputes/${encodeURIComponent(dispute.ulid)}/evidence`,
@@ -332,6 +335,11 @@ function AddPhotos({ dispute, mine }: { dispute: Dispute; mine: Side }) {
   return (
     <div className="mt-1">
       {problem && <FormAlert className="mb-2">{problem}</FormAlert>}
+      {dropped > 0 && (
+        <p className="m-0 mb-2 text-[0.875rem] text-muted">
+          {t('dispute.dropped', { count: dropped })}
+        </p>
+      )}
       {decisions.notice}
       {progress ? (
         <p role="status" className="m-0 py-2 text-[0.875rem] font-semibold">
@@ -350,7 +358,6 @@ function AddPhotos({ dispute, mine }: { dispute: Dispute; mine: Side }) {
           <ImagePlus size={18} aria-hidden="true" />
           {t('dispute.add', { count: left })}
           <input
-            ref={input}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple

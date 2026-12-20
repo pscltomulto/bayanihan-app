@@ -1489,6 +1489,8 @@ export const en = {
     add_one: 'Add photos · {{count}} left',
     add_other: 'Add photos · {{count}} left',
     atLimit: 'You’ve added 4 photos, the most for each side.',
+    dropped_one: 'Each side can add 4 photos, so {{count}} wasn’t added.',
+    dropped_other: 'Each side can add 4 photos, so {{count}} weren’t added.',
     adding_one: 'Adding {{count}} photo… {{percent}}%',
     adding_other: 'Adding {{count}} photos… {{percent}}%',
     addLost: 'Adding stopped before we heard back. Check the photos above, then try again.',
