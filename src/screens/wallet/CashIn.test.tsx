@@ -8,7 +8,9 @@ import { apiUrl } from '@/test/msw/handlers';
 import { benWallet, cashIn, cashInUlid, checkoutUrl, moneyErrors } from '@/test/msw/money';
 import { server } from '@/test/msw/server';
 import { taskErrors } from '@/test/msw/tasks';
-import { benMe } from '@/test/msw/work';
+import { anaMe, benMe } from '@/test/msw/work';
+import { announceAccount } from '@/auth/crossTab';
+import { meQuery } from '@/auth/session';
 import { renderRoute } from '@/test/renderRoute';
 import { moneyTimeout, trackCashIn, trackedCashIns } from '@/wallet/attempts';
 import type { CashIn } from '@/wallet/types';
@@ -503,6 +505,49 @@ describe('Waiting for the payment on Wallet', () => {
     expect(await screen.findByText('500 pts added')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Back to your task' })).toBeVisible();
     expect(screen.queryByText(/pts available/)).toBeNull();
+  });
+
+  function slowWalletReread() {
+    let walletReads = 0;
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(apiUrl('/wallet'), async () => {
+        walletReads += 1;
+        if (walletReads > 1) await answered;
+        return HttpResponse.json({
+          data: { ...benWallet, available: walletReads > 1 ? 880 : 380 },
+        });
+      }),
+    );
+    return { answer, reread: () => walletReads > 1 };
+  }
+
+  test('leaving Wallet while the balance is re-read: the toast never pulls you back', async () => {
+    await tracked(true);
+    reads(cashIn({ status: 'paid', paid_at: '2027-01-15T01:15:00Z' }));
+    const wallet = slowWalletReread();
+    const { router } = await renderRoute('/wallet');
+    await waitFor(() => expect(wallet.reread()).toBe(true));
+    await act(() => router.navigate('/wallet/history'));
+    wallet.answer();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(router.state.location.pathname).toBe('/wallet/history');
+    expect(screen.queryByText(/^500 pts added/)).toBeNull();
+  });
+
+  test('another account signing in while the balance is re-read: no toast for the old account', async () => {
+    await tracked(true);
+    reads(cashIn({ status: 'paid', paid_at: '2027-01-15T01:15:00Z' }));
+    const wallet = slowWalletReread();
+    const { client } = await renderRoute('/wallet');
+    await waitFor(() => expect(wallet.reread()).toBe(true));
+    server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: anaMe })));
+    announceAccount(anaMe.ulid);
+    await waitFor(() => expect(client.getQueryData(meQuery.queryKey)?.ulid).toBe(anaMe.ulid));
+    wallet.answer();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(/^500 pts added/)).toBeNull();
   });
 
   test.each([

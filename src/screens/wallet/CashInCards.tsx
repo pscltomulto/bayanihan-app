@@ -210,6 +210,14 @@ export function CashInCards() {
   const [tracked, setTracked] = useState<TrackedCashIn[]>([]);
   const settled = useRef(new Set<string>());
   const account = me?.ulid;
+  const shownFor = useRef<string | undefined>(account);
+
+  useEffect(() => {
+    shownFor.current = account;
+    return () => {
+      shownFor.current = undefined;
+    };
+  }, [account]);
 
   useEffect(() => {
     if (!account) return;
@@ -237,6 +245,9 @@ export function CashInCards() {
       const asked = Date.now();
       await client.invalidateQueries({ queryKey: ['wallet'] });
       const fresh = client.getQueryState(walletQuery.queryKey);
+      // The read can outlast the screen or the account (a switch drops the wallet read first);
+      // a toast then would pull someone back here or speak for the old account.
+      if (!fresh || shownFor.current !== account) return;
       const available = fresh?.data && fresh.dataUpdatedAt >= asked ? fresh.data.available : null;
       const n = points(paid.points);
       const toast: ToastState = item.dismissed
