@@ -366,7 +366,11 @@ export function WorkView({
           className="[&_b]:text-[1.25rem]"
         />
         <span className="text-[0.875rem] text-muted">
-          {poster ? t('work.held') : t('work.youReceive')}
+          {poster
+            ? task.status === 'completed'
+              ? t('work.paid')
+              : t('work.held')
+            : t('work.youReceive')}
         </span>
       </div>
       <p className="m-0 mt-1 mb-3 flex flex-wrap items-center gap-x-3 text-[0.875rem] text-muted">

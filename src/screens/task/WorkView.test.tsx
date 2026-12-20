@@ -227,6 +227,13 @@ describe('the poster', () => {
     ).toBeVisible();
   });
 
+  test('completed: the header says the points were paid, not held', async () => {
+    given(posterWorkTask('completed'));
+    await renderRoute(path);
+    expect(await screen.findByText('paid')).toBeVisible();
+    expect(screen.queryByText('held')).toBeNull();
+  });
+
   test('disputed: the poster sees the problem is reported, until when Ben can answer, and nothing to confirm', async () => {
     given(posterWorkTask('disputed'));
     await renderRoute(path);

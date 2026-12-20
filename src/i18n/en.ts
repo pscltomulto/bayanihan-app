@@ -856,6 +856,7 @@ export const en = {
     done: 'done',
     youReceive: 'you’ll receive',
     held: 'held',
+    paid: 'paid',
     postedBy: 'Posted by',
     yourWorker: 'Your worker',
     onlyYouAnd: 'Only you and {{name}} see this',
