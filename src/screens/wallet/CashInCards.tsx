@@ -278,8 +278,13 @@ export function CashInCards() {
   return (
     <>
       {tracked.map((item, index) => {
-        const read = reads[index]?.data;
-        if (!read || item.dismissed || read.status === 'paid') return null;
+        const answer = reads[index]?.data;
+        if (!answer || item.dismissed || answer.status === 'paid') return null;
+        // Polling has stopped by then, so a page still pending is shown as closed rather than waiting forever.
+        const read: CashIn =
+          answer.status === 'pending' && pollEvery(answer, 0) === false
+            ? { ...answer, status: 'expired' }
+            : answer;
         if (read.status === 'pending') {
           return (
             <Pending

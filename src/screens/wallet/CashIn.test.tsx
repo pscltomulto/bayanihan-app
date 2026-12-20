@@ -486,6 +486,26 @@ describe('Waiting for the payment on Wallet', () => {
     },
   );
 
+  test('still pending long after the page closed: polling has stopped, so the card says it closed', async () => {
+    await tracked();
+    const closed = new Date(Date.now() - 10 * 60_000).toISOString();
+    reads(cashIn({ expires_at: closed }));
+    await renderRoute('/wallet');
+    expect(await screen.findByText('The payment page for 500 pts closed')).toBeVisible();
+    expect(screen.queryByText(/waiting for GCash/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Start again' })).toHaveAttribute(
+      'href',
+      '/wallet/add',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() =>
+      expect(screen.queryByText('The payment page for 500 pts closed')).toBeNull(),
+    );
+    expect(await trackedCashIns(benMe.ulid)).toEqual([
+      expect.objectContaining({ ulid: cashInUlid, dismissed: true }),
+    ]);
+  });
+
   test('a dismissed expired page that is paid late still says so', async () => {
     await tracked(false, true);
     reads(cashIn({ status: 'paid', paid_at: '2027-01-15T01:15:00Z' }));
