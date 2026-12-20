@@ -270,6 +270,43 @@ describe('Add points', () => {
     expect(sent[1]!.key).toBe(sent[0]!.key);
   });
 
+  test('when the payment can’t be kept on the phone, nothing is sent and the page says so', async () => {
+    setDraftStore({ ...memoryStore(), put: () => Promise.reject(new Error('quota')) });
+    const sent = cashIns(() => HttpResponse.json({ data: cashIn() }, { status: 201 }));
+    await renderRoute('/wallet/add');
+    await userEvent.click(await continueButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We couldn’t keep this payment on your phone, so nothing was sent. Try again.',
+    );
+    expect(sent).toEqual([]);
+    expect(opened.close).toHaveBeenCalled();
+    expect(await continueButton()).toBeEnabled();
+  });
+
+  test('a ?paid=1 address or a message from another window changes nothing', async () => {
+    await trackCashIn(benMe.ulid, {
+      ulid: cashInUlid,
+      points: 500,
+      channel: 'gcash',
+      forTask: false,
+      created_at: Date.now(),
+    });
+    reads(cashIn());
+    server.use(http.get(apiUrl('/wallet'), () => HttpResponse.json({ data: benWallet })));
+    await renderRoute('/wallet?paid=1&status=paid&cash_in=' + cashInUlid);
+    await screen.findByText(/^Adding 500 pts · waiting for GCash$/);
+    act(() => {
+      window.postMessage({ type: 'paid', cash_in: cashInUlid, status: 'paid' }, '*');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByRole('region', { name: 'Available' })).toHaveTextContent('380 pts');
+    expect(screen.getByText(/^Adding 500 pts · waiting for GCash$/)).toBeVisible();
+    expect(screen.queryByText('500 pts added')).toBeNull();
+    expect(await trackedCashIns(benMe.ulid)).toEqual([
+      expect.objectContaining({ ulid: cashInUlid }),
+    ]);
+  });
+
   test('offline: the button is off and says why', async () => {
     await renderRoute('/wallet/add');
     await continueButton();

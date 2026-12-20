@@ -166,6 +166,20 @@ describe('Cash out', () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
+  test('when the cash-out can’t be kept on the phone, nothing is sent and the page says so', async () => {
+    setDraftStore({ ...memoryStore(), put: () => Promise.reject(new Error('quota')) });
+    const sent = cashOuts(() => HttpResponse.json({ data: cashOut() }, { status: 201 }));
+    const { router } = await renderRoute('/wallet/cash-out');
+    await confirmIt();
+    expect(
+      await screen.findByText(
+        'We couldn’t keep this cash-out on your phone, so nothing was sent. Try again.',
+      ),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+    expect(router.state.location.pathname).toBe('/wallet/cash-out');
+  });
+
   test('409 INSUFFICIENT_POINTS shows on the amount', async () => {
     cashOuts(() => HttpResponse.json(moneyErrors.insufficient, { status: 409 }));
     await renderRoute('/wallet/cash-out');
