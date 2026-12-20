@@ -20,7 +20,6 @@ const tones: Record<CashInStatus, string> = {
   expired: 'bg-soft text-fg',
 };
 
-// Opened from a History row: what one payment came to.
 export default function CashInStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();

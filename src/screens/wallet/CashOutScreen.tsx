@@ -64,7 +64,6 @@ function Blocked({
   );
 }
 
-// One screen for each reason the wallet or the API gives for not cashing out.
 function BlockedFor({ reason, now }: { reason: CashBlocked | 'frozen'; now: number }) {
   const { t } = useTranslation();
   switch (reason) {
