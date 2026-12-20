@@ -93,6 +93,10 @@ test('done when: confirm and rate both ways, then one cash-out per key after a l
   });
   await worker.page.goto('/wallet');
   await expect(worker.page.getByRole('region', { name: 'Available' })).toContainText('380 pts');
+  const paidRow = worker.page.getByRole('listitem').filter({ hasText: 'Paid for a task' });
+  await expect(paidRow).toHaveCount(1);
+  await expect(paidRow).toContainText('Linis ng bakuran sa Calindagan');
+  await expect(paidRow).toContainText('+380 pts');
   const wallet = (await (await worker.session.api.get('wallet')).json()) as {
     data: { cash_out: { fee: number } };
   };
