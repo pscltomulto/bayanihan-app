@@ -347,6 +347,8 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D33. The paid-for-task toast reads the balance from a fresh wallet read</b>; if that read fails, the toast says only how many points were added.</li>
 <li><b>D34. A cash-in still pending after polling stops</b> (5 minutes past its page's expiry) is shown as a closed payment page, which says late payments still arrive.</li>
 <li><b>D35. A finished task's header says "paid"</b> for the poster, matching the Paid step, including a split decided by our team.</li>
+<li><b>D36. Status pages back off instead of giving up.</b> After a 5xx or a lost connection the cash-in and cash-out status pages ask again 30 s later, doubling up to 5 minutes; a 403, 404 or 429 stops them.</li>
+<li><b>D37. The paid cash-in toast is skipped</b> when Wallet was left, or the account changed, before the fresh balance arrived; the balance itself already shows the points.</li>
 </ul>
 
 <h2 id="gaps">API gaps and what the API needs</h2>
