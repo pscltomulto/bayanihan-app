@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiError } from '@/api/errors';
 import { deadlineIn, useCountdown } from '@/components/forms/useCountdown';
 import {
@@ -30,6 +30,22 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
   const [loaded, setLoaded] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [shownFor, setShownFor] = useState(account);
+  const current = useRef(account);
+  const inFlight = useRef(false);
+
+  // Another tab can switch the account under an open form; nothing of the old account may stay usable.
+  if (shownFor !== account) {
+    setShownFor(account);
+    setAttempt(null);
+    setProblem(null);
+    setLoaded(false);
+    setSending(false);
+  }
+
+  useEffect(() => {
+    current.current = account;
+  }, [account]);
 
   useEffect(() => {
     if (!account) return;
@@ -53,6 +69,17 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
     [throttled],
   );
   const wait = useCountdown(until);
+
+  async function send(sentFor: string, request: Promise<SendResult<K>>) {
+    inFlight.current = true;
+    setSending(true);
+    try {
+      const result = await request;
+      return sentFor === current.current ? settle(result) : null;
+    } finally {
+      inFlight.current = false;
+    }
+  }
 
   function settle(result: SendResult<K>) {
     setSending(false);
@@ -93,16 +120,14 @@ export function useMoneySend<K extends MoneyKind>(account: string | undefined, k
     sending,
     wait,
     clearProblem: () => setProblem(null),
-    async start(body: Bodies[K], options: { forTask?: boolean } = {}) {
-      if (!account) return null;
-      setSending(true);
+    start(body: Bodies[K], options: { forTask?: boolean } = {}) {
+      if (!account || inFlight.current) return Promise.resolve(null);
       setProblem(null);
-      return settle(await startAttempt(account, kind, body, options));
+      return send(account, startAttempt(account, kind, body, options));
     },
-    async again() {
-      if (!attempt) return null;
-      setSending(true);
-      return settle(await retryAttempt(attempt));
+    again() {
+      if (!attempt || attempt.account !== account || inFlight.current) return Promise.resolve(null);
+      return send(account, retryAttempt(attempt));
     },
   };
 }
