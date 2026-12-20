@@ -388,12 +388,36 @@ describe('Waiting for the payment on Wallet', () => {
     });
     await tracked(true);
     reads(cashIn({ status: 'paid', paid_at: '2027-01-15T01:15:00Z' }));
+    // The wallet already holds the credit when the paid status is read; the toast must not add it twice.
+    server.use(
+      http.get(apiUrl('/wallet'), () =>
+        HttpResponse.json({ data: { ...benWallet, available: 880 } }),
+      ),
+    );
     await renderRoute('/wallet');
     expect(await screen.findByText('500 pts added · 880 pts available')).toBeVisible();
     await userEvent.click(screen.getByRole('link', { name: 'Back to your task' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Post a task · step 3 of 3' }),
     ).toBeInTheDocument();
+  });
+
+  test('paid for a task while the wallet can’t be re-read: the toast leaves out the balance', async () => {
+    await tracked(true);
+    reads(cashIn({ status: 'paid', paid_at: '2027-01-15T01:15:00Z' }));
+    let walletReads = 0;
+    server.use(
+      http.get(apiUrl('/wallet'), () => {
+        walletReads += 1;
+        return walletReads === 1
+          ? HttpResponse.json({ data: benWallet })
+          : HttpResponse.json({ message: 'x', code: 'SERVER_ERROR', errors: {} }, { status: 500 });
+      }),
+    );
+    await renderRoute('/wallet');
+    expect(await screen.findByText('500 pts added')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to your task' })).toBeVisible();
+    expect(screen.queryByText(/pts available/)).toBeNull();
   });
 
   test.each([

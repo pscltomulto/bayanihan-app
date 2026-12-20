@@ -11,10 +11,9 @@ import { clock } from '@/lib/format';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton } from '@/screens/auth/AuthScreen';
 import { points } from '@/tasks/format';
-import type { Wallet } from '@/tasks/types';
 import { trackCashIn, trackedCashIns, untrackCashIn, type TrackedCashIn } from '@/wallet/attempts';
 import { safeCheckoutUrl } from '@/wallet/checkout';
-import { cashInQuery } from '@/wallet/queries';
+import { cashInQuery, walletQuery } from '@/wallet/queries';
 import type { CashIn } from '@/wallet/types';
 import type { AddedState } from './AddPoints';
 import { Notice, noticeAction, weekdayDayTime } from './parts';
@@ -201,7 +200,7 @@ function Result({
 }
 
 // Unfinished payments started on this phone; the API has no list of open cash-ins to read instead.
-export function CashInCards({ wallet }: { wallet: Wallet }) {
+export function CashInCards() {
   const { t } = useTranslation();
   const me = useMe();
   const client = useQueryClient();
@@ -234,6 +233,26 @@ export function CashInCards({ wallet }: { wallet: Wallet }) {
 
   useEffect(() => {
     if (!account) return;
+    async function announce(item: TrackedCashIn, paid: CashIn) {
+      const asked = Date.now();
+      await client.invalidateQueries({ queryKey: ['wallet'] });
+      const fresh = client.getQueryState(walletQuery.queryKey);
+      const available = fresh?.data && fresh.dataUpdatedAt >= asked ? fresh.data.available : null;
+      const n = points(paid.points);
+      const toast: ToastState = item.dismissed
+        ? { toast: t('cashIn.late', { n, channel: t(`cashIn.${paid.channel}`) }) }
+        : item.forTask
+          ? {
+              toast:
+                available === null
+                  ? t('cashIn.paidToast', { n })
+                  : t('cashIn.paidForTask', { n, available: points(available) }),
+              toastAction: { label: t('cashIn.backToTask'), to: '/post', state: { resume: true } },
+            }
+          : { toast: t('cashIn.paidToast', { n }) };
+      void navigate('.', { replace: true, state: toast });
+    }
+
     tracked.forEach((item, index) => {
       const read = reads[index];
       if (!read || settled.current.has(item.ulid)) return;
@@ -244,22 +263,9 @@ export function CashInCards({ wallet }: { wallet: Wallet }) {
         setTracked((list) => list.filter((known) => known.ulid !== item.ulid)),
       );
       if (!paid) return;
-      void client.invalidateQueries({ queryKey: ['wallet'] });
-      const n = points(paid.points);
-      const toast: ToastState = item.dismissed
-        ? { toast: t('cashIn.late', { n, channel: t(`cashIn.${paid.channel}`) }) }
-        : item.forTask
-          ? {
-              toast: t('cashIn.paidForTask', {
-                n,
-                available: points(wallet.available + paid.points),
-              }),
-              toastAction: { label: t('cashIn.backToTask'), to: '/post', state: { resume: true } },
-            }
-          : { toast: t('cashIn.paidToast', { n }) };
-      void navigate('.', { replace: true, state: toast });
+      void announce(item, paid);
     });
-  }, [reads, tracked, account, client, navigate, t, wallet.available]);
+  }, [reads, tracked, account, client, navigate, t]);
 
   async function dismiss(item: TrackedCashIn, read: CashIn) {
     if (!account) return;

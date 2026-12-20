@@ -158,7 +158,7 @@ export default function WalletScreen() {
         })}
       />
       {refused && <TooMany seconds={refused.retryAfter ?? 60} />}
-      <CashInCards wallet={data} />
+      <CashInCards />
       <BalanceCard wallet={data} />
       <Actions wallet={data} online={online} />
       {suspended ? (
