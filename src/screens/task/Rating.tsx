@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
@@ -91,12 +91,14 @@ export function RatingSheet({
   open,
   onOpenChange,
   initialStars = 0,
+  returnTo,
 }: {
   task: PartyTask;
   other: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialStars?: number;
+  returnTo?: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -148,7 +150,17 @@ export function RatingSheet({
 
   return (
     <Sheet open={open} onOpenChange={(next) => !send.isPending && onOpenChange(next)}>
-      <SheetContent side="bottom" showCloseButton={false} className={sheetClass}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className={sheetClass}
+        onCloseAutoFocus={(event) => {
+          // A refusal that closed rating removes the Rate button that opened the sheet.
+          if (task.rating?.can_rate || !returnTo?.current) return;
+          event.preventDefault();
+          returnTo.current.focus();
+        }}
+      >
         <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-9 rounded-full bg-line" />
         <SheetTitle className="m-0 text-[1.125rem] font-bold">
           {t('rating.sheetTitle', { name: other })}
@@ -304,6 +316,7 @@ export function RatingCard({ task, other }: { task: PartyTask; other: string }) 
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [opens, setOpens] = useState(0);
+  const section = useRef<HTMLElement | null>(null);
   const block = task.rating;
   if (task.status !== 'completed' || !block) return null;
   const until = sentAt(block.rate_until);
@@ -324,7 +337,12 @@ export function RatingCard({ task, other }: { task: PartyTask; other: string }) 
   );
 
   return (
-    <section aria-label={t('rating.ask', { name: other })} className={card}>
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-label={t('rating.ask', { name: other })}
+      className={card}
+    >
       {block.mine && (
         <Given
           title={
@@ -364,8 +382,15 @@ export function RatingCard({ task, other }: { task: PartyTask; other: string }) 
           </p>
         </>
       )}
-      {block.can_rate && (
-        <RatingSheet key={opens} task={task} other={other} open={open} onOpenChange={setOpen} />
+      {(block.can_rate || open) && (
+        <RatingSheet
+          key={opens}
+          task={task}
+          other={other}
+          open={open}
+          onOpenChange={setOpen}
+          returnTo={section}
+        />
       )}
     </section>
   );

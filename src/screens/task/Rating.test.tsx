@@ -164,24 +164,41 @@ describe('Rating each other', () => {
   });
 
   test.each(['RATING_CLOSED', 'ALREADY_RATED'])(
-    'a %s refusal reads the task again so the card catches up',
+    'a %s refusal reads the task again; the message stays readable and Close returns focus to the card',
     async (code) => {
-      given(posterWorkTask('completed'));
+      let refused = false;
       let reads = 0;
       server.use(
         http.get(apiUrl(`/tasks/${workUlid}`), () => {
           reads += 1;
-          return HttpResponse.json({ data: posterWorkTask('completed') });
+          return HttpResponse.json({
+            data: posterWorkTask('completed', {
+              rating: ratingBlock({ can_rate: !refused }),
+            }),
+          });
         }),
       );
-      rates(() => HttpResponse.json({ message: 'x', code, errors: {} }, { status: 409 }));
+      rates(() => {
+        refused = true;
+        return HttpResponse.json({ message: 'x', code, errors: {} }, { status: 409 });
+      });
       await renderRoute(path);
       const sheet = await openSheet();
       const before = reads;
       await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
       await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
-      await within(sheet).findByRole('alert');
       await waitFor(() => expect(reads).toBeGreaterThan(before));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Rate Ben' })).toBeNull());
+      const alert = await within(sheet).findByRole('alert');
+      expect(alert).toBeVisible();
+      expect(alert).toHaveTextContent(code === 'RATING_CLOSED' ? /has closed/ : /already rated/);
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('region', { name: 'How was working with Ben?' }),
+        ),
+      );
     },
   );
 
