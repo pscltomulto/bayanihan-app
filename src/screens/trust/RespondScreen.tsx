@@ -79,7 +79,7 @@ function Form({ dispute, task }: { dispute: Dispute; task: PartyTask }) {
       sent();
     } catch (error) {
       setProgress(null);
-      if (!isApiError(error)) throw error;
+      if (!isApiError(error)) return setProblem('lost');
       if (error.code === 'TOO_MANY_REQUESTS') return decisions.refuse(error);
       if (error.code === 'STATEMENT_ALREADY_GIVEN') return setFinal('given');
       if (error.code === 'DISPUTE_RESOLVED') return setFinal('resolved');
@@ -93,7 +93,7 @@ function Form({ dispute, task }: { dispute: Dispute; task: PartyTask }) {
         }
         return setErrors(fields);
       }
-      setProblem(error.kind === 'network' ? 'lost' : 'error');
+      setProblem(error.kind === 'network' || error.status >= 500 ? 'lost' : 'error');
     }
   };
 

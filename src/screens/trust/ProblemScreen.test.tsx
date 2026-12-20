@@ -187,6 +187,22 @@ describe('Report a problem form', () => {
     expect(sent).toHaveLength(1);
   });
 
+  test('a 5xx is a lost answer too: Try again reads the task first and opens nothing twice', async () => {
+    const current = taskIs(posterWorkTask('proof_submitted'));
+    const sent = opening(() => {
+      current.task = posterWorkTask('disputed');
+      return HttpResponse.json({ message: 'x', code: 'SERVER_ERROR', errors: {} }, { status: 502 });
+    });
+    const user = userEvent.setup();
+    const { router } = await renderRoute(path);
+    await fill(user);
+    await user.click(send());
+    expect(await screen.findByText(/^Sending stopped before we heard back\./)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/tasks/${workUlid}`));
+    expect(sent).toHaveLength(1);
+  });
+
   test('a lost answer with nothing opened: Try again sends the same report, and the repeat (200) is fine', async () => {
     taskIs(posterWorkTask('proof_submitted'));
     const sent = opening((n) =>

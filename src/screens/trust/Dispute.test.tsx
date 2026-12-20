@@ -492,6 +492,24 @@ describe('Give your side', () => {
     expect(sent).toHaveLength(1);
   });
 
+  test('a 5xx is a lost answer too: Try again reads the dispute first and sends nothing twice', async () => {
+    const state = given(workerTask('disputed'));
+    const sent = posting(`/disputes/${disputeUlid}/statement`, () => {
+      state.dispute = dispute({
+        status: 'open',
+        statements: { poster: dispute().statements.poster, worker: workerSide },
+      });
+      return HttpResponse.json({ message: 'x', code: 'SERVER_ERROR', errors: {} }, { status: 500 });
+    });
+    const user = userEvent.setup();
+    const { router } = await renderRoute(respond);
+    await write(user);
+    await user.click(screen.getByRole('button', { name: 'Send your side' }));
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(page));
+    expect(sent).toHaveLength(1);
+  });
+
   test('offline keeps the text; 429 says the text is kept', async () => {
     given(workerTask('disputed'));
     posting(`/disputes/${disputeUlid}/statement`, () =>

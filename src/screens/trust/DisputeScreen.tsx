@@ -12,7 +12,6 @@ import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { useMe } from '@/auth/session';
-import { ImageError } from '@/lib/image/checks';
 import { prepareImage } from '@/lib/image/compress';
 import { clock, sentAt } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -304,9 +303,8 @@ function AddPhotos({ dispute, mine }: { dispute: Dispute; mine: Side }) {
       for (const [index, file] of files.entries()) {
         form.append('photos[]', await prepareImage(file, 'task'), `evidence-${index + 1}.jpg`);
       }
-    } catch (error) {
-      if (error instanceof ImageError) return setProblem(t('dispute.photoRefused'));
-      throw error;
+    } catch {
+      return setProblem(t('dispute.photoRefused'));
     }
     setProgress({ count: files.length, done: 0 });
     try {
@@ -317,8 +315,8 @@ function AddPhotos({ dispute, mine }: { dispute: Dispute; mine: Side }) {
       );
       client.setQueryData(disputeQuery(dispute.ulid).queryKey, answer.data);
     } catch (error) {
-      if (!isApiError(error)) throw error;
-      if (error.code === 'TOO_MANY_REQUESTS') decisions.refuse(error);
+      if (!isApiError(error)) setProblem(t('dispute.addLost'));
+      else if (error.code === 'TOO_MANY_REQUESTS') decisions.refuse(error);
       else if (error.code === 'ACCOUNT_SUSPENDED') setProblem(t('dispute.suspended'));
       else if (error.code === 'DISPUTE_RESOLVED') setProblem(t('dispute.resolvedNow'));
       else if (error.status === 422) {

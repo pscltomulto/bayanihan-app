@@ -93,7 +93,7 @@ function Form({ task }: { task: TaskDetail }) {
       opened();
     } catch (error) {
       setProgress(null);
-      if (!isApiError(error)) throw error;
+      if (!isApiError(error)) return setProblem('lost');
       if (error.code === 'TOO_MANY_REQUESTS') return decisions.refuse(error);
       if (error.code === 'DISPUTE_WINDOW_CLOSED') {
         const at = (error.errors as { auto_release_at?: string }).auto_release_at;
@@ -111,7 +111,7 @@ function Form({ task }: { task: TaskDetail }) {
         }
         return setErrors(fields);
       }
-      setProblem(error.kind === 'network' ? 'lost' : 'error');
+      setProblem(error.kind === 'network' || error.status >= 500 ? 'lost' : 'error');
     }
   };
 
