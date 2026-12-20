@@ -179,7 +179,7 @@ export default function PayoutAccountsScreen() {
     );
   } else {
     body = (
-      <div className="grid gap-3 px-4 lg:px-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 lg:px-6">
         <ul aria-label={t('payout.title')} className={`${card} m-0 list-none py-0`}>
           {list.map((account) => (
             <Row

@@ -108,7 +108,7 @@ function Body({ cashOut }: { cashOut: CashOut }) {
   const account = `${channel} ${cashOut.account_number_masked}`;
   const refunded = cashOut.status === 'refunded';
   return (
-    <div className="grid gap-3 px-4 pb-6 lg:px-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-6 lg:px-6">
       <section className={card} aria-label={t('cashOutStatus.title')}>
         <p className="m-0 text-[2rem] leading-tight font-bold tabular-nums">
           {refunded ? `${points(cashOut.points)} pts` : peso(cashOut.net_amount)}

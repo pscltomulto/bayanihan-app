@@ -149,7 +149,7 @@ export default function WalletScreen() {
   const refused = isApiError(wallet.error, 'TOO_MANY_REQUESTS') ? wallet.error : null;
 
   return (
-    <div className="mx-auto grid w-full max-w-[600px] gap-3 px-4 pb-6 lg:mx-0 lg:px-6">
+    <div className="mx-auto grid w-full max-w-[600px] grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-6 lg:mx-0 lg:px-6">
       <OfflineBanner
         className="m-0"
         lead={t('offline.lead')}

@@ -15,6 +15,8 @@ const jpeg = Buffer.from(
   'base64',
 );
 
+const longTitle = 'Paglinis ng buong bakuran at pagtapon ng dahon sa Piapi, Lun';
+
 const base = {
   ulid: taskUlid,
   title: 'Linis ng bakuran sa Calindagan',
@@ -98,6 +100,7 @@ const tasks = {
   },
   workerDisputed: {
     ...base,
+    title: longTitle,
     status: 'disputed',
     my_role: 'worker',
     auto_release_at: null,
@@ -166,6 +169,16 @@ const history = {
       { available: 380, locked: 0, pending_cash_out: 0 },
       {
         task: { ulid: taskUlid, title: base.title },
+      },
+    ),
+    // The API allows titles up to 60 characters; a long one must not push the page sideways.
+    row(
+      5,
+      'task_settled',
+      0,
+      { available: 0, locked: -400, pending_cash_out: 0 },
+      {
+        task: { ulid: taskUlid, title: longTitle },
       },
     ),
     row(

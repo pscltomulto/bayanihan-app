@@ -386,7 +386,7 @@ function Body({ dispute, task }: { dispute: Dispute; task: PartyTask }) {
   const sides: Side[] = ['poster', 'worker'];
 
   return (
-    <div className="grid gap-3 px-4 pb-6 lg:px-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-4 pb-6 lg:px-6">
       <Steps dispute={dispute} />
       {suspended && (
         <p
