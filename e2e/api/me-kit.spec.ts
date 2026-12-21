@@ -8,6 +8,7 @@ import {
   languageOf,
   lowerStanding,
   notificationsFor,
+  profileOf,
   seedTier2WithIdConsent,
   standingOf,
   suspend,
@@ -50,6 +51,7 @@ test('the I8 fixture helpers refuse a database that is not an _e2e one', () => {
   expect(() => seedTier2WithIdConsent(local, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => idConsentsFor(local, elsewhere)).toThrow(/must end in _e2e/);
   expect(() => tierOf(local, elsewhere)).toThrow(/must end in _e2e/);
+  expect(() => profileOf(local, elsewhere)).toThrow(/must end in _e2e/);
 });
 
 test('a real pick gives Ben an accepted notice; reading it drops his unread count', async () => {

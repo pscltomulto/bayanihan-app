@@ -109,3 +109,18 @@ export function tierOf(local: string, env: Env = apiEnv) {
     env,
   );
 }
+
+export type ProfileRow = {
+  display_name: string | null;
+  bio: string | null;
+  barangay: string | null;
+  skills: string[];
+  photo: boolean;
+};
+
+export function profileOf(local: string, env: Env = apiEnv) {
+  return tinkerJson<ProfileRow>(
+    `$u = ${user(local)}; $result = ['display_name' => $u->display_name, 'bio' => $u->bio, 'barangay' => $u->barangay?->key, 'skills' => $u->skills()->orderBy('key')->pluck('key')->all(), 'photo' => filled($u->photo_path)];`,
+    env,
+  );
+}

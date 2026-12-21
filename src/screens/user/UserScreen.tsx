@@ -270,6 +270,7 @@ export default function UserScreen() {
   const navigate = useNavigate();
   const me = useMe();
   const data = person.data;
+  const own = !!me && me.ulid === ulid;
   const name = data?.display_name ?? '';
   const reportPerson = (): ReportTarget => ({
     type: 'user',
@@ -287,7 +288,7 @@ export default function UserScreen() {
   return (
     <div className="mx-auto w-full max-w-[600px] pb-6 lg:mx-0 lg:px-2">
       <SubBar
-        title={t('user.title')}
+        title={own ? t('editProfile.ownTitle') : t('user.title')}
         actions={
           data &&
           me &&
@@ -314,6 +315,11 @@ export default function UserScreen() {
             message={t('user.offline', { time: clock(person.dataUpdatedAt) })}
           />
           <div className="px-4 pt-1">
+            {own && (
+              <p className="m-0 mb-3 rounded-control bg-pri-soft px-3 py-2 text-[0.875rem] text-pri-ink">
+                {t('editProfile.ownNote')}
+              </p>
+            )}
             {reported && <ReportedChip at={reported} />}
             <Body
               person={data}

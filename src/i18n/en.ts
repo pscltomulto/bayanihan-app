@@ -2072,6 +2072,9 @@ export const en = {
     badge: 'Coming soon',
   },
   editProfile: {
+    title: 'Edit profile',
+    name: 'Name',
+    bio: 'About you',
     seeAsNeighbors: 'See how neighbors see you',
     photoHint: 'Tap to change. Saved as soon as you choose it.',
     nameHint: 'As on your ID. Neighbors see it.',
