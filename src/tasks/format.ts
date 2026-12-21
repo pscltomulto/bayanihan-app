@@ -26,12 +26,12 @@ function manilaDay(value: number) {
   }).format(value);
 }
 
-function dayOffset(iso: string, now: number) {
+export function dayOffset(iso: string, now: number) {
   const day = (value: number) => Date.parse(`${manilaDay(value)}T00:00:00Z`);
   return Math.round((day(Date.parse(iso)) - day(now)) / 86_400_000);
 }
 
-function weekdayDate(iso: string) {
+export function weekdayDate(iso: string) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone,
     weekday: 'short',

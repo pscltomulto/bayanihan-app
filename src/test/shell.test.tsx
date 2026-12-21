@@ -61,7 +61,10 @@ describe('app shell', () => {
     'Browse, linked to /, is not current on %s',
     async (path) => {
       await renderRoute(path);
-      for (const nav of [tabBar(), screen.getByTestId('nav-rail')]) {
+      // Notifications is a sub screen since I8: it has the rail but no tab bar.
+      const bars = screen.queryByTestId('tab-bar') ? [tabBar()] : [];
+      if (path !== '/notifications') expect(bars).toHaveLength(1);
+      for (const nav of [...bars, screen.getByTestId('nav-rail')]) {
         expect(within(nav).getByRole('link', { name: 'Browse' })).not.toHaveAttribute(
           'aria-current',
         );
@@ -143,14 +146,12 @@ describe('app shell', () => {
     expect(first).toHaveTextContent('Skip to main content');
   });
 
-  test.each([['/notifications', 'Notifications']])(
-    '%s shows the %s placeholder with no data',
-    async (path, title) => {
-      await renderRoute(path);
-      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-      expect(screen.getByText('This screen is being built.')).toBeInTheDocument();
-    },
-  );
+  test('/notifications is the real screen now, with the notices', async () => {
+    await renderRoute('/notifications');
+    expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing yet' })).toBeInTheDocument();
+    expect(screen.queryByText('This screen is being built.')).not.toBeInTheDocument();
+  });
 
   test('/wallet is the real screen now, with the balance', async () => {
     await renderRoute('/wallet');

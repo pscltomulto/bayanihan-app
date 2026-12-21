@@ -326,9 +326,9 @@ export const routes: RouteObject[] = [
                     path: 'notifications',
                     lazy: {
                       Component: async () =>
-                        (await import('@/screens/NotificationsScreen')).default,
+                        (await import('@/screens/notifications/NotificationsScreen')).default,
                     },
-                    handle: { title: 'Notifications' },
+                    handle: { title: 'Notifications', sub: true, ownOfflineBanner: true },
                   },
                   {
                     path: '*',

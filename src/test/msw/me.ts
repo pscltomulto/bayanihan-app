@@ -236,7 +236,7 @@ export function noticeHandlers(start: Notice[], { perPage = 20 }: { perPage?: nu
   const handlers = [
     http.get(apiUrl('/me/notifications'), ({ request }) => {
       const params = new URL(request.url).searchParams;
-      const size = Number(params.get('per_page') ?? perPage);
+      const size = Math.min(Number(params.get('per_page') ?? perPage), perPage);
       const only = params.get('unread') === '1';
       const cursor = params.get('cursor');
       const from = cursor ? Number(cursor.replace('page-', '')) : 0;
@@ -281,7 +281,7 @@ export const meHandlers = {
       status === 403
         ? HttpResponse.json(errors.accountSuspended, { status })
         : status === 429
-          ? HttpResponse.json(errors.tooMany, { status, headers: { 'Retry-After': '30' } })
+          ? HttpResponse.json({ ...errors.tooMany, errors: { retry_after: 30 } }, { status })
           : status === 422
             ? HttpResponse.json(
                 { message: 'Invalid.', code: 'VALIDATION_FAILED', errors: {}, ...body },
