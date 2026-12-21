@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I8 Me, notifications, Filipino, accessibility and production plan</title>
+<style>
+:root{color-scheme:light dark;--bg:#FAFAF9;--card:#FFFFFF;--fg:#1C1917;--muted:#57534E;--line:#E7E5E4;--line-strong:#8A847F;--soft:#F5F5F4;--pri:#0F766E;--pri-fg:#FFFFFF;--pri-soft:#CCFBF1;--pri-ink:#115E59;--warn-soft:#FEF3C7;--warn-ink:#92400E;--ok-soft:#DCFCE7;--ok-ink:#166534;--bad-soft:#FEE2E2;--bad-ink:#991B1B;--focus:#0F766E}
+@media (prefers-color-scheme: dark){:root{--bg:#0C0A09;--card:#1C1917;--fg:#F5F5F4;--muted:#A8A29E;--line:#292524;--line-strong:#78716C;--soft:#292524;--pri:#2DD4BF;--pri-fg:#042F2E;--pri-soft:#134E4A;--pri-ink:#5EEAD4;--warn-soft:#451A03;--warn-ink:#FBBF24;--ok-soft:#052E16;--ok-ink:#4ADE80;--bad-soft:#450A0A;--bad-ink:#FCA5A5;--focus:#2DD4BF}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+a{color:var(--pri-ink)}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.015em;margin:48px 0 8px;scroll-margin-top:16px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:75ch}
+.lede{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-bottom:16px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--card);text-decoration:none;color:var(--fg);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.in{border-left:4px solid var(--pri)}.out{border-left:4px solid var(--line-strong)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ol.tasks>li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:44px 1fr;gap:12px}
+ol.tasks .n{width:44px;height:44px;border-radius:12px;background:var(--pri);color:var(--pri-fg);display:grid;place-items:center;font-weight:800}
+ol.tasks .n.opt{background:var(--soft);color:var(--fg);border:1px solid var(--line-strong)}
+ol.tasks p{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600}
+tbody th{color:var(--fg);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;margin:1px 0}
+.tag.real{background:var(--ok-soft);color:var(--ok-ink)}
+.tag.sim{background:var(--warn-soft);color:var(--warn-ink)}
+.tag.unit{background:var(--pri-soft);color:var(--pri-ink)}
+.tag.req{background:var(--soft);color:inherit;border:1px solid var(--ok-ink)}
+.tag.gap{background:var(--bad-soft);color:var(--bad-ink)}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:q}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;counter-increment:q}
+.qs li h3::before{content:counter(q) ". ";color:var(--pri-ink)}
+.qs ul{margin:4px 0 8px;padding-left:20px}.qs ul li{background:none;border:0;padding:0;margin:4px 0;counter-increment:none}
+.def{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--pri);background:var(--soft);border-radius:0 8px 8px 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.flow span{background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px}
+.flow i{font-style:normal;color:var(--muted)}
+.risks li{margin:6px 0}
+.flowchart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fc-row>i{font-style:normal;color:var(--muted);text-align:center}
+.fc{background:var(--soft);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;font-size:14px;min-width:0}
+.fc small{color:var(--muted);font-size:12px}
+.fc.pri{background:var(--pri-soft);color:var(--pri-ink);border-color:var(--pri)}
+.fc.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.fc.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.fc.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.fc-branches{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:16px;padding-top:16px;border-top:1px dashed var(--line-strong)}
+.fc-col{display:grid;gap:6px;align-content:start}
+.bar{display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line-strong);margin:8px 0 4px;background:var(--soft)}
+.bar .seg{display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.bar .code{background:var(--pri-soft);color:var(--pri-ink)}
+.bar .font{background:var(--soft);color:var(--fg);border-left:1px solid var(--line-strong)}
+.bar .new{background:var(--warn-soft);color:var(--warn-ink);border-left:1px solid var(--line-strong)}
+.bar .out{background:var(--card);color:var(--muted);border-left:1px dashed var(--line-strong)}
+.defaults{background:var(--pri-soft);color:var(--fg);border:2px solid var(--pri);border-radius:12px;padding:16px;margin:16px 0}
+.defaults h3{color:var(--pri-ink)}
+.defaults ol{margin:0 0 8px;padding-left:22px}.defaults li{margin:4px 0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:8px 0}
+.pair div{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.pair b{display:block;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<main>
+<h1>I8: Me, notifications, Filipino, accessibility and going live</h1>
+<p class="lede">The plan for the last app phase. It builds the U8 screens you approved in <code>design/u8-me.html</code> (Me, the bell and notification list, editing your profile, standing, devices, language, sign out), translates the app into Filipino, checks every screen for accessibility in both languages, and gets the app ready to be served over HTTPS from the host you choose. Nothing is built yet. Please read it, then answer the questions at the end by number (or say "all recommended").</p>
+<p class="meta">Branch team/i8 (cut from team/i7, pushed, CI green) · planned 21 Dec 2026 · 12 tasks plus 4 optional follow-ups, each its own commit, tests written first · fake data only</p>
+
+<div class="defaults" role="note" aria-labelledby="defaults-h">
+<h3 id="defaults-h">Recommended defaults</h3>
+<p>If you say "all recommended", the build uses:</p>
+<ol>
+<li>Host the app on the API's own server (the plan from decision 0012), at <code>app.</code> and <code>api.</code> on your domain. A staging pair, <code>staging-app.</code> and <code>staging-api.</code>, runs on the same server with the fake payment provider.</li>
+<li>Keep the 200 KB limit on the first download by moving the English and Filipino text out of it, into their own files.</li>
+<li>Raise the offline-copy limit from 460 KB to 520 KB, so both languages and every U8 screen open offline.</li>
+<li>Push notifications stay "Coming soon" for the pilot. The bell and the list keep you informed while the app is open. Web push is a separate API job after the pilot.</li>
+<li>The build writes a first Filipino draft of every string, clearly marked as a draft. A native speaker you name reviews it. The pilot can't start until every string is reviewed.</li>
+<li>Text the API writes (notices, status lines in chat) stays as the API sends it, in English, until one API change before public launch. In Filipino, each notice gets a Filipino heading from the app.</li>
+<li>You supply the Terms, the Privacy notice (naming OpenFreeMap and Google Maps) and a support contact before the pilot. A production build is refused while any of them is still a placeholder.</li>
+<li>The full core loop runs on staging over HTTPS. Production gets a read-only check, since payments aren't live there.</li>
+<li>Include all four optional follow-ups.</li>
+</ol>
+<p class="small">Tasks 1 to 11 can be built and proved without a host or domain. Only task 12, the HTTPS check on the real host, waits for question 1 and for the API to be deployed there.</p>
+</div>
+
+<ul class="toc">
+<li><a href="#done">When I8 is done</a></li>
+<li><a href="#what">What gets built</a></li>
+<li><a href="#loop">The core loop, twice</a></li>
+<li><a href="#filipino">Filipino</a></li>
+<li><a href="#production">Going live</a></li>
+<li><a href="#budget">Download budgets</a></li>
+<li><a href="#endpoints">API used</a></li>
+<li><a href="#tasks">Tasks</a></li>
+<li><a href="#optional">Optional follow-ups</a></li>
+<li><a href="#coverage">Every U8 state</a></li>
+<li><a href="#deviations">Differences from the mockups</a></li>
+<li><a href="#gaps">API gaps</a></li>
+<li><a href="#risks">Risks</a></li>
+<li><a href="#gates">Gates</a></li>
+<li><a href="#questions">Your questions</a></li>
+</ul>
+
+<h2 id="done">When I8 is done</h2>
+<p>The build plan says: <i>the U9 core loop passes in both languages with zero serious axe findings, served over HTTPS from the chosen host. Needs P5 (consent recorded) before the pilot.</i> Four proofs:</p>
+<div class="grid">
+<div class="box"><h3>1. The loop, in English and in Filipino</h3><ul>
+<li>On this Mac, against the real API: Ana R. and Ben S. sign in by text code, agree to the Terms and Privacy notice, and run post → apply → pick → start → photos → confirm → rate → cash out, once in English and once in Filipino.</li>
+<li>Every screen they pass is checked with axe: zero serious or critical findings.</li>
+<li>In the Filipino run, the test fails if any app text falls back to English without being marked as English.</li>
+<li>The bell shows Ben a new notice when Ana picks him; tapping it opens the task.</li>
+</ul></div>
+<div class="box"><h3>2. Consent is recorded (P5)</h3><ul>
+<li>The database shows a Terms and a Privacy row, with the current versions, for each new account in the loop, and an ID consent row for Ben's ID check.</li>
+<li>Before agreeing, every write is refused; after agreeing, it goes through.</li>
+<li>The API side of this is built and approved (API run I1b) but not yet pushed. It must be merged and deployed before staging.</li>
+</ul></div>
+<div class="box"><h3>3. The same loop in CI, with the security headers on</h3><ul>
+<li>On every push, the loop runs against recorded answers in Chrome and Safari's engine, in both languages.</li>
+<li>The built app is served by the same web-server settings that will run in production, with the Content-Security-Policy switched on. Any blocked script, style, image or connection fails the run.</li>
+</ul></div>
+<div class="box"><h3>4. Over HTTPS on the chosen host</h3><ul>
+<li>Staging: the whole loop at <code>https://staging-app.example.ph</code> against the staging API and the fake payment provider, both languages.</li>
+<li>Production: a read-only check at <code>https://app.example.ph</code>: valid certificate, every security and caching header, the offline copy installs, the sign-in screen opens in both languages, zero axe findings, zero blocked requests.</li>
+<li><code>example.ph</code> stands in for your domain until you name it.</li>
+</ul></div>
+</div>
+
+<h2 id="what">What gets built</h2>
+<div class="grid">
+<div class="box in"><h3>U8 screens</h3><ul>
+<li>The Me tab: your header and progress card, rows grouped as You, App and Account, the bell, sign out last.</li>
+<li>The bell on every tab with the unread count (9+), and the notification list: grouped by day, All and Unread, tap to open and mark read, Mark all read.</li>
+<li>Where each of the 27 notice kinds opens, and the sheets for a new sign-in and a note from the team.</li>
+<li>Notifications settings ("Coming soon", question 4).</li>
+<li>Edit profile and skills (3 of 5), "See how neighbors see you", and standing (only you see it).</li>
+<li>Signed-in devices with "Sign out everywhere", the language sheet, sign out, help, and "Close my account" pointing to help.</li>
+</ul></div>
+<div class="box in"><h3>Across the whole app</h3><ul>
+<li>Filipino for every screen built in I2 to I8 (question 5), and the language saved to your account.</li>
+<li>An accessibility pass over every screen in both languages, at phone, tablet and desktop widths, light and dark.</li>
+<li>The web-server settings for production: security headers, caching rules, HTTPS.</li>
+<li>A pilot check that refuses a production build with placeholder legal text, draft Filipino or no support contact.</li>
+<li>A deploy guide in the README.</li>
+</ul></div>
+<div class="box out"><h3>Not in I8 (and why)</h3><ul>
+<li><b>Push notifications</b>: the API refuses push sign-up from the web app today (it takes only Android app tokens). Question 4.</li>
+<li><b>A list of your devices</b>, signing out one device, closing your account yourself: the API has none of these. The screens work without them, as drawn.</li>
+<li><b>Skills on other people's profiles</b>: the API doesn't send them yet.</li>
+<li><b>Deploying the API</b>: done under the API's own workflow. Task 12 needs it.</li>
+<li><b>The legal texts</b>: only you (or a lawyer) can supply them. Question 7.</li>
+</ul></div>
+</div>
+
+<h2 id="loop">The core loop, twice</h2>
+<p>The same steps run once in English and once in Filipino, with fresh test accounts each time. Axe checks every screen marked with a dot.</p>
+<div class="flowchart" role="group" aria-label="Core loop steps">
+<div class="fc-row">
+<span class="fc pri">Sign in by code •<br><small>Ana and Ben</small></span><i>→</i>
+<span class="fc pri">Before you start •<br><small>agree: consent rows written</small></span><i>→</i>
+<span class="fc">Ana posts •<br><small>"Linis ng bakuran sa Calindagan", 400 pts</small></span><i>→</i>
+<span class="fc">Ben applies •</span><i>→</i>
+<span class="fc">Ana picks Ben •<br><small>Ben's bell: 1</small></span><i>→</i>
+<span class="fc">Ben starts and sends photos •</span><i>→</i>
+<span class="fc">Ana confirms •<br><small>Ben receives 380</small></span><i>→</i>
+<span class="fc">Both rate •</span><i>→</i>
+<span class="fc ok">Ben cashes out 380 •<br><small>GCash •••• 4567, Paid</small></span>
+</div>
+<div class="fc-branches">
+<div class="fc-col"><span class="fc">English run</span><small class="small">Fresh accounts, language English.</small></div>
+<div class="fc-col"><span class="fc">Filipino run</span><small class="small">Ana picks Filipino on Welcome; Ben switches in Me → Language. Both stay Filipino after signing in again (saved to the account).</small></div>
+<div class="fc-col"><span class="fc warn">Where English remains</span><small class="small">Notice lines and chat status lines written by the API (question 6) are shown as English and marked so for screen readers.</small></div>
+</div>
+</div>
+
+<h2 id="filipino">Filipino</h2>
+<div class="grid">
+<div class="box"><h3>Where it stands</h3><ul>
+<li>The app already switches language (i18next), and the Welcome choice is saved to your account after sign-in.</li>
+<li>Only the Welcome strings are in Filipino today. The app has about 1,660 English strings, roughly 11,000 words.</li>
+<li>About 40 strings change with a number ("1 review", "3 reviews"). Filipino groups numbers differently from English, so each needs its own forms.</li>
+</ul></div>
+<div class="box"><h3>How the build handles it (question 5)</h3><ul>
+<li>A review sheet (a spreadsheet file) lists every string: key, English, Filipino, and a status of draft or reviewed. A script moves it in and out of the app, with no new package.</li>
+<li>Tests check that every string has a Filipino version, that names and numbers in it ({{name}}, {{count}}) match the English, and that the number forms are right.</li>
+<li>Every Filipino screen is checked at 360 px for text that overflows or gets cut off. Filipino often runs longer than English.</li>
+<li>A production build is refused while any string is still a draft.</li>
+</ul></div>
+<div class="box"><h3>Your language follows you</h3><ul>
+<li>Changing language in Me saves it to your account, so another phone opens in the same language.</li>
+<li>When the app starts, it uses your account's language.</li>
+<li>A suspended account can't save changes to the account, so the language changes on that phone only, and the sheet says so.</li>
+<li>Dates and numbers follow the language.</li>
+</ul></div>
+</div>
+<p class="small">Most people in Dumaguete speak Cebuano day to day. The spec says English and Filipino, and this plan keeps that. A reviewer from Dumaguete can still keep the Filipino plain and familiar.</p>
+
+<h2 id="production">Going live</h2>
+<p>The API and the app must sit under one domain (<code>app.example.ph</code> and <code>api.example.ph</code>). If they don't, the browser won't send the sign-in cookie. Safari is strictest about this. A free <code>*.pages.dev</code> address can't sign in.</p>
+<div class="grid">
+<div class="box"><h3>Headers the app is served with</h3><ul>
+<li><b>Content-Security-Policy</b>: the app may load scripts only from itself, and connect only to the API, the live-chat socket and the map tiles (OpenFreeMap). Photos come only from the API's photo address.</li>
+<li><b>Referrer-Policy</b>: OpenFreeMap and the photo host never see which task or profile you were looking at.</li>
+<li><b>No caching</b> of the start page, the service worker and the manifest, so an update is never stuck. Files with a version in their name are kept for a year.</li>
+<li>HTTPS only (HSTS, starting at one day before it's raised), <code>nosniff</code>, camera and location allowed only for the app itself, no framing by other sites.</li>
+</ul></div>
+<div class="box"><h3>Proved before any host exists</h3><ul>
+<li>The web-server settings live in the repo (<code>deploy/</code>). CI serves the built app with them and runs the loop with the headers on.</li>
+<li>On this Mac, the same settings can serve the app over HTTPS beside the local API (Herd's <code>.test</code> addresses), as a full rehearsal. I'd ask before changing any Herd setting.</li>
+<li>A pilot check script stops a production build that still has placeholder legal text, draft Filipino, a missing support contact or a non-HTTPS API address.</li>
+</ul></div>
+<div class="box"><h3>Needs the host (task 12)</h3><ul>
+<li>Your domain, and the server.</li>
+<li>The API deployed to staging (fake payments) and production (payments not live), with the app's address in its settings. That's an API job.</li>
+<li>Where photos are served from (the API itself or a storage bucket), so the policy names exactly that address.</li>
+<li>Then: deploy, run the staging loop over HTTPS, run the production read-only check, and write it all into the README.</li>
+</ul></div>
+</div>
+
+<h2 id="budget">Download budgets</h2>
+<div class="grid">
+<div class="box"><h3>First download (entry script)</h3>
+<div class="bar" aria-label="Today 194.8 of 200 KB, of which English text about 21 KB">
+<span class="seg code" style="width:86.5%">app ~173.5</span><span class="seg new" style="width:10.9%">English text ~21</span>
+</div>
+<p class="small">Today: 194.8 of 200 KB compressed. 5.2 KB left. The English text alone is about 21 KB of it. Adding Filipino the same way would add about 24 KB more.</p>
+<div class="bar" aria-label="After I8 about 178 of 200 KB">
+<span class="seg code" style="width:86.5%">~173.5</span><span class="seg new" style="width:2.5%">I8</span><span class="seg out" style="width:11%">free ~22</span>
+</div>
+<p class="small">Question 2, recommended: both languages move into their own files. The app loads the one you use before it draws the first screen. Those files are in the offline copy, so this takes a few milliseconds after install. On a very first visit it costs one extra request. The bell and the language sync add about 3 KB. Expected: about 178 of 200 KB.</p>
+</div>
+<div class="box"><h3>The offline copy (precache)</h3>
+<div class="bar" aria-label="Today 443.8 of 460 KB">
+<span class="seg code" style="width:85.8%">app ~395</span><span class="seg font" style="width:10.7%">fonts 49</span>
+</div>
+<p class="small">Today: 443.8 of 460 KB. 16.2 KB left. I8 adds the Filipino text (about 24 KB) and about 12 U8 screens (estimated 20 to 30 KB).</p>
+<div class="bar" aria-label="After I8 about 490 of 520 KB">
+<span class="seg code" style="width:76.0%">~395</span><span class="seg font" style="width:9.4%">49</span><span class="seg new" style="width:9.0%">I8 ~47</span><span class="seg out" style="width:5.6%">free</span>
+</div>
+<p class="small">Question 3, recommended: 520 KB, measured at the end of I8. If it goes over, I ask again. The map and live-chat files stay out of the offline copy, as today.</p>
+</div>
+</div>
+
+<h2 id="endpoints">API used</h2>
+<p>All under <code>/api/v1</code>, checked in the API's code on 21 Dec 2026 (branch team/i1b).</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Endpoint</th><th scope="col">Used by</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>GET /me</code></th><td>Me, Edit profile, Standing, language at start</td><td>Includes <code>language</code>, <code>stats.standing</code>, <code>consent</code>. Kept in memory only, never written to the phone.</td></tr>
+<tr><th scope="row"><code>PATCH /me</code></th><td>Edit profile, Language</td><td><code>display_name</code>, <code>bio</code>, <code>barangay</code>, <code>language</code> (en, fil). 30 an hour. Refused with 403 for a suspended account, or before consent.</td></tr>
+<tr><th scope="row"><code>POST /me/photo</code>, <code>PUT /me/skills</code></th><td>Edit profile</td><td>Already used by profile setup (I4).</td></tr>
+<tr><th scope="row"><code>GET /me/notifications</code></th><td>Bell, list, Standing</td><td>Cursor pages, <code>?unread=1</code>, <code>meta.unread_count</code>. The bell asks for one row to get the count. 120 a minute.</td></tr>
+<tr><th scope="row"><code>POST /me/notifications/read</code></th><td>List</td><td><code>{ids: [...]}</code>, or nothing for all. Answers the new unread count. 60 a minute.</td></tr>
+<tr><th scope="row"><code>POST /auth/tokens/revoke-all</code></th><td>Devices, new sign-in sheet</td><td>Ends every session, this one included. 10 a minute.</td></tr>
+<tr><th scope="row"><code>DELETE /auth/token</code></th><td>Sign out</td><td>As in I4.</td></tr>
+<tr><th scope="row"><code>POST /me/consents</code></th><td>Before you start (I4)</td><td>Proved again in the loop (P5).</td></tr>
+<tr><th scope="row"><code>GET /users/{ulid}</code>, <code>/ratings</code></th><td>Your public profile</td><td>Already built for others' profiles (I6, I7).</td></tr>
+<tr><th scope="row"><code>POST /me/devices</code></th><td>Not used</td><td>Refuses the web app with 403 <code>WEB_PUSH_NOT_AVAILABLE</code>, and accepts Android tokens only. Question 4.</td></tr>
+</tbody></table></div>
+
+<h2 id="tasks">Tasks</h2>
+<p>Each task gets its tests written first and seen failing, then the code, one commit, and the full check green.</p>
+<ol class="tasks">
+<li><span class="n">1</span><div><p><b>Language files and download budgets</b> (questions 2 and 3): English and Filipino move into their own files, loaded before the first screen; budget tests set to your answers.</p><p class="small">Done when: the first download is under 200 KB and contains neither language's text; the app starts in the stored language online, offline and on a first visit, with no flash of raw text keys; both numbers are printed and recorded.</p></div></li>
+<li><span class="n">2</span><div><p><b>Test kit for U8</b>: recorded answers for every endpoint above (all 27 notice kinds, the push refusal, sign out everywhere); fake Dumaguete people; helpers that create real notices on the test database by making the events happen.</p><p class="small">Done when: a kit test reads a real "You got the task" notice for Ben after a real pick, and marks it read.</p></div></li>
+<li><span class="n">3</span><div><p><b>Me tab, sign out, help and closing</b>: the grouped rows, the bell on Me, the sign out dialog, help, and the "Close my account" sheet.</p><p class="small">Done when: every Me state from the mockup shows (tier 0, ID pending, rejected, re-verify, review, suspended, loading, error, offline, 429); signing out clears everything I4 to I7 said it would and keeps your own unfinished payments, as I7 decided; signing back in works.</p></div></li>
+<li><span class="n">4</span><div><p><b>Bell, notification list and notice sheets</b>.</p><p class="small">Done when: the count updates within a minute while the app is open, and at once on coming back to it; opening a notice marks it read and lands on the right screen for all 27 kinds; an unknown kind shows a plain row; Mark all read, Unread, paging, offline, 422 and 429 work; "Not you? Sign out everywhere" works from the new sign-in sheet.</p></div></li>
+<li><span class="n">5</span><div><p><b>Notifications settings</b> (question 4).</p><p class="small">Done when: "Coming soon" shows as drawn, and a test proves the browser is never asked for notification permission and nothing is sent to <code>/me/devices</code>.</p></div></li>
+<li><span class="n">6</span><div><p><b>Edit profile and skills, your public profile, standing</b>.</p><p class="small">Done when: real saves of name, about and barangay, a real photo upload, and skills 3 of 5; "one part failed" names the part that saved; every 422 lands on its field; the leave dialog guards unsaved changes; standing shows good, fair and low, and the latest drop from a real standing notice.</p></div></li>
+<li><span class="n">7</span><div><p><b>Devices and language</b>: this phone plus "Sign out everywhere" with its confirm; the language sheet saved to your account; the account's language applied at start; other open tabs follow.</p><p class="small">Done when: a real sign out everywhere also ends a second signed-in browser; a language set on one browser is used by a second after sign-in; a suspended account changes language on that phone only and is told so.</p></div></li>
+<li><span class="n">8</span><div><p><b>Filipino</b> (questions 5 and 6): the review sheet and its script, the draft of every string, Filipino number forms, English text from the API marked as English, a Filipino heading for each notice kind.</p><p class="small">Done when: the completeness, placeholder and number-form tests pass; no screen at 360 px overflows in Filipino; the sheet is in the repo for the reviewer, with every string marked draft or reviewed.</p></div></li>
+<li><span class="n">9</span><div><p><b>Accessibility in both languages</b>: the U8 coverage check, axe on every screen of the app in both languages, at 360, 768 and 1280 px, light and dark; keyboard-only walks; text at 200 %; a screen-reader checklist for you on the phones (VoiceOver and TalkBack).</p><p class="small">Done when: zero serious or critical findings everywhere; every U8 state in the table below has a passing test; the checklist is in the README.</p></div></li>
+<li><span class="n">10</span><div><p><b>Production web-server settings and the pilot check</b> (question 7): <code>deploy/</code> settings with every header above, the caching rules, and page routes falling back to the app. CI serves the build with them. The pilot check script. A local HTTPS rehearsal with your OK.</p><p class="small">Done when: the CI loop passes with the policy enforced and zero blocked requests; a header test reads every header; the pilot check fails on today's placeholder legal text, as it should.</p></div></li>
+<li><span class="n">11</span><div><p><b>The done-when proofs</b>: the real loop in English and in Filipino with axe and the consent rows, and the same loop against recorded answers in CI in both browsers.</p><p class="small">Done when: both real runs pass twice in a row with the database checks printed; CI passes on both engines.</p></div></li>
+<li><span class="n">12</span><div><p><b>Live on the chosen host</b> (questions 1 and 8): deploy staging and production, run the staging loop over HTTPS, run the production read-only check, and write the deploy guide.</p><p class="small">Done when: both runs pass against the real addresses. This task waits for your domain, the server, and the API being deployed there. Tasks 1 to 11 don't.</p></div></li>
+</ol>
+
+<h2 id="optional">Optional follow-ups (question 9)</h2>
+<ol class="tasks">
+<li><span class="n opt">O1</span><div><p><b>Content-Security-Policy</b> (security backlog L4 from I6). Task 10 now covers it. It's listed here so the backlog item is closed on purpose.</p><p class="small">Done when: L4 is marked done in the status log, pointing to task 10's tests.</p></div></li>
+<li><span class="n opt">O2</span><div><p><b>Status pages slow down too much after a recovery</b> (I7). The cash-in and cash-out pages count every error since the page opened, not just the errors in a row. After one success, the next error still waits as if all the old errors had just happened.</p><p class="small">Done when: a test shows error, error, success, error waits 30 s, not 2 minutes.</p></div></li>
+<li><span class="n opt">O3</span><div><p><b>Focus after a rating is sent</b> (I7). After a successful rating, focus is lost instead of landing on the updated rating card.</p><p class="small">Done when: a keyboard test sends a rating and finds focus on the card's heading, announced once.</p></div></li>
+<li><span class="n opt">O4</span><div><p><b>The flaky cancel-work test</b> (I6). It fails now and then when the Mac is busy.</p><p class="small">Done when: the cause is found by running it under load, the wait is fixed (no retries added, no checks loosened), and it passes 10 runs in a row.</p></div></li>
+</ol>
+
+<h2 id="coverage">Every U8 state</h2>
+<p>From <code>design/u8-me.html</code> and its handoff rows in <code>design/u9-handoff.html</code> (12 screens, 93 states, split finer here), plus the 27 notice kinds and the done-when proofs. A test reads this table and fails if a state has no test.</p>
+<p class="small">Tags: <span class="tag real">real</span> through the screens against the real API · <span class="tag req">request</span> real API by direct request, where the screens prevent it · <span class="tag unit">screen</span> component test with recorded answers · <span class="tag sim">sim</span> simulated in the browser · <span class="tag gap">out</span> not built in I8, with the reason.</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">States</th><th scope="col">How it's proved</th></tr></thead>
+<tbody>
+<tr><td>Bell (every tab)</td><td>2 unread; 9+; none; offline keeps the last count</td><td><span class="tag real">2 unread, none</span> <span class="tag unit">9+</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Notifications</td><td>all; unread; after one opened; all read; poster notices; loading; empty; unread empty; error; offline; next page failed; 422 cursor; 429; end</td><td><span class="tag real">all, unread, after one opened, all read, poster notices, end</span> <span class="tag unit">loading, empty, unread empty, error, next page failed, 422 cursor, 429</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Where each notice opens</td><td>each of the 27 kinds; unknown kind</td><td><span class="tag real">accepted, proof_submitted, completed, new_message, cash_out_paid</span> <span class="tag unit">all 27 and unknown</span></td></tr>
+<tr><td>Notice sheets</td><td>new_sign_in; account_warning; unknown kind</td><td><span class="tag real">new_sign_in, with sign out everywhere</span> <span class="tag unit">account_warning, unknown</span></td></tr>
+<tr><td>Notifications settings</td><td>coming soon; explainer; turning on; on; blocked; iPhone; unsupported</td><td><span class="tag unit">coming soon</span> <span class="tag gap">the other six wait for web push (question 4)</span></td></tr>
+<tr><td>Me</td><td>Ben; Ana; installed; tier 0; ID pending; rejected; re-verify; account review; suspended; loading; error; offline; 429</td><td><span class="tag real">Ben, Ana, tier 0, ID pending, rejected, re-verify, suspended</span> <span class="tag unit">account review, loading, error, 429</span> <span class="tag sim">installed, offline</span></td></tr>
+<tr><td>Edit profile and skills</td><td>prefilled; changed; saving; saved; photo uploading; 3 of 5; 5 of 5; one part failed; no skills; 422 name too short; 422 name too long; 422 about; 422 barangay; 422 photo type; photo too big; 429 photo; 429 save; 403; 5xx; offline; leave dialog</td><td><span class="tag real">prefilled, saved, photo, 3 of 5, 5 of 5, 422 name ×2, 422 about, 403 suspended</span> <span class="tag req">422 barangay, 422 photo type</span> <span class="tag unit">saving, one part failed, no skills, photo too big, 429 ×2, 5xx, leave dialog</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Your public profile</td><td>what neighbors see</td><td><span class="tag real">what neighbors see</span></td></tr>
+<tr><td>Another person's profile</td><td>default; report person; report review; next page; no reviews; loading; 404; offline; 429</td><td><span class="tag real">built and proved in I6 and I7; re-run in the sweep</span></td></tr>
+<tr><td>Standing</td><td>good; fair; low; no drops; offline</td><td><span class="tag real">good, low with the latest drop</span> <span class="tag unit">fair, no drops</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Signed-in devices</td><td>page; sign out this phone dialog; sign out everywhere dialog; sending; done; offline; 429</td><td><span class="tag real">page, both dialogs, done (second browser signed out)</span> <span class="tag unit">sending, 429</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Language</td><td>sheet; saving; Filipino; 429; offline; suspended, this phone only</td><td><span class="tag real">sheet, Filipino, saved to the account, suspended</span> <span class="tag unit">saving, 429</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Sign out, help, closing</td><td>end of Me; sign out dialog; signed out; offline; closing sheet; help page</td><td><span class="tag real">sign out dialog, signed out, then sign in again</span> <span class="tag unit">end of Me, closing sheet, help page</span> <span class="tag sim">offline</span></td></tr>
+<tr><td>Done when</td><td>core loop in English with axe; core loop in Filipino with axe; consent recorded; loop in CI with the policy on; staging loop over HTTPS; production read-only check</td><td><span class="tag real">English, Filipino, consent, staging, production</span> <span class="tag sim">CI with the policy on, Chrome and Safari engines</span></td></tr>
+</tbody></table></div>
+<p class="small">96 U8 states, plus the 27 notice kinds and the unknown kind, and 6 done-when proofs. The six "when web push exists" settings states are listed and marked out. The language sheet gains one state the mockup doesn't draw: suspended, this phone only (D5).</p>
+
+<h2 id="deviations">Differences from the mockups (expected)</h2>
+<ul class="risks">
+<li><b>D1. Push stays "Coming soon"</b> (question 4). The mockup's later states wait for web push.</li>
+<li><b>D2. Notice lines stay in English</b> (question 6). In Filipino, the heading comes from the app, by notice kind. The line under it is the API's English text, marked as English.</li>
+<li><b>D3. Chat status lines</b> ("Ana confirmed the work") stay as the API writes them: English, and naming the person in the third person even to that person (question 6).</li>
+<li><b>D4. The latest standing drop</b> comes from the newest "standing lowered" notice, which the API keeps for 90 days. Older drops and the +2 recovery aren't shown (no standing history in the API).</li>
+<li><b>D5. A suspended account's language</b> changes on that phone only. The API refuses account changes from a suspended account.</li>
+<li><b>D6. The help page's support contact</b> comes from the build settings (question 7). Staging shows a marked placeholder.</li>
+<li><b>D7. Filipino is a draft</b> until your reviewer has marked every string reviewed (question 5). The pilot check enforces this.</li>
+</ul>
+
+<h2 id="gaps">API gaps</h2>
+<div class="grid">
+<div class="box"><h3>Needed before task 12 and the pilot</h3><ul>
+<li><b>API run I1b pushed, merged and deployed</b>: the barangay and category lists (P4) and recorded consent (P5). Both are built and approved, and the app already uses them. <code>docs/api-gaps.md</code> still says "open" for both; I8 marks them done.</li>
+<li><b>The API deployed</b> to staging (fake payments) and production (payments not live), with the app's address in <code>FRONTEND_URLS</code>, the live-chat socket behind the web server, sessions in Redis, the queue and the scheduler running (API <code>docs/ops.md</code>).</li>
+<li><b>Where photos are served from</b> (the API or a storage bucket), so the policy names exactly that address.</li>
+<li>Still open from I7, before the pilot: <b>P6</b> and <b>L13</b> (the dispute result and its amounts on the task).</li>
+</ul></div>
+<div class="box"><h3>Already listed, worked around here</h3><ul>
+<li><b>R1</b> web push; <b>R4</b> unread count without the list; <b>R21</b> device list; <b>R22</b> skills on profiles; <b>R23</b> standing history; <b>R24</b> no version on profile edits (last save wins).</li>
+<li><b>L21</b> notices in English only; <b>L22</b> notices link only to a task; <b>L23</b> no cash-in failed notice; <b>L24</b> no account closing.</li>
+<li><b>O1</b> (your call, still open): a name changed after ID approval keeps the "ID verified" chip.</li>
+</ul></div>
+<div class="box"><h3>New, found while planning</h3><ul>
+<li><b>N11.</b> Chat status lines are plain English sentences with no code or names to rebuild them from. The app can't translate them or say "you" to the person they're about.</li>
+<li><b>N12.</b> Notices carry the task's title only inside the English sentence, so the app can't write a full Filipino line itself.</li>
+<li><b>N13.</b> <code>POST /me/devices</code> refuses web sessions with 403 <code>WEB_PUSH_NOT_AVAILABLE</code> and takes Android only. The API docs should say so.</li>
+<li>One API change would close N11, N12 and L21: a kind code and its values (names, title, points) on every notice and status line, so the app writes the sentence in the reader's language.</li>
+</ul></div>
+</div>
+
+<h2 id="risks">Risks</h2>
+<ol class="risks">
+<li><b>Translation is the long pole.</b> About 11,000 words to review. It doesn't block building I8, but it does block the pilot. The review sheet goes to your reviewer in task 8, early in the build.</li>
+<li><b>Longer Filipino text</b> can break tight layouts on a 360 px phone. The 360 px sweep fails on overflow, as I7's long-title check did.</li>
+<li><b>The policy can block parts of the app.</b> The dialog library adds a small style block to stop the page scrolling behind a sheet, and the strictest policy blocks that. CI lists every blocked request. If only those style blocks are hit, the fallback allows inline styles but never inline scripts, and I record it as a deviation.</li>
+<li><b>Same domain, or no sign-in.</b> An app address outside your domain can't sign in. The deploy guide and the production check test the real addresses.</li>
+<li><b>The API isn't deployed anywhere yet.</b> Task 12 depends on an API job. Everything else is proved without it.</li>
+<li><b>HTTPS-only is sticky.</b> Once a browser sees the HSTS header, it refuses plain HTTP for as long as the header says. It starts at one day and is raised after the pilot settles. The domain isn't added to the browsers' built-in HTTPS list.</li>
+<li><b>A cached service worker</b> could hold back updates. The header test checks no-cache on the start page, the service worker and the manifest, and I3's "update ready" test runs against the production settings.</li>
+<li><b>Slow tests under load</b> (I5 to I7). Two languages double the real loop. Each language runs as its own file, one worker, with the Mac kept awake. No retries are added to hide failures.</li>
+<li><b>Sign out everywhere ends this session too.</b> The test checks both browsers land signed out with nothing personal left behind.</li>
+<li><b>Your uncommitted change to <code>vite.config.ts</code></b>: I8 is planned so it doesn't need that file. If it ever does, I'll ask first.</li>
+</ol>
+
+<h2 id="gates">Gates</h2>
+<ul class="risks">
+<li>Each task: tests first and seen failing; the full check green (lint, format, types, unit tests); one commit.</li>
+<li>Before review: build; browser tests in Chrome and Safari's engine in CI, served with the production settings; the real loop in both languages twice by the verifier; axe zero serious or critical; keyboard and 200 % sweeps; screenshots at 360, 768 and 1280 px, light and dark, both languages, against <code>design/u8-me.html</code>; both budget numbers recorded.</li>
+<li>Reviews: a code review, and a security review of the headers and policy, sign out and sign out everywhere (what's left on the phone), the language sync, and the pilot check.</li>
+<li>Fix loop at most 3 rounds. Then you review the build. Task 12 follows once the host is ready.</li>
+<li>No new packages. nginx (the web server) is a system program, already on this Mac and on CI's machines, not an app package.</li>
+</ul>
+
+<h2 id="questions">Your questions</h2>
+<ol class="qs">
+<li><h3>Host and domain</h3><p>Not chosen yet. Decision 0012 planned the app on the API's server, with Cloudflare Pages as a fallback. Every option needs one domain for both (<code>app.</code> and <code>api.</code>).</p>
+<ul>
+<li>A: the app on the API's own server, served by its web server. Staging (<code>staging-app.</code> and <code>staging-api.</code>, fake payments) on the same server. A server in Singapore is closest to Dumaguete. One machine, one set of settings, and the headers are exactly what CI tests.</li>
+<li>B: the app on Cloudflare Pages under your own subdomain, and the API on a server. A fast worldwide network for the app files, but a second set of header settings to keep in step.</li>
+<li>C: as A, with staging on its own small server. Cleaner separation, at the cost of a second server.</li>
+</ul>
+<p>Please also name the domain when you have it. Until then, tasks 1 to 11 continue and task 12 waits.</p><p class="def">Recommended: A</p></li>
+<li><h3>First-download budget</h3><p>194.8 of 200 KB is used today, and the English text alone is about 21 KB of it.</p>
+<ul>
+<li>A: keep 200 KB. Move both languages into their own files, loaded before the first screen. Expected about 178 KB, with room left for after the pilot.</li>
+<li>B: raise it to 220 KB. English stays in the first download and Filipino gets its own file.</li>
+<li>C: raise it to 240 KB with both languages in the first download.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Offline-copy budget</h3><p>443.8 of 460 KB is used today. I8 adds about 45 to 55 KB.</p>
+<ul>
+<li>A: raise it to 520 KB. Both languages and every U8 screen open offline after install.</li>
+<li>B: 490 KB, with only English in the offline copy. Filipino is downloaded the first time it's used, then kept by the browser. If the browser clears it, a Filipino user who opens the app offline sees English.</li>
+<li>C: keep 460 KB. Standing, Devices, Help and Edit profile are left out of the offline copy, and say "This needs a connection" when opened offline the first time.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Push notifications</h3><p>The API sends push only to an Android app through Firebase (FCM). It refuses push sign-up from the web app, so the PWA has no push today.</p>
+<ul>
+<li>A: "Coming soon" for the pilot, as decision 0010 #4 drew it. The bell updates every minute while the app is open, and at once when you come back to it. Standard web push becomes a separate API job after the pilot, then a small app phase.</li>
+<li>B: web push before the pilot. That means an API run first (a push sign-up endpoint, signing keys, and a web push package on the API, <code>laravel-notification-channels/webpush</code>, which needs your OK), then an app phase I8b (push in the service worker, the explainer, blocked and iPhone states). On iPhone, push works only from the Home Screen app.</li>
+<li>C: Firebase for web. It adds Google's Firebase library to the app, a new package and much larger than the rest of the app's code. Not recommended.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Who writes and checks the Filipino</h3><p>About 1,660 strings, roughly 11,000 words. Only the Welcome lines exist today.</p>
+<ul>
+<li>A: the build writes a first draft of every string, marked as a draft in the review sheet. You name a native speaker (ideally from Dumaguete) to review it, or review it yourself. The done-when is proved on the draft. A production build is refused until every string is reviewed.</li>
+<li>B: you hire a translator from the start, who works from the review sheet. The Filipino run of the done-when waits for their file.</li>
+<li>C: English only for the pilot, Filipino after. This changes the build plan's done-when.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Text the API writes</h3><p>Notices and chat status lines come from the API as finished English sentences, and the status lines name people in the third person, even to the person they're about ("Ana confirmed the work" shown to Ana). These are open items you raised before.</p>
+<ul>
+<li>A: show them as the API sends them for the pilot, marked as English for screen readers. In Filipino, each notice gets a Filipino heading by its kind, from the app. Ask the API, before public launch, for one change: a code and its values on every notice and status line. The app then writes them in the reader's language, and as "you" to the person concerned (gaps N11, N12, L21).</li>
+<li>B: ask for that API change before the pilot, and fit it into I8 if it lands in time, or a small follow-up if not.</li>
+<li>C: hide chat status lines in Filipino and show only the app's own step bar.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Legal texts and the support contact</h3><p>"Before you start" records consent, but the Terms and Privacy notice still say the text "is being finalised". The Privacy notice still has to name OpenFreeMap (the map tiles: it sees the phone's internet address and the area being looked at) and Google Maps (only when "Open in Google Maps" is tapped, and then it sees the exact spot). It also has to say backups keep deleted data for up to 6 months (API decision 0010). Help needs a real support contact.</p>
+<ul>
+<li>A: you (or your lawyer) supply the Terms, the Privacy notice and a support contact before the pilot, in English and Filipino. Until then the build uses marked placeholders, and the pilot check refuses a production build while any of them remains. A new text also gets a new version date in the API, in the same release.</li>
+<li>B: the same, but without the check refusing the build.</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Where the done-when runs on the host</h3><p>Payments are off in production until the legal review, and the money records can never be deleted, so a test cash-out can't run there.</p>
+<ul>
+<li>A: the full loop on staging over HTTPS with the fake payment provider, in both languages. On production, a read-only check: certificate, headers, offline copy, the sign-in screen in both languages, axe, nothing blocked. You sign in once yourself with your own number.</li>
+<li>B: also run everything up to confirm on production with two test accounts, leaving their records in place (marked as test accounts).</li>
+</ul><p class="def">Recommended: A</p></li>
+<li><h3>Optional follow-ups</h3><p>O1 the security policy (now inside task 10), O2 the status-page slow-down after a recovery, O3 focus after a rating, O4 the flaky cancel-work test.</p>
+<ul>
+<li>A: all four.</li>
+<li>B: O1 and O4 only (security and test reliability), with O2 and O3 left for later.</li>
+<li>C: none beyond O1, which task 10 covers anyway.</li>
+</ul><p class="def">Recommended: A</p></li>
+</ol>
+<p class="small" style="margin-top:24px">Full technical plan: <code>.claude/state/i8/plan.md</code>. Sources: <code>docs/BUILD_PLAN.md</code>, decisions 0010, 0011 and 0012, <code>design/u8-me.html</code>, <code>design/u9-handoff.html</code>, <code>design/u9-prototype.html</code>, <code>design/ui-plan.html</code>, the I7 plan and status, <code>README.md</code> (Later), <code>docs/api-gaps.md</code>, and the API's routes, controllers, requests and resources for <code>/me</code>, notifications, devices and consent, its decision 0012 (reference lists and consent), <code>docs/spec.md</code> and <code>docs/ops.md</code>.</p>
+</main>
+</body>
+</html>
