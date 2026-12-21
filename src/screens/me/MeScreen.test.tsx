@@ -66,7 +66,7 @@ describe('Me', () => {
     expect(screen.getByText('Your profile')).toBeVisible();
     expect(screen.getByText('0917 555 0123')).toBeVisible();
     expect(screen.getByText('Tier 0 · Phone verified')).toBeVisible();
-    expect(screen.queryByText(/Standing/)).toBeNull();
+    expect(screen.queryByText(/Standing \d+ ·/)).toBeNull();
     expect(screen.getByText('Only you see your tier and standing')).toBeVisible();
     const finish = screen.getByRole('region', { name: 'Finish your profile' });
     expect(within(finish).getByText('1 of 5 done')).toBeVisible();

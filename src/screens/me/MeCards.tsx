@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CircleAlert, CircleCheck, Clock, Lock, ShieldCheck, UserRound } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, Lock, ShieldCheck, Star, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -49,7 +49,7 @@ function initials(name: string) {
   return `${words[0]![0]}${words.length > 1 ? words.at(-1)![0] : ''}`.toUpperCase();
 }
 
-function band(standing: number) {
+export function band(standing: number) {
   return standing >= 80 ? 'good' : standing >= 50 ? 'fair' : 'low';
 }
 
@@ -102,6 +102,16 @@ export function MeHeader({ me }: { me: Me }) {
                 value: me.stats.standing,
                 band: t(`me.${band(me.stats.standing)}`),
               })}
+            </Badge>
+          )}
+          {me.stats.rating_count > 0 && (
+            <Badge tone="neutral" icon={<Star size={13} aria-hidden="true" />}>
+              <span aria-hidden="true">
+                {t('meHub.rating', { avg: me.stats.rating_avg, count: me.stats.rating_count })}
+              </span>
+              <span className="sr-only">
+                {t('meHub.ratingLabel', { avg: me.stats.rating_avg, count: me.stats.rating_count })}
+              </span>
             </Badge>
           )}
         </div>
@@ -166,6 +176,30 @@ export function StatusCard({ me }: { me: Me }) {
       <span aria-hidden="true">&nbsp;›</span>
     </Link>
   );
+
+  if (me.status === 'suspended') {
+    return (
+      <Card
+        id="me-card"
+        warm
+        title={t('meHub.suspendedTitle')}
+        badge={
+          <Badge tone="bad" icon={<Lock size={13} aria-hidden="true" />}>
+            {t('meHub.suspended')}
+          </Badge>
+        }
+      >
+        {me.suspended_reason && (
+          <p className={small}>{t('meHub.suspendedReason', { reason: me.suspended_reason })}</p>
+        )}
+        <p className={cn(small, 'mt-1')}>{t('meHub.suspendedText')}</p>
+        <Link to="/me/help" className={textLink}>
+          {t('meHub.help')}
+          <span aria-hidden="true">&nbsp;›</span>
+        </Link>
+      </Card>
+    );
+  }
 
   if (me.tier === 0) {
     const done = 5 - me.missing.length;

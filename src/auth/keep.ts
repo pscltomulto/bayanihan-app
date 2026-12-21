@@ -1,6 +1,7 @@
 // What the device keeps between visits: whether it was signed in, and the person's own number for the sign-in field.
 const signedInKey = 'bayanihan.signed-in';
 const phoneKey = 'bayanihan.phone';
+const signedInAtKey = 'bayanihan.signed-in-at';
 
 function read(key: string) {
   try {
@@ -36,7 +37,18 @@ export function keepPhone(digits: string) {
   write(phoneKey, digits);
 }
 
+// When this phone signed in, for Signed-in devices; the API keeps no list of sessions.
+export function keepSignInTime(at = new Date()) {
+  write(signedInAtKey, at.toISOString());
+}
+
+export function signInTime() {
+  const value = read(signedInAtKey);
+  return value && !Number.isNaN(Date.parse(value)) ? value : null;
+}
+
 export function forgetDevice() {
   write(signedInKey, null);
   write(phoneKey, null);
+  write(signedInAtKey, null);
 }

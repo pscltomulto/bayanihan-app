@@ -18,8 +18,10 @@ export const meQuery = queryOptions({
       return null;
     }
   },
-  // Every guard reads the session; only the first one fetches it.
+  // Every guard reads the session; only the first one fetches it. A failed start is not retried by each
+  // screen that mounts after it (that read as "booting" again), so Me can offer Try again.
   refetchOnMount: false,
+  retryOnMount: false,
   refetchOnWindowFocus: (query) => query.state.data != null,
 });
 

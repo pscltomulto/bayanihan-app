@@ -11,7 +11,7 @@ import { forgetUploads } from '@/post/uploads';
 import { localPhone } from '@/screens/auth/phone';
 import { announceAccount } from './crossTab';
 import { landAfterSignIn, landingFor } from './guards';
-import { keepPhone, rememberSignedIn } from './keep';
+import { keepPhone, keepSignInTime, rememberSignedIn } from './keep';
 import { meQuery } from './session';
 
 export async function verifyCode(digits: string, code: string) {
@@ -27,6 +27,7 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   setCsrfToken(signedIn.csrf_token);
   keepPhone(digits);
   rememberSignedIn();
+  keepSignInTime();
   const { user } = signedIn;
   // A post or uploads still running belong to whoever was here before.
   forgetPosting();

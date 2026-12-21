@@ -11,6 +11,7 @@ import { forgetPosition } from '@/tasks/feed';
 import { keepMoneyOf, moneyRecordsOf } from '@/wallet/attempts';
 import { announceAccount } from './crossTab';
 import { forgetDevice } from './keep';
+import { leaveSignedOutNote } from './signedOutNote';
 import { meQuery } from './session';
 import { forgetVisit } from './visit';
 
@@ -22,7 +23,8 @@ async function postInDoubt(user: string | undefined) {
   return draft?.attempt === 'sending' || draft?.attempt === 'unconfirmed';
 }
 
-export async function signOut(client: QueryClient) {
+// Everywhere ends every session and token of the account, this one too; what the phone forgets is the same.
+export async function signOut(client: QueryClient, { everywhere = false } = {}) {
   const user = client.getQueryData(meQuery.queryKey)?.ulid;
   const keep = await postInDoubt(user);
   // The phone forgets first, so a sign-out that fails on the network still leaves nothing behind.
@@ -39,7 +41,10 @@ export async function signOut(client: QueryClient) {
   );
   await keepMoneyOf(user ?? null);
   try {
-    await api('/auth/token', { method: 'DELETE', signedOutIsAnswer: true });
+    await api(everywhere ? '/auth/tokens/revoke-all' : '/auth/token', {
+      method: everywhere ? 'POST' : 'DELETE',
+      signedOutIsAnswer: true,
+    });
   } catch (error) {
     // A session that already ended is as signed out as one ended here.
     if (!isApiError(error) || error.status !== 401) {
@@ -52,6 +57,7 @@ export async function signOut(client: QueryClient) {
   if (keep) await discardDraft(user!).catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
+  leaveSignedOutNote(everywhere ? 'everywhere' : 'here');
   client.setQueryData(meQuery.queryKey, null);
   announceAccount(null);
 }
