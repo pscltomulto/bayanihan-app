@@ -5,7 +5,7 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles/app.css';
-import './i18n';
+import { initI18n } from './i18n';
 import { routes } from './app/router';
 import { createQueryClient } from './auth/queryClient';
 import { startInstall } from './pwa/useInstall';
@@ -17,10 +17,12 @@ const queryClient = createQueryClient();
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
+void initI18n().finally(() =>
+  createRoot(root).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 );

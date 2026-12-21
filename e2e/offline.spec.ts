@@ -80,3 +80,22 @@ test('opened cold while offline, the banner is there on first paint', async ({ p
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'You are offline.' })).toBeVisible();
 });
+
+test.describe('in Filipino', () => {
+  test.use({ signedIn: false });
+
+  test('offline, a reload in Filipino opens Welcome in Filipino from the precache', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/welcome');
+    await page.evaluate(() => localStorage.setItem('bayanihan.language', 'fil'));
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Tulong-tulong sa Dumaguete' }),
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
+  });
+});

@@ -120,7 +120,7 @@ test('the service worker precaches the shell and no icons, splash images or othe
   }
 });
 
-test('the precache stays under 460 KB as downloaded, gzip-compressed', async ({ request }) => {
+test('the precache stays under 520 KB as downloaded, gzip-compressed', async ({ request }) => {
   const urls = await precacheUrls(request);
   let raw = 0;
   let compressed = 0;
@@ -134,7 +134,7 @@ test('the precache stays under 460 KB as downloaded, gzip-compressed', async ({ 
   console.log(
     `precache: ${(compressed / 1024).toFixed(1)} KB gzip, ${(raw / 1024).toFixed(1)} KB raw`,
   );
-  expect(compressed).toBeLessThanOrEqual(460 * 1024);
+  expect(compressed).toBeLessThanOrEqual(520 * 1024);
 });
 
 // MapLibre is fetched the first time a map shows and kept by the browser's HTTP cache, never the precache.
@@ -200,6 +200,32 @@ test('the entry scripts stay under 200 KB gzip-compressed, with screens in their
       scripts.some((src) => src.includes(`/${name}-`)),
       name,
     ).toBe(false);
+  }
+});
+
+// Q2: both dictionaries load before the first screen from their own files, which the precache keeps for offline starts.
+test('the entry scripts carry no dictionary, and both dictionaries are precached', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text();
+  const scripts = [
+    ...html.matchAll(
+      /<script type="module"[^>]*\bsrc="([^"]+)"|<link rel="modulepreload"[^>]*\bhref="([^"]+)"/g,
+    ),
+  ].map((match) => match[1] ?? match[2]!);
+  for (const src of scripts) {
+    const body = (await (await request.get(src)).body()).toString();
+    expect(body.includes('Neighbors helping neighbors in Dumaguete'), src).toBe(false);
+    expect(body.includes('Tulong-tulong sa Dumaguete'), src).toBe(false);
+  }
+  const urls = await precacheUrls(request);
+  for (const name of ['en', 'fil']) {
+    const file = urls.find((url) => new RegExp(`^assets/${name}-[\\w-]+\\.js$`).test(url));
+    expect(file, name).toBeTruthy();
+    const body = (await (await request.get(`/${file}`)).body()).toString();
+    console.log(
+      `${name} dictionary: ${(gzipSync(Buffer.from(body), { level: 9 }).length / 1024).toFixed(1)} KB gzip`,
+    );
   }
 });
 

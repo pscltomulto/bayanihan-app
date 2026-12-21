@@ -98,7 +98,7 @@ describe('after sign-in', () => {
 
   test('a language chosen on this device that differs from the account is saved with one PATCH', async () => {
     const bodies = countPatches();
-    setDeviceLanguage('en');
+    await setDeviceLanguage('en');
     await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('en');
@@ -106,7 +106,7 @@ describe('after sign-in', () => {
 
   test('the same language sends nothing', async () => {
     const bodies = countPatches();
-    setDeviceLanguage('fil');
+    await setDeviceLanguage('fil');
     await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
     expect(bodies).toEqual([]);
   });
@@ -130,7 +130,7 @@ describe('English shown while Filipino is chosen', () => {
   }
 
   test('a screen with no Filipino yet is marked English', async () => {
-    setDeviceLanguage('fil');
+    await setDeviceLanguage('fil');
     signedOut();
     await renderRoute('/sign-in');
     expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('en');
@@ -138,7 +138,7 @@ describe('English shown while Filipino is chosen', () => {
   });
 
   test('on Welcome the Filipino stays Filipino and the English fallback is marked English', async () => {
-    setDeviceLanguage('fil');
+    await setDeviceLanguage('fil');
     signedOut();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await renderRoute('/welcome');
@@ -148,7 +148,7 @@ describe('English shown while Filipino is chosen', () => {
   });
 
   test('the signed-in app, not translated yet, is marked English', async () => {
-    setDeviceLanguage('fil');
+    await setDeviceLanguage('fil');
     await renderRoute('/');
     expect(langOf(screen.getByRole('heading', { level: 1, name: 'Tasks near you' }))).toBe('en');
   });

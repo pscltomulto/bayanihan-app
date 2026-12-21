@@ -14,7 +14,7 @@ export function LanguageToggle() {
       type="single"
       value={value}
       onValueChange={(next) => {
-        if (next === 'en' || next === 'fil') setDeviceLanguage(next);
+        if (next === 'en' || next === 'fil') void setDeviceLanguage(next);
       }}
       aria-label={t('language.label')}
       className="inline-flex overflow-hidden rounded-full border border-line-strong bg-card"

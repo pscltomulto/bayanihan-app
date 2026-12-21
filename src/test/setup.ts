@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { listen, server, takeUnhandledRequests } from './msw/server';
-import '@/i18n';
+import { loadLanguage } from '@/i18n';
 import { resetCsrfToken } from '@/api/csrf';
 import { forgetPosting } from '@/post/sending';
 import { forgetUploads } from '@/post/uploads';
@@ -32,7 +32,10 @@ vi.mock('virtual:pwa-register/react', () => ({
   })),
 }));
 
-beforeAll(listen);
+beforeAll(async () => {
+  listen();
+  await Promise.all([loadLanguage('en'), loadLanguage('fil')]);
+});
 
 afterEach(() => {
   cleanup();
