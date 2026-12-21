@@ -147,6 +147,12 @@ export async function stubApi(context: BrowserContext, user: object | null = stu
     if (method === 'GET' && /^\/api\/v1\/users\/\w+$/.test(pathname)) {
       return route.fulfill({ json: { data: profile }, headers });
     }
+    if (method === 'GET' && pathname === '/api/v1/me/notifications') {
+      return route.fulfill({
+        json: { data: [], meta: { next_cursor: null, per_page: 20, unread_count: 0 } },
+        headers,
+      });
+    }
     if (pathname === '/api/v1/me' && method === 'GET') {
       return user
         ? route.fulfill({ json: { data: user }, headers })

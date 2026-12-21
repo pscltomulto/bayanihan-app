@@ -91,4 +91,14 @@ export const handlers = [
     HttpResponse.json({ data: reviewsExample, meta: { next_cursor: null, per_page: 20 } }),
   ),
   http.get(apiUrl('/wallet'), () => HttpResponse.json({ data: walletExample })),
+  http.get(apiUrl('/me/notifications'), ({ request }) =>
+    HttpResponse.json({
+      data: [],
+      meta: {
+        next_cursor: null,
+        per_page: Number(new URL(request.url).searchParams.get('per_page') ?? 20),
+        unread_count: 0,
+      },
+    }),
+  ),
 ];
