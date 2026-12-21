@@ -316,6 +316,14 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Me', ownOfflineBanner: true },
                   },
                   {
+                    path: 'me/notifications',
+                    lazy: {
+                      Component: async () =>
+                        (await import('@/screens/me/PushSettingsScreen')).default,
+                    },
+                    handle: { title: 'Notifications', sub: true },
+                  },
+                  {
                     path: 'me/help',
                     lazy: {
                       Component: async () => (await import('@/screens/me/HelpScreen')).default,
