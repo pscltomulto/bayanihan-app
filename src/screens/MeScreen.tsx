@@ -159,7 +159,7 @@ export default function MeScreen() {
       );
     }
     return (
-      <div className="lg:max-w-[640px]">
+      <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
         <OfflineBanner lead={t('offline.lead')} message={t('me.needsConnection')} />
       </div>
     );
@@ -167,7 +167,7 @@ export default function MeScreen() {
 
   const standing = me.stats.standing;
   return (
-    <div className="lg:max-w-[640px]">
+    <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
       <OfflineBanner
         lead={t('offline.lead')}
         message={t('meHub.offline', { time: clock(dataUpdatedAt) })}

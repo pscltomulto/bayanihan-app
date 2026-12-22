@@ -14,7 +14,7 @@ export default function HelpScreen() {
   // D6: the address comes from the build settings; a build without one says so instead of guessing.
   const contact = import.meta.env.VITE_SUPPORT_CONTACT?.trim();
   return (
-    <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
+    <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
       <SubBar title={t('help.title')} fallback="/me" />
       <OfflineBanner />
       <section aria-labelledby="help-help" className="mx-4 mb-4 lg:mx-6">

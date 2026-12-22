@@ -48,3 +48,35 @@ for (const { width, height } of frames) {
     });
   }
 }
+
+test.describe('1280 px', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('the Me hub and the pages it opens share one centred column', async ({ page }) => {
+    await asUser(page, { display_name: 'Lea Mendoza' });
+    const columns: { path: string; left: number; right: number; width: number }[] = [];
+    for (const path of ['/me', '/me/edit', '/me/standing', '/me/devices', '/me/help']) {
+      await page.goto(path);
+      await expect(page.locator('main h1')).toBeVisible();
+      columns.push({
+        path,
+        ...(await page
+          .locator('main > div:has(h1), main > h1 + div')
+          .first()
+          .evaluate((column) => {
+            const main = column.parentElement!.getBoundingClientRect();
+            const box = column.getBoundingClientRect();
+            return {
+              left: Math.round(box.left - main.left),
+              right: Math.round(main.right - box.right),
+              width: Math.round(box.width),
+            };
+          })),
+      });
+    }
+    for (const column of columns) {
+      expect(Math.abs(column.left - column.right), column.path).toBeLessThanOrEqual(1);
+      expect(column.width, column.path).toBe(columns[0]!.width);
+    }
+  });
+});
