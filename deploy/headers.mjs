@@ -1,24 +1,41 @@
 // The one place the app host's response headers are written. scripts/render-nginx.mjs puts them
 // into the nginx config and e2e/headers.spec.ts expects them exactly.
 
-const origin = (name, value, schemes) => {
-  const url = new URL(value);
-  if (!schemes.includes(url.protocol)) {
-    throw new Error(`${name} must use ${schemes.join(' or ')}, not ${url.protocol}`);
+const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+const oneDay = 86400;
+
+// A value goes into a quoted nginx header, so it must be one exact origin and nothing that nginx or a
+// policy would read as more: no wildcard, path, quote, variable, separator or space.
+function origin(name, value, secure, { tls }) {
+  const refuse = (why) => new Error(`${name} ${why}, not ${JSON.stringify(value)}`);
+  if (/[\s"'$;*,\\]/.test(value)) throw refuse('must be one plain origin');
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw refuse('must be an origin');
   }
-  return url.origin;
-};
+  if (url.origin !== value) throw refuse('must be an exact origin, with no path or trailing slash');
+  const plain = { 'https:': 'http:', 'wss:': 'ws:' }[secure];
+  if (url.protocol === secure) return url.origin;
+  // Plain HTTP only for the local and CI checks, which serve this machine without TLS.
+  if (url.protocol === plain && !tls && loopback.has(url.hostname)) return url.origin;
+  throw refuse(`must use ${secure}//`);
+}
 
 export function settingsFromEnv(env = process.env) {
   const required = ['API_ORIGIN', 'REVERB_ORIGIN', 'PHOTO_ORIGIN'];
   const missing = required.filter((name) => !env[name]);
   if (missing.length > 0) throw new Error(`Missing ${missing.join(', ')}`);
-  const hsts = Number(env.HSTS_MAX_AGE ?? 86400);
-  if (!Number.isInteger(hsts) || hsts < 0) throw new Error('HSTS_MAX_AGE must be whole seconds');
+  const tls = env.TLS !== 'off';
+  const raw = env.HSTS_MAX_AGE?.trim() || String(oneDay);
+  const hsts = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(hsts)) throw new Error('HSTS_MAX_AGE must be whole seconds');
+  if (tls && hsts < oneDay) throw new Error(`HSTS_MAX_AGE must be at least ${oneDay} under TLS`);
   return {
-    apiOrigin: origin('API_ORIGIN', env.API_ORIGIN, ['https:', 'http:']),
-    reverbOrigin: origin('REVERB_ORIGIN', env.REVERB_ORIGIN, ['wss:', 'ws:']),
-    photoOrigin: origin('PHOTO_ORIGIN', env.PHOTO_ORIGIN, ['https:', 'http:']),
+    apiOrigin: origin('API_ORIGIN', env.API_ORIGIN, 'https:', { tls }),
+    reverbOrigin: origin('REVERB_ORIGIN', env.REVERB_ORIGIN, 'wss:', { tls }),
+    photoOrigin: origin('PHOTO_ORIGIN', env.PHOTO_ORIGIN, 'https:', { tls }),
     hstsMaxAge: hsts,
   };
 }
