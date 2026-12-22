@@ -134,6 +134,8 @@ async function setLanguageInMe(page: Page) {
   await sheet.getByRole('button', { name: en('languageSheet.save') }).click();
   expect((await saved).status()).toBe(200);
   await expect(page.getByText(fil('languageSheet.saved_fil'))).toBeVisible();
+  // While the sheet plays its closing animation the page behind it is still aria-hidden.
+  await expect(sheet).toBeHidden();
   await check(page, 'fil');
 }
 
