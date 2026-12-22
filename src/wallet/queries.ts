@@ -67,6 +67,18 @@ export function rowLink(row: HistoryRow) {
   return null;
 }
 
+// errorUpdateCount never goes back down, so the wait counts only the errors since the last answer.
+export function errorStreak() {
+  let before = 0;
+  return (state: { error: unknown; errorUpdateCount: number }) => {
+    if (!state.error) {
+      before = state.errorUpdateCount;
+      return 0;
+    }
+    return state.errorUpdateCount - before;
+  };
+}
+
 // A status page gives up only on answers that won't change; a server or connection failure is asked again, more slowly.
 export function pollAfterError(error: unknown, errors: number) {
   if (isApiError(error) && [403, 404, 429].includes(error.status)) return false;

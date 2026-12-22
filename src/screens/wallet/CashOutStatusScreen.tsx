@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { Check, CircleAlert, Clock, SearchX, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '@/api/errors';
@@ -11,7 +11,7 @@ import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { points } from '@/tasks/format';
-import { cashOutQuery, pollAfterError } from '@/wallet/queries';
+import { cashOutQuery, errorStreak, pollAfterError } from '@/wallet/queries';
 import type { CashOut, CashOutStatus } from '@/wallet/types';
 import { card, peso, weekdayDayTime } from './parts';
 
@@ -165,14 +165,17 @@ function Body({ cashOut }: { cashOut: CashOut }) {
 export default function CashOutStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
+  const [streak] = useState(errorStreak);
   const cashOut = useQuery({
     ...cashOutQuery(ulid),
-    refetchInterval: (query) =>
-      query.state.error
-        ? pollAfterError(query.state.error, query.state.errorUpdateCount)
+    refetchInterval: (query) => {
+      const errors = streak(query.state);
+      return query.state.error
+        ? pollAfterError(query.state.error, errors)
         : query.state.data && ['paid', 'refunded'].includes(query.state.data.status)
           ? false
-          : pollMs,
+          : pollMs;
+    },
   });
 
   let body: ReactNode;

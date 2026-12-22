@@ -8,7 +8,7 @@ import { SubBar } from '@/components/shell/SubBar';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { cn } from '@/lib/utils';
 import { points } from '@/tasks/format';
-import { cashInQuery, pollAfterError } from '@/wallet/queries';
+import { cashInQuery, errorStreak, pollAfterError } from '@/wallet/queries';
 import type { CashInStatus } from '@/wallet/types';
 import { pollEvery } from './CashInCards';
 import { card, weekdayDayTime } from './parts';
@@ -24,12 +24,15 @@ export default function CashInStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
   const [startedAt] = useState(Date.now);
+  const [streak] = useState(errorStreak);
   const cashIn = useQuery({
     ...cashInQuery(ulid),
-    refetchInterval: (query) =>
-      query.state.error
-        ? pollAfterError(query.state.error, query.state.errorUpdateCount)
-        : pollEvery(query.state.data, startedAt),
+    refetchInterval: (query) => {
+      const errors = streak(query.state);
+      return query.state.error
+        ? pollAfterError(query.state.error, errors)
+        : pollEvery(query.state.data, startedAt);
+    },
   });
 
   let body: ReactNode;
