@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -143,6 +143,15 @@ describe('Edit profile', () => {
     expect(screen.getByRole('button', { name: /Barangay/ })).toHaveTextContent('Calindagan');
     await user.click(save());
     await waitFor(() => expect(sent).toEqual([{ barangay: 'calindagan' }]));
+  });
+
+  test('a photo that fails to load shows the initials, not a broken image', async () => {
+    as({ ...ana, photo_url: 'https://photos.example/ana.jpg' });
+    await renderRoute('/me/edit');
+    const photo = await screen.findByRole('img', { name: 'Your photo' });
+    fireEvent.error(photo);
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Your photo' })).toBeNull());
+    expect(screen.getByText('AR')).toBeVisible();
   });
 
   test('Me’s skills link lands on the skills, scrolled into view', async () => {

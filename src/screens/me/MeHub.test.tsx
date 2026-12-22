@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
@@ -322,6 +322,21 @@ describe('Closing and help', () => {
       screen.getByText('Our support contact will be here before the pilot starts.'),
     ).toBeVisible();
     vi.unstubAllEnvs();
+  });
+});
+
+describe('Photo', () => {
+  test('a photo that fails to load falls back to the initials', async () => {
+    as({ ...ana, photo_url: 'https://photos.example/ana.jpg' });
+    const view = await renderRoute('/me');
+    await screen.findByText('Ana Reyes');
+    const photo = view.container.querySelector('img[src="https://photos.example/ana.jpg"]');
+    expect(photo).not.toBeNull();
+    fireEvent.error(photo!);
+    await waitFor(() =>
+      expect(view.container.querySelector('img[src="https://photos.example/ana.jpg"]')).toBeNull(),
+    );
+    expect(screen.getByText('AR')).toBeVisible();
   });
 });
 

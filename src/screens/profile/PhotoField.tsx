@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Camera, CircleAlert, Image as ImageIcon } from 'lucide-react';
+import { Camera, CircleAlert, Image as ImageIcon, UserRound } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/errors';
@@ -33,6 +33,7 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(0);
   const [problem, setProblem] = useState<'refused' | 'failed' | null>(null);
+  const [broken, setBroken] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<Deadline | null>(null);
   const wait = useCountdown(refusal);
 
@@ -83,12 +84,20 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
           >
             {percent}%
           </span>
-        ) : me.photo_url ? (
+        ) : me.photo_url && me.photo_url !== broken ? (
           <img
             src={me.photo_url}
             alt={t('profile.yourPhoto')}
+            onError={() => setBroken(me.photo_url)}
             className="size-22 rounded-full object-cover"
           />
+        ) : me.photo_url && !me.display_name ? (
+          <span
+            aria-hidden="true"
+            className="grid size-22 place-items-center rounded-full bg-pri-soft text-pri-ink"
+          >
+            <UserRound size={32} />
+          </span>
         ) : me.display_name ? (
           <span
             aria-hidden="true"

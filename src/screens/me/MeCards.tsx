@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, Clock, Lock, ShieldCheck, Star, UserRound } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Me } from '@/api/types';
@@ -55,6 +55,7 @@ export function band(standing: number) {
 
 export function MeHeader({ me }: { me: Me }) {
   const { t } = useTranslation();
+  const [broken, setBroken] = useState<string | null>(null);
   const tierBadge =
     me.tier === 2 ? (
       <Badge tone="ok" icon={<ShieldCheck size={13} aria-hidden="true" />}>
@@ -70,8 +71,13 @@ export function MeHeader({ me }: { me: Me }) {
 
   return (
     <div className="mx-4 mb-3 flex items-start gap-3 lg:mx-6">
-      {me.photo_url ? (
-        <img src={me.photo_url} alt="" className="size-12 flex-none rounded-full object-cover" />
+      {me.photo_url && me.photo_url !== broken ? (
+        <img
+          src={me.photo_url}
+          alt=""
+          onError={() => setBroken(me.photo_url)}
+          className="size-12 flex-none rounded-full object-cover"
+        />
       ) : (
         <span className="grid size-12 flex-none place-items-center rounded-full bg-pri-soft text-[1rem] font-bold text-pri-ink">
           {me.display_name ? initials(me.display_name) : <UserRound size={22} aria-hidden="true" />}
