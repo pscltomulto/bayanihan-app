@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
 import { errors } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
-import { ana, ben, meStates } from '@/test/msw/me';
+import { ana, ben, meHandlers, meStates } from '@/test/msw/me';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
 import { setDeviceLanguage } from '@/i18n';
@@ -322,5 +322,47 @@ describe('Closing and help', () => {
       screen.getByText('Our support contact will be here before the pilot starts.'),
     ).toBeVisible();
     vi.unstubAllEnvs();
+  });
+});
+
+describe('Language', () => {
+  test('saving: the button says so and waits; the account answers and the app is in Filipino', async () => {
+    as(ben);
+    sheetsSeen(ben);
+    let release = () => {};
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.patch(apiUrl('/me'), async () => {
+        await answered;
+        return HttpResponse.json({ data: { ...ben, language: 'fil' } });
+      }),
+    );
+    await renderRoute('/me');
+    await userEvent.click(await screen.findByRole('button', { name: /Language/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Language · Wika' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Filipino' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    const saving = within(sheet).getByRole('button', { name: 'Saving…' });
+    expect(saving).toBeDisabled();
+    expect(saving).toHaveAttribute('aria-busy', 'true');
+    release();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Itinakda sa Filipino')).toBeVisible();
+    await act(() => setDeviceLanguage('en'));
+  });
+
+  test('429: the sheet counts down and Save waits for it', async () => {
+    as(ben);
+    sheetsSeen(ben);
+    server.use(meHandlers.patchRefused(429));
+    await renderRoute('/me');
+    await userEvent.click(await screen.findByRole('button', { name: /Language/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Language · Wika' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Filipino' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await within(sheet).findByText(/Too many tries\. Try again in/)).toHaveTextContent(
+      /0:(30|29)/,
+    );
+    expect(within(sheet).getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

@@ -109,6 +109,7 @@ export const fil: Resources = {
     uploading: 'Ina-upload ang litrato…',
     photoRefused: 'Gumamit ng JPG, PNG o WebP na litrato na hanggang 5 MB.',
     photoFailed: 'Hindi naipadala ang litrato. Tingnan ang koneksyon mo at subukan ulit.',
+    photoTooMany: 'Masyadong maraming subok. Subukan ulit sa loob ng <time/>.',
     name: 'Pangalan mo',
     namePlaceholder: 'hal. Juan Dela Cruz',
     nameHint:
@@ -2221,7 +2222,7 @@ export const fil: Resources = {
     scale: 'Sukat ng standing',
     scaleLow: '0 · Mababa',
     scaleFair: '50 · Katamtaman',
-    scaleGood: '80 · Maganda',
+    scaleGood: '80 · Mabuti',
     onlyYou: 'Ikaw lang ang nakakakita nito. Hindi kailanman ng mga kapitbahay.',
     rules: 'Ano ang nagpapabago nito',
     ruleFinish: 'Bawat gawaing natapos mo, bilang nag-post o tumulong, hanggang 100',

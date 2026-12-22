@@ -3,10 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Me } from '@/api/types';
-import { apiUrl } from '@/test/msw/handlers';
+import { apiUrl, cors } from '@/test/msw/handlers';
 import { ana, ben, meHandlers, meStates, notice, noticeHandlers } from '@/test/msw/me';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
+
+vi.mock('@/lib/image/compress', async (original) => ({
+  ...(await original<typeof import('@/lib/image/compress')>()),
+  prepareImage: vi.fn((file: File) =>
+    file.size > 1_000
+      ? Promise.reject(Object.assign(new Error('size'), { reason: 'size', name: 'ImageError' }))
+      : Promise.resolve(new File([new Uint8Array(512)], 'me.jpg', { type: 'image/jpeg' })),
+  ),
+}));
 
 function as(user: Me) {
   server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: user })));
@@ -16,6 +25,15 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
 });
+
+async function pickPhoto(file: File) {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Add photo' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Profile photo' });
+  await user.upload(within(sheet).getByLabelText('Choose from gallery'), file);
+}
+
+const smallPhoto = () => new File(['x'], 'me.png', { type: 'image/png' });
 
 function save() {
   return screen.getByRole('button', { name: 'Save changes' });
@@ -327,5 +345,109 @@ describe('Standing', () => {
     as(ana);
     await renderRoute('/me/standing');
     expect(await screen.findByText('No drops. Keep finishing what you start.')).toBeVisible();
+  });
+});
+
+describe('Edit profile photo', () => {
+  test('photo uploading: says so and the photo button waits', async () => {
+    as(ana);
+    let release = () => {};
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post(apiUrl('/me/photo'), async ({ request }) => {
+        await answered;
+        return HttpResponse.json({ data: ana }, { headers: cors(request) });
+      }),
+    );
+    await renderRoute('/me/edit');
+    await pickPhoto(smallPhoto());
+    expect(await screen.findByText('Uploading photo…')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add photo' })).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.queryByText('Uploading photo…')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Add photo' })).toBeEnabled();
+  });
+
+  test('a photo too big even after shrinking is refused on the phone, with the limit', async () => {
+    as(ana);
+    let sent = false;
+    server.use(
+      http.post(apiUrl('/me/photo'), ({ request }) => {
+        sent = true;
+        return HttpResponse.json({ data: ana }, { headers: cors(request) });
+      }),
+    );
+    await renderRoute('/me/edit');
+    await pickPhoto(new File([new Uint8Array(4_000)], 'big.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Use a JPG, PNG or WebP photo up to 5 MB.',
+    );
+    expect(sent).toBe(false);
+  });
+
+  test('429 photo: Too many tries counts down, and the photo waits for it', async () => {
+    as(ana);
+    server.use(
+      http.post(apiUrl('/me/photo'), ({ request }) =>
+        HttpResponse.json(
+          { message: 'Too many requests.', code: 'TOO_MANY_REQUESTS', errors: { retry_after: 30 } },
+          { status: 429, headers: cors(request) },
+        ),
+      ),
+    );
+    await renderRoute('/me/edit');
+    await pickPhoto(smallPhoto());
+    const alert = await screen.findByText(/Too many tries\. Try again in/);
+    expect(alert).toHaveTextContent(/0:(30|29)/);
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add photo' })).toBeDisabled();
+  });
+});
+
+describe('Edit profile, waiting', () => {
+  test('saving: the button says so and the form waits for the answer', async () => {
+    as(ana);
+    let release = () => {};
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.patch(apiUrl('/me'), async () => {
+        await answered;
+        return HttpResponse.json({ data: { ...ana, bio: `${ana.bio}!` } });
+      }),
+    );
+    const user = userEvent.setup();
+    await renderRoute('/me/edit');
+    await user.type(await screen.findByLabelText('About you'), '!');
+    await user.click(save());
+    const saving = screen.getByRole('button', { name: 'Saving…' });
+    expect(saving).toBeDisabled();
+    release();
+    expect(await screen.findByText('Profile saved')).toBeVisible();
+  });
+
+  test('offline: edits stay on the page and Save says it needs a connection', async () => {
+    as(ana);
+    const user = userEvent.setup();
+    await renderRoute('/me/edit');
+    await user.type(await screen.findByLabelText('About you'), ' Daro too.');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText('Your edits stay here until you’re back.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Save needs a connection' })).toBeDisabled();
+    expect(screen.getByLabelText('About you')).toHaveValue(`${ana.bio} Daro too.`);
+  });
+
+  test('standing offline: the page stays, with the time it was loaded', async () => {
+    as(ben);
+    await renderRoute('/me/standing');
+    expect(await screen.findByText('92 of 100')).toBeVisible();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText(/^Showing your standing from \d{1,2}:\d{2} (AM|PM)\.$/)).toBeVisible();
+    expect(screen.getByText('92 of 100')).toBeVisible();
   });
 });

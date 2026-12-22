@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useReturnFocus } from '@/components/ui/return-focus';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { primaryButton } from '@/screens/auth/AuthScreen';
@@ -17,9 +18,10 @@ export function ClosingSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const focus = useReturnFocus();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" showCloseButton={false} className={sheetClass}>
+      <SheetContent {...focus} side="bottom" showCloseButton={false} className={sheetClass}>
         <Handle />
         <SheetTitle className="m-0 text-[1.125rem] font-bold">{t('closing.title')}</SheetTitle>
         <SheetDescription className="m-0 mt-1 text-[0.9375rem] text-fg">

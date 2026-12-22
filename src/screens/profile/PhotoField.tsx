@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Camera, CircleAlert, Image as ImageIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
 import { upload } from '@/api/upload';
 import { meQuery } from '@/auth/session';
+import {
+  deadlineIn,
+  formatCountdown,
+  useCountdown,
+  type Deadline,
+} from '@/components/forms/useCountdown';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { prepareImage } from '@/lib/image/compress';
 
@@ -27,6 +33,8 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(0);
   const [problem, setProblem] = useState<'refused' | 'failed' | null>(null);
+  const [refusal, setRefusal] = useState<Deadline | null>(null);
+  const wait = useCountdown(refusal);
 
   const send = useMutation({
     networkMode: 'always',
@@ -44,6 +52,9 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'ACCOUNT_SUSPENDED') {
         return void client.invalidateQueries({ queryKey: meQuery.queryKey });
+      }
+      if (error instanceof ApiError && error.status === 429) {
+        return setRefusal(deadlineIn(error.retryAfter ?? 60));
       }
       setProblem(
         (error instanceof ApiError && error.status === 422) ||
@@ -63,17 +74,13 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
   const percent = Math.round(progress * 100);
   return (
     <div className="mb-3 text-center">
-      <button
-        ref={trigger}
-        type="button"
-        disabled={disabled || send.isPending}
-        onClick={() => setOpen(true)}
-        aria-label={me.photo_url ? t('profile.changePhoto') : t('profile.addPhoto')}
-        aria-describedby={problem ? `${id}-problem` : undefined}
-        className="relative mx-auto mb-2 grid size-22 place-items-center rounded-full"
-      >
+      {/* The picture sits beside the button, not in it, so the button's name is only its label. */}
+      <div className="relative mx-auto mb-2 grid size-22 place-items-center">
         {send.isPending ? (
-          <span className="grid size-22 place-items-center rounded-full bg-fg/70 text-[1rem] font-bold text-bg tabular-nums">
+          <span
+            aria-hidden="true"
+            className="grid size-22 place-items-center rounded-full bg-fg/70 text-[1rem] font-bold text-bg tabular-nums"
+          >
             {percent}%
           </span>
         ) : me.photo_url ? (
@@ -83,24 +90,48 @@ export function PhotoField({ me, disabled }: { me: Me; disabled: boolean }) {
             className="size-22 rounded-full object-cover"
           />
         ) : me.display_name ? (
-          <span className="grid size-22 place-items-center rounded-full bg-pri-soft text-[1.625rem] font-bold text-pri-ink">
+          <span
+            aria-hidden="true"
+            className="grid size-22 place-items-center rounded-full bg-pri-soft text-[1.625rem] font-bold text-pri-ink"
+          >
             {initials(me.display_name)}
           </span>
         ) : (
-          <span className="grid size-22 place-content-center justify-items-center gap-0.5 rounded-full border-2 border-dashed border-muted bg-card text-[0.75rem] font-semibold text-muted">
-            <Camera size={20} aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="grid size-22 place-content-center justify-items-center gap-0.5 rounded-full border-2 border-dashed border-muted bg-card text-[0.75rem] font-semibold text-muted"
+          >
+            <Camera size={20} />
             {t('profile.addPhoto')}
           </span>
         )}
-        {!send.isPending && (me.photo_url || me.display_name) && (
-          <span className="absolute right-0 bottom-0 grid size-8 place-items-center rounded-full border-2 border-bg bg-pri text-pri-fg">
-            <Camera size={16} aria-hidden="true" />
-          </span>
-        )}
-      </button>
+        <button
+          ref={trigger}
+          type="button"
+          disabled={disabled || send.isPending || wait > 0}
+          onClick={() => setOpen(true)}
+          aria-label={me.photo_url ? t('profile.changePhoto') : t('profile.addPhoto')}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+          className="absolute inset-0 rounded-full"
+        >
+          {!send.isPending && (me.photo_url || me.display_name) && (
+            <span className="absolute right-0 bottom-0 grid size-8 place-items-center rounded-full border-2 border-bg bg-pri text-pri-fg">
+              <Camera size={16} aria-hidden="true" />
+            </span>
+          )}
+        </button>
+      </div>
       {send.isPending && (
         <p className="m-0 text-[0.8125rem] text-muted" aria-live="polite">
           {t('profile.uploading')}
+        </p>
+      )}
+      {wait > 0 && (
+        <p role="alert" className="m-0 text-[0.875rem] font-medium text-warn-ink">
+          <Trans
+            i18nKey="profile.photoTooMany"
+            components={{ time: <span className="tabular-nums">{formatCountdown(wait)}</span> }}
+          />
         </p>
       )}
       {problem && (

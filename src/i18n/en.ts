@@ -100,6 +100,7 @@ export const en = {
     uploading: 'Uploading photo…',
     photoRefused: 'Use a JPG, PNG or WebP photo up to 5 MB.',
     photoFailed: 'The photo could not be sent. Check your connection and try again.',
+    photoTooMany: 'Too many tries. Try again in <time/>.',
     name: 'Your name',
     namePlaceholder: 'e.g. Juan Dela Cruz',
     nameHint: 'Neighbors see this name. To get ID verified later, it has to match your ID.',

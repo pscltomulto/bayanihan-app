@@ -14,6 +14,7 @@ import {
   useCountdown,
   type Deadline,
 } from '@/components/forms/useCountdown';
+import { useReturnFocus } from '@/components/ui/return-focus';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { chooseOnThisPhone, savedToAccount } from '@/i18n';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
@@ -32,6 +33,7 @@ export function LanguageSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const focus = useReturnFocus();
   const client = useQueryClient();
   const navigate = useNavigate();
   const online = useOnlineStatus();
@@ -78,7 +80,7 @@ export function LanguageSheet({
         onOpenChange(next);
       }}
     >
-      <SheetContent side="bottom" showCloseButton={false} className={sheetClass}>
+      <SheetContent {...focus} side="bottom" showCloseButton={false} className={sheetClass}>
         <Handle />
         <SheetTitle className="m-0 text-[1.125rem] font-bold">
           {t('languageSheet.title')}

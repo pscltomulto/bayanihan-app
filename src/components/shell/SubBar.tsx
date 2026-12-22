@@ -34,7 +34,7 @@ export function SubBar({
       </Link>
       <h1
         tabIndex={-1}
-        className="m-0 flex-1 text-[1.25rem] leading-tight font-bold focus:outline-none"
+        className="m-0 min-w-0 flex-1 text-[1.25rem] leading-tight font-bold wrap-break-word focus:outline-none"
       >
         {title}
       </h1>

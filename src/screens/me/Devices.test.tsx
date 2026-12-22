@@ -97,3 +97,28 @@ test('offline: both buttons wait for a connection and say so', async () => {
   expect(screen.getByRole('button', { name: 'Sign out of this phone' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Sign out everywhere' })).toBeDisabled();
 });
+
+test('sending: the dialog shows it is working and cannot be closed until the answer', async () => {
+  signedInAs();
+  let release = () => {};
+  const answered = new Promise<void>((resolve) => (release = resolve));
+  server.use(
+    http.post(apiUrl('/auth/tokens/revoke-all'), async () => {
+      await answered;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const user = userEvent.setup();
+  const { router } = await renderRoute('/me/devices');
+  await user.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
+  const dialog = screen.getByRole('alertdialog', { name: 'Sign out everywhere?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Sign out everywhere' }));
+  const sending = within(dialog).getByRole('button', { name: 'Sign out everywhere' });
+  expect(sending).toHaveAttribute('aria-busy', 'true');
+  expect(sending).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog')).toBeVisible();
+  release();
+  await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+});

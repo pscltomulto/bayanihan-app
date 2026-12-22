@@ -49,7 +49,7 @@ export default function StandingScreen() {
           <p id={meterId} className="m-0 text-[0.875rem] font-semibold text-muted">
             {t('standing.yours')}
           </p>
-          <p className="m-0 mt-1 flex items-baseline gap-2">
+          <p className="m-0 mt-1 flex flex-wrap items-baseline gap-x-2">
             <span className="text-[1.75rem] leading-tight font-extrabold tabular-nums">
               {t('standing.value', { value })}
             </span>
@@ -85,7 +85,7 @@ export default function StandingScreen() {
           </div>
           <p
             aria-label={t('standing.scale')}
-            className="m-0 mt-1.5 flex justify-between text-[0.75rem] text-muted"
+            className="m-0 mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.75rem] text-muted"
           >
             <span>{t('standing.scaleLow')}</span>
             <span>{t('standing.scaleFair')}</span>
@@ -109,7 +109,7 @@ export default function StandingScreen() {
                 >
                   {change}
                 </span>
-                {t(key)}
+                <span className="min-w-0 wrap-anywhere">{t(key)}</span>
               </li>
             ))}
           </ul>
@@ -122,7 +122,7 @@ export default function StandingScreen() {
           <div className="rounded-card border border-line bg-card px-3 py-2.5 text-[0.9375rem]">
             {drop ? (
               <div className="flex items-start gap-3">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 wrap-anywhere">
                   <span className="block font-semibold">
                     {drop.reason === 'poster_cancelled'
                       ? t('standing.poster_cancelled')
