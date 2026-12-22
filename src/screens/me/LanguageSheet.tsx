@@ -15,7 +15,7 @@ import {
   type Deadline,
 } from '@/components/forms/useCountdown';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { setDeviceLanguage } from '@/i18n';
+import { chooseOnThisPhone, savedToAccount } from '@/i18n';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton, Spinner } from '@/screens/auth/AuthScreen';
 import { Handle, sheetClass } from '@/screens/trust/Report';
@@ -40,8 +40,7 @@ export function LanguageSheet({
   const wait = useCountdown(refusal);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const done = async (language: Language, toast: string) => {
-    await setDeviceLanguage(language);
+  const done = (toast: string) => {
     onOpenChange(false);
     void navigate('.', { replace: true, state: { toast } });
   };
@@ -52,13 +51,15 @@ export function LanguageSheet({
       (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data,
     onMutate: () => setProblem(null),
     onSuccess: async (user, language) => {
+      await savedToAccount(language);
       client.setQueryData(meQuery.queryKey, user);
-      await done(language, i18n.getFixedT(language)(`languageSheet.saved_${language}`));
+      done(i18n.getFixedT(language)(`languageSheet.saved_${language}`));
     },
     onError: async (error, language) => {
       if (isApiError(error, 'ACCOUNT_SUSPENDED')) {
         // D5: the API refuses account changes, so the choice holds on this phone only.
-        await done(language, i18n.getFixedT(language)('languageSheet.thisPhone'));
+        await chooseOnThisPhone(language);
+        done(i18n.getFixedT(language)('languageSheet.thisPhone'));
       } else if (isApiError(error) && error.status === 429) {
         setRefusal(deadlineIn(error.retryAfter ?? 60));
       } else {

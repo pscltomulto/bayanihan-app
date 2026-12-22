@@ -10,7 +10,7 @@ export const meExample: Me = {
   photo_url:
     'http://localhost:8000/storage/users/01JB3X5V8Y2K4M6N8P0Q2R4S6T/k3J9xQ2mP7vR4tY8wZ1aB5cD6eF0gH2iJ4kL6mN8.jpg',
   bio: 'Laundry and house cleaning, Poblacion area.',
-  language: 'fil',
+  language: 'en',
   barangay: { key: 'poblacion-1', name: 'Poblacion 1' },
   tier: 1,
   status: 'active',
@@ -38,7 +38,7 @@ export const newUserExample: Me = {
   display_name: null,
   photo_url: null,
   bio: null,
-  language: 'fil',
+  language: 'en',
   barangay: null,
   tier: 0,
   status: 'active',

@@ -1,11 +1,13 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { useMe } from '@/auth/session';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
 import { Toast } from '@/components/shell/Toast';
 import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
+import { followAccountLanguage } from '@/i18n';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { WelcomeBackSheet } from '@/components/WelcomeBackSheet';
 import { isScreenHandle } from './ScreenFrame';
@@ -16,6 +18,10 @@ export function AppShell() {
   const { i18n } = useTranslation();
   const handle = useMatches().at(-1)?.handle;
   const sub = isScreenHandle(handle) && handle.sub === true;
+  const accountLanguage = useMe()?.language;
+  useEffect(() => {
+    if (accountLanguage) void followAccountLanguage(accountLanguage);
+  }, [accountLanguage]);
 
   return (
     // The signed-in screens have no Filipino copy until the translator's pass (I8).

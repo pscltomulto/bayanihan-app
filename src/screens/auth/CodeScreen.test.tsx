@@ -111,7 +111,9 @@ describe('Code', () => {
         return HttpResponse.json({ data: meExample });
       }),
     );
+    // A Welcome choice is kept with its not-yet-sent marker since I8.
     localStorage.setItem('bayanihan.language', 'fil');
+    localStorage.setItem('bayanihan.language.unsynced', '1');
     const { field, router } = await openCode();
     await user.type(field(), '482913');
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));

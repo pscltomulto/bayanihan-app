@@ -331,6 +331,13 @@ export const routes: RouteObject[] = [
                     handle: { title: 'Standing', sub: true },
                   },
                   {
+                    path: 'me/devices',
+                    lazy: {
+                      Component: async () => (await import('@/screens/me/DevicesScreen')).default,
+                    },
+                    handle: { title: 'Signed-in devices', sub: true },
+                  },
+                  {
                     path: 'me/notifications',
                     lazy: {
                       Component: async () =>

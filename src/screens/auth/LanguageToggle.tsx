@@ -1,7 +1,7 @@
 import { ToggleGroup } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '@/api/types';
-import { currentLanguage, setDeviceLanguage } from '@/i18n';
+import { chooseOnThisPhone, currentLanguage } from '@/i18n';
 
 const choices: Language[] = ['en', 'fil'];
 
@@ -14,7 +14,7 @@ export function LanguageToggle() {
       type="single"
       value={value}
       onValueChange={(next) => {
-        if (next === 'en' || next === 'fil') void setDeviceLanguage(next);
+        if (next === 'en' || next === 'fil') void chooseOnThisPhone(next);
       }}
       aria-label={t('language.label')}
       className="inline-flex overflow-hidden rounded-full border border-line-strong bg-card"

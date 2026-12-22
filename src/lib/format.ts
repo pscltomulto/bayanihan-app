@@ -1,8 +1,16 @@
+import i18next from 'i18next';
+
 // Dumaguete's time, whatever the phone's zone: the API sends UTC.
 const zone = 'Asia/Manila';
 
+// English keeps the shapes drawn in the designs ("27 Nov", "9:41 AM"); Filipino uses its own locale.
+// Read from i18next itself, not '@/i18n', so formatting never starts a second i18n instance.
+function locale(english: string) {
+  return i18next.language === 'fil' ? 'fil-PH' : english;
+}
+
 export function dayMonth(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(locale('en-GB'), {
     day: 'numeric',
     month: 'short',
     timeZone: zone,
@@ -10,7 +18,7 @@ export function dayMonth(iso: string) {
 }
 
 export function clock(value: string | number) {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale('en-US'), {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: zone,
@@ -18,7 +26,7 @@ export function clock(value: string | number) {
 }
 
 export function monthYear(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(locale('en-GB'), {
     month: 'short',
     year: 'numeric',
     timeZone: zone,

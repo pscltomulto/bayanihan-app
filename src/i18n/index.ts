@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { Language, Me } from '@/api/types';
 
 const storageKey = 'bayanihan.language';
+const unsyncedKey = 'bayanihan.language.unsynced';
 const languages: readonly Language[] = ['en', 'fil'];
 
 function isLanguage(value: unknown): value is Language {
@@ -75,17 +76,60 @@ export async function setDeviceLanguage(language: Language) {
   await i18n.changeLanguage(language);
 }
 
+function unsynced() {
+  try {
+    return localStorage.getItem(unsyncedKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markUnsynced(on: boolean) {
+  try {
+    if (on) localStorage.setItem(unsyncedKey, '1');
+    else localStorage.removeItem(unsyncedKey);
+  } catch {
+    // Without storage the account's language wins at the next start.
+  }
+}
+
+// A choice the account has not heard of yet: on Welcome, or while suspended. The account wins otherwise.
+export async function chooseOnThisPhone(language: Language) {
+  markUnsynced(true);
+  await setDeviceLanguage(language);
+}
+
+export async function followAccountLanguage(language: Language) {
+  if (unsynced()) return;
+  if (language !== currentLanguage() || language !== storedLanguage()) {
+    await setDeviceLanguage(language);
+  }
+}
+
+export async function savedToAccount(language: Language) {
+  markUnsynced(false);
+  await setDeviceLanguage(language);
+}
+
 // Decision 0003 #12: a choice made on the welcome screen is saved to the account after sign-in.
 export async function syncLanguageAfterSignIn(user: Pick<Me, 'language'>) {
   const chosen = storedLanguage();
-  if (chosen === null) {
-    await loadLanguage(user.language);
-    await i18n.changeLanguage(user.language);
+  if (chosen === null || !unsynced()) {
+    await setDeviceLanguage(user.language);
     return;
   }
   if (chosen !== user.language) {
     await api('/me', { method: 'PATCH', body: { language: chosen } });
   }
+  markUnsynced(false);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== storageKey || !isLanguage(event.newValue)) return;
+    const language = event.newValue;
+    void loadLanguage(language).then(() => i18n.changeLanguage(language));
+  });
 }
 
 export { i18n };

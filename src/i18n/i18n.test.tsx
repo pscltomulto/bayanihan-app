@@ -8,7 +8,7 @@ import { errors, meExample, newUserExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
-import { i18n, setDeviceLanguage, syncLanguageAfterSignIn } from './index';
+import { chooseOnThisPhone, i18n, setDeviceLanguage, syncLanguageAfterSignIn } from './index';
 
 function signedOut() {
   server.use(
@@ -98,7 +98,7 @@ describe('after sign-in', () => {
 
   test('a language chosen on this device that differs from the account is saved with one PATCH', async () => {
     const bodies = countPatches();
-    await setDeviceLanguage('en');
+    await chooseOnThisPhone('en');
     await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('en');
@@ -106,9 +106,27 @@ describe('after sign-in', () => {
 
   test('the same language sends nothing', async () => {
     const bodies = countPatches();
-    await setDeviceLanguage('fil');
+    await chooseOnThisPhone('fil');
     await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
     expect(bodies).toEqual([]);
+  });
+
+  test('a language this phone only followed from an earlier account is replaced by the account’s, and nothing is sent', async () => {
+    const bodies = countPatches();
+    await setDeviceLanguage('en');
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    expect(bodies).toEqual([]);
+    expect(i18n.language).toBe('fil');
+    expect(localStorage.getItem('bayanihan.language')).toBe('fil');
+  });
+
+  test('a Welcome choice is sent once: the next sign-in follows the account', async () => {
+    const bodies = countPatches();
+    await chooseOnThisPhone('en');
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    expect(bodies).toEqual([{ language: 'en' }]);
+    expect(i18n.language).toBe('fil');
   });
 
   test('with no choice made on this device, the account language is used and nothing is sent', async () => {
