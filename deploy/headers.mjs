@@ -47,8 +47,7 @@ export function contentSecurityPolicy({ apiOrigin, reverbOrigin, photoOrigin }) 
     // Radix injects <style> elements to lock scrolling behind dialogs; scripts never get unsafe-inline.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${photoOrigin}`,
-    // Vite inlines the smallest font subset into the CSS as a data: URL.
-    "font-src 'self' data:",
+    "font-src 'self'",
     `connect-src 'self' ${apiOrigin} ${reverbOrigin} https://tiles.openfreemap.org`,
     "worker-src 'self'",
     "manifest-src 'self'",

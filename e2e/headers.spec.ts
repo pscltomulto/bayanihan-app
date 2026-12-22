@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from './support/test';
 
 // Runs only against nginx with the production config (npm run e2e:prod), never the preview server.
@@ -10,7 +10,7 @@ const security = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: http://localhost:8000",
-    "font-src 'self' data:",
+    "font-src 'self'",
     "connect-src 'self' http://localhost:8000 ws://localhost:8081 https://tiles.openfreemap.org",
     "worker-src 'self'",
     "manifest-src 'self'",
@@ -92,6 +92,18 @@ test('a missing file at the root and an /api/ address are plain 404s, not the ap
   }
   const helper = readdirSync('dist').find((name) => /^workbox-.*\.js$/.test(name))!;
   expect((await request.get(`/${helper}`)).status()).toBe(200);
+});
+
+test('the styles load only the Latin and Latin Extended faces of the font, as files', () => {
+  const assets = readdirSync('dist/assets');
+  expect(
+    assets
+      .filter((name) => name.endsWith('.woff2'))
+      .map((name) => name.replace(/-[\w-]{8}\.woff2$/, '')),
+  ).toEqual(['plus-jakarta-sans-latin-ext-wght-normal', 'plus-jakarta-sans-latin-wght-normal']);
+  for (const name of assets.filter((file) => file.endsWith('.css'))) {
+    expect(readFileSync(`dist/assets/${name}`, 'utf8'), name).not.toContain('data:font');
+  }
 });
 
 test('text is sent compressed', async ({ request }) => {

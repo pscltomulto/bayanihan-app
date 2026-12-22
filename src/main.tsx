@@ -3,7 +3,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles/app.css';
 import { initI18n } from './i18n';
 import { routes } from './app/router';
