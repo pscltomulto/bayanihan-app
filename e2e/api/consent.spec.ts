@@ -3,10 +3,12 @@ import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
 import { apiUrl } from '../support/api/env';
 import { codeSince, logMark } from '../support/api/otp';
 import { phone } from '../support/api/phones';
+import { pickEnglishOnWelcome } from '../support/api/ui';
 
 test.beforeAll(() => resetRateLimits());
 
 async function signIn(page: Page, number: string) {
+  await pickEnglishOnWelcome(page);
   await page.goto('/sign-in');
   await page.getByRole('textbox', { name: 'Mobile number' }).fill(number);
   const mark = logMark();

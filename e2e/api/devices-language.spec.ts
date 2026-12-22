@@ -72,7 +72,7 @@ test('done when: a language set in Me in one browser applies in another after si
   const second = await two.newPage();
   await second.goto('/welcome');
   expect(await storedLanguage(second)).toBeNull();
-  await signInThroughUi(second, ana);
+  await signInThroughUi(second, ana, { pick: false });
   await expect.poll(() => storedLanguage(second)).toBe('fil');
   await expect(second.locator('html')).toHaveAttribute('lang', 'fil');
   expect(languageOf(ana)).toBe('fil');

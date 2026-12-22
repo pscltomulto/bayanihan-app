@@ -50,6 +50,14 @@ export async function signInByRequest(phone: string, options: { accept?: boolean
       data: { terms_version: consent.terms_version, privacy_version: consent.privacy_version },
     });
     expect(accepted.status(), await accepted.text()).toBe(200);
+    // A new account starts in Filipino; the specs that sign in this way read English.
+    if (body.data.is_new) {
+      const english = await api.patch('me', {
+        headers: { 'X-CSRF-TOKEN': body.data.csrf_token },
+        data: { language: 'en' },
+      });
+      expect(english.status(), await english.text()).toBe(200);
+    }
   }
   return { api, csrf: body.data.csrf_token, isNew: body.data.is_new };
 }
