@@ -63,7 +63,7 @@ test('a save that failed is tried again when the phone comes back to the app', a
   await renderRoute('/me');
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(i18n.language).toBe('fil');
-  expect(localStorage.getItem('bayanihan.language.unsynced')).toBe('1');
+  expect(localStorage.getItem('bayanihan.language.unsynced')).toBe(ana.ulid);
   fail = false;
   act(() => {
     window.dispatchEvent(new Event('focus'));

@@ -12,6 +12,7 @@ import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
 import {
+  chooseSignedIn,
   chooseOnThisPhone,
   fallbackLang,
   i18n,
@@ -163,7 +164,7 @@ describe('after sign-in', () => {
       syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client),
     ).rejects.toThrow();
     expect(i18n.language).toBe('en');
-    expect(localStorage.getItem('bayanihan.language.unsynced')).toBe('1');
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBe(consentedNewUser.ulid);
     fail = false;
     await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([{ language: 'en' }, { language: 'en' }]);
@@ -181,6 +182,33 @@ describe('after sign-in', () => {
     await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'en' }, client);
     expect(bodies).toEqual([]);
     expect(i18n.language).toBe('en');
+  });
+
+  test('a choice one account could not save is not sent for the next account, even without Sign out', async () => {
+    const bodies = countPatches();
+    const ana = { ...consentedNewUser, language: 'en' as const };
+    server.use(http.patch(apiUrl('/me'), () => HttpResponse.error()));
+    await chooseSignedIn('fil', ana, client);
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBe(ana.ulid);
+    // Ana's session ends on its own (an expired token), so nothing clears the phone.
+    server.resetHandlers();
+    const bodiesAfter = countPatches();
+    const ben = {
+      ...consentedNewUser,
+      ulid: '01JB3X5V8Y2K4M6N8P0Q2R4ZZZ',
+      language: 'en' as const,
+    };
+    await syncLanguageAfterSignIn(ben, client);
+    expect([...bodies, ...bodiesAfter]).toEqual([]);
+    expect(i18n.language).toBe('en');
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull();
+  });
+
+  test('a choice made signed out on Welcome is sent for whoever signs in next', async () => {
+    const bodies = countPatches();
+    await chooseOnThisPhone('fil');
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'en' }, client);
+    expect(bodies).toEqual([{ language: 'fil' }]);
   });
 
   test('once saved, a change made on another phone is followed', async () => {

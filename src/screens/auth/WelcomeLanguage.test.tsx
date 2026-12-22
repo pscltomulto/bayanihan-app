@@ -179,7 +179,7 @@ describe('the toggle while signed in', () => {
     const user = userEvent.setup();
     await renderRoute('/terms');
     await user.click(screen.getAllByRole('radio', { name: 'Filipino' })[0]!);
-    await waitFor(() => expect(localStorage.getItem('bayanihan.language.unsynced')).toBe('1'));
+    await waitFor(() => expect(localStorage.getItem('bayanihan.language.unsynced')).toBe(ana.ulid));
     expect(i18n.language).toBe('fil');
   });
 

@@ -63,7 +63,7 @@ export function LanguageSheet({
     onError: async (error, language) => {
       if (isApiError(error, 'ACCOUNT_SUSPENDED')) {
         // D5: the API refuses account changes, so the choice holds on this phone only.
-        await chooseOnThisPhone(language);
+        await chooseOnThisPhone(language, me);
         done(i18n.getFixedT(language)('languageSheet.thisPhone'));
       } else if (isApiError(error) && error.status === 429) {
         setRefusal(deadlineIn(error.retryAfter ?? 60));

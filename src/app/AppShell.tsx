@@ -27,7 +27,7 @@ export function AppShell() {
   useEffect(() => {
     const retry = () => {
       const current = client.getQueryData(meQuery.queryKey);
-      if (current && languageUnsynced()) {
+      if (current && languageUnsynced(current)) {
         void syncLanguageAfterSignIn(current, client).catch(() => undefined);
       }
     };

@@ -95,59 +95,67 @@ export async function setDeviceLanguage(language: Language) {
   await i18n.changeLanguage(language);
 }
 
-function unsynced() {
+const anyone = '1';
+
+// The marker names the account a choice was made for, or anyone for one made signed out on Welcome,
+// so a choice left by an account whose session simply ended is never sent for the next one.
+function unsyncedFor(user?: Pick<Me, 'ulid'>) {
   try {
-    return localStorage.getItem(unsyncedKey) === '1';
+    const owner = localStorage.getItem(unsyncedKey);
+    return owner === anyone || (owner !== null && owner === user?.ulid);
   } catch {
     return false;
   }
 }
 
-function markUnsynced(on: boolean) {
+function markUnsynced(owner: string | null) {
   try {
-    if (on) localStorage.setItem(unsyncedKey, '1');
+    if (owner) localStorage.setItem(unsyncedKey, owner);
     else localStorage.removeItem(unsyncedKey);
   } catch {
     // Without storage the account's language wins at the next start.
   }
 }
 
-export function languageUnsynced() {
-  return unsynced();
+export function languageUnsynced(user: Pick<Me, 'ulid'>) {
+  return unsyncedFor(user);
 }
 
 // A choice the account has not heard of yet: made on Welcome before signing in, before the Terms
 // are accepted, or while suspended. The account wins otherwise.
-export async function chooseOnThisPhone(language: Language) {
-  markUnsynced(true);
+export async function chooseOnThisPhone(language: Language, user?: Pick<Me, 'ulid'>) {
+  markUnsynced(user?.ulid ?? anyone);
   await setDeviceLanguage(language);
 }
 
 // A brand-new account takes the language Welcome was shown in, tapped or not (decision A2).
 export function adoptShownLanguage() {
-  if (unsynced()) return;
+  if (unsyncedFor()) return;
   const shown = currentLanguage();
   try {
     localStorage.setItem(storageKey, shown);
   } catch {
     return;
   }
-  markUnsynced(true);
+  markUnsynced(anyone);
 }
 
 export async function savedToAccount(language: Language) {
-  markUnsynced(false);
+  markUnsynced(null);
   await setDeviceLanguage(language);
 }
 
 async function sync(user: Me, client: QueryClient) {
   const chosen = storedLanguage();
-  if (chosen === null || !unsynced()) {
+  if (chosen === null || !unsyncedFor(user)) {
+    markUnsynced(null);
     if (user.language !== currentLanguage() || user.language !== chosen) {
       await setDeviceLanguage(user.language);
     }
     return;
   }
+  // The first account to sign in takes a choice made on Welcome; it is not offered to the next one.
+  markUnsynced(user.ulid);
   // Every write waits for the Terms, and a suspended account refuses them (D5): the choice stays here.
   if (user.consent.required || user.status !== 'active') return;
   if (chosen !== user.language) {
@@ -155,7 +163,7 @@ async function sync(user: Me, client: QueryClient) {
       .data;
     client.setQueryData(meQuery.queryKey, saved);
   }
-  markUnsynced(false);
+  markUnsynced(null);
 }
 
 // Signed in, the account hears of a choice at once; only one it cannot take yet (before the Terms,
@@ -163,15 +171,15 @@ async function sync(user: Me, client: QueryClient) {
 export async function chooseSignedIn(language: Language, user: Me, client: QueryClient) {
   await setDeviceLanguage(language);
   if (user.consent.required || user.status !== 'active') {
-    markUnsynced(true);
+    markUnsynced(user.ulid);
     return;
   }
   try {
     const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data;
     client.setQueryData(meQuery.queryKey, saved);
-    markUnsynced(false);
+    markUnsynced(null);
   } catch {
-    markUnsynced(true);
+    markUnsynced(user.ulid);
   }
 }
 
