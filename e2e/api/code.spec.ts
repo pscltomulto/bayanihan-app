@@ -7,7 +7,6 @@ import {
 } from '../support/api/artisan';
 import { codeSince, logMark } from '../support/api/otp';
 import { phone } from '../support/api/phones';
-import { pickEnglishOnWelcome } from '../support/api/ui';
 
 test.beforeAll(() => resetRateLimits());
 
@@ -29,7 +28,6 @@ function wrong(code: string) {
 }
 
 test('the right code signs a new account in and opens Before you start', async ({ page }) => {
-  await pickEnglishOnWelcome(page);
   const code = await askForCode(page, phone(3, 1));
   await codeField(page).fill(code);
   await expect(page).toHaveURL(/\/start$/);

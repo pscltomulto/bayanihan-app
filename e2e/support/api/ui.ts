@@ -3,17 +3,9 @@ import { codeSince, logMark } from './otp';
 import { appUrl } from './env';
 import { signInByRequest } from './sign-in';
 
-// A new account starts in Filipino (the API's default) unless the person picks a language on Welcome,
-// so specs that read English pick English there, as a person reading English would.
-export async function pickEnglishOnWelcome(page: Page) {
-  await page.goto('/welcome');
-  await page.getByRole('radio', { name: 'English' }).click();
-}
-
-// Signs in through the screens, accepting the Terms and Privacy notice when asked.
-// `pick: false` is a phone that never touched the Welcome toggle, so it follows the account.
-export async function signInThroughUi(page: Page, number: string, { pick = true } = {}) {
-  if (pick) await pickEnglishOnWelcome(page);
+// Signs in through the screens, accepting the Terms and Privacy notice when asked. Nothing is tapped on
+// Welcome: a new account takes the English it shows (decision A2), an existing one keeps its own.
+export async function signInThroughUi(page: Page, number: string) {
   await page.goto('/sign-in');
   await page.getByRole('textbox', { name: 'Mobile number' }).fill(number);
   const mark = logMark();
