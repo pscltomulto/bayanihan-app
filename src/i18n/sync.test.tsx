@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { clock, dayMonth } from '@/lib/format';
+import { deadlineShort, pointsSpoken, weekdayDate } from '@/tasks/format';
 import { ana } from '@/test/msw/me';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
@@ -74,4 +75,21 @@ test('dates and times use the Philippine Filipino locale in Filipino, and stay a
       timeZone: 'Asia/Manila',
     }).format(new Date(at)),
   );
+});
+
+test('a deadline reads Ngayon or Bukas with a Filipino weekday, and the points are spoken in Filipino', async () => {
+  const now = Date.parse('2026-11-27T01:00:00Z');
+  expect(deadlineShort('2026-11-27T09:00:00Z', now)).toBe('Today, 5:00 PM');
+  expect(deadlineShort('2026-11-28T01:00:00Z', now)).toBe('Tomorrow, 9:00 AM');
+  expect(weekdayDate('2026-11-30T01:00:00Z')).toBe('Mon 30 Nov');
+  expect(pointsSpoken(1)).toBe('1 point, 1 peso');
+  await i18n.changeLanguage('fil');
+  expect(deadlineShort('2026-11-27T09:00:00Z', now)).toBe(
+    `Ngayon, ${clock('2026-11-27T09:00:00Z')}`,
+  );
+  expect(deadlineShort('2026-11-28T01:00:00Z', now)).toBe(
+    `Bukas, ${clock('2026-11-28T01:00:00Z')}`,
+  );
+  expect(weekdayDate('2026-11-30T01:00:00Z')).toBe('Lun 30 Nob');
+  expect(pointsSpoken(250)).toBe('250 points, 250 piso');
 });

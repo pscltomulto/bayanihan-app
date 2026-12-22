@@ -8,7 +8,14 @@ import { errors, meExample, newUserExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
-import { chooseOnThisPhone, i18n, setDeviceLanguage, syncLanguageAfterSignIn } from './index';
+import {
+  chooseOnThisPhone,
+  fallbackLang,
+  i18n,
+  loadLanguage,
+  setDeviceLanguage,
+  syncLanguageAfterSignIn,
+} from './index';
 
 function signedOut() {
   server.use(
@@ -62,10 +69,14 @@ describe('language', () => {
     expect(screen.getByRole('button', { name: 'Magpatuloy gamit ang numero' })).toBeInTheDocument();
   });
 
-  test('a string with no Filipino yet falls back to English', async () => {
+  test('a string the Filipino dictionary lacks falls back to English, marked English', async () => {
+    i18n.addResource('en', 'translation', 'test.englishOnly', 'English only');
     await i18n.changeLanguage('fil');
-    render(<WelcomeCopy />);
-    expect(screen.getByText('What is your mobile number?')).toBeInTheDocument();
+    expect(i18n.t('test.englishOnly')).toBe('English only');
+    expect(fallbackLang('test.englishOnly')).toBe('en');
+    expect(fallbackLang('phone.title')).toBeUndefined();
+    i18n.removeResourceBundle('en', 'translation');
+    await loadLanguage('en');
   });
 
   test('choosing the active language again keeps it chosen', async () => {
@@ -138,7 +149,7 @@ describe('after sign-in', () => {
   });
 });
 
-describe('English shown while Filipino is chosen', () => {
+describe('Filipino chosen', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -147,28 +158,40 @@ describe('English shown while Filipino is chosen', () => {
     return element.closest('[lang]')?.getAttribute('lang');
   }
 
-  test('a screen with no Filipino yet is marked English', async () => {
+  test('sign-in is in Filipino, under the page’s lang="fil"', async () => {
     await setDeviceLanguage('fil');
     signedOut();
     await renderRoute('/sign-in');
-    expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('en');
+    const heading = screen.getByRole('heading', { level: 1, name: 'Ano ang mobile number mo?' });
+    expect(langOf(heading)).toBe('fil');
     expect(document.documentElement.lang).toBe('fil');
   });
 
-  test('on Welcome the Filipino stays Filipino and the English fallback is marked English', async () => {
+  test('on Welcome offline, the notice is Filipino too', async () => {
     await setDeviceLanguage('fil');
     signedOut();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await renderRoute('/welcome');
     expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('fil');
-    expect(langOf(screen.getByText('Signing in needs a connection.'))).toBe('en');
-    expect(langOf(screen.getByText('You are offline.'))).toBe('en');
+    expect(langOf(screen.getByText('Kailangan ng koneksyon para mag-sign in.'))).toBe('fil');
+    expect(langOf(screen.getByText('Offline ka.'))).toBe('fil');
   });
 
-  test('the signed-in app, not translated yet, is marked English', async () => {
+  test('the signed-in app is in Filipino, with no English marking left on the shell', async () => {
+    server.use(
+      http.get(apiUrl('/me'), () => HttpResponse.json({ data: { ...meExample, language: 'fil' } })),
+    );
     await setDeviceLanguage('fil');
     await renderRoute('/');
-    expect(langOf(screen.getByRole('heading', { level: 1, name: 'Tasks near you' }))).toBe('en');
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Mga gawain malapit sa iyo',
+    });
+    expect(langOf(heading)).toBe('fil');
+    expect(screen.getAllByRole('navigation', { name: 'Pangunahin' }).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('link', { name: 'Lumaktaw sa pangunahing nilalaman' }),
+    ).toBeInTheDocument();
   });
 
   test('in English nothing is marked', async () => {

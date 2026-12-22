@@ -6,7 +6,7 @@ import { StateBlock, stateButton, stateGhost, stateText } from '@/components/Sta
 
 // The U0 blocked screens (u0 §6), chosen by the API's post_blocked_reason.
 export function Blocked({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reason = me.post_blocked_reason;
 
   if (reason === 'tier_too_low') {
@@ -64,7 +64,8 @@ export function Blocked({ me }: { me: Me }) {
         <p className={stateText}>{t('blocked.suspended')}</p>
         {me.suspended_reason && (
           <p className="m-0 max-w-[320px] rounded-control bg-soft px-3 py-2 text-left text-[0.875rem]">
-            <strong>{t('profile.suspendedReason')}</strong> {me.suspended_reason}
+            <strong>{t('profile.suspendedReason')}</strong>{' '}
+            <span lang={i18n.language === 'fil' ? 'en' : undefined}>{me.suspended_reason}</span>
           </p>
         )}
       </StateBlock>

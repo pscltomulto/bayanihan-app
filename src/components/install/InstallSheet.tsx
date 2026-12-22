@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/shell/BrandMark';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useInstall } from '@/pwa/useInstall';
@@ -10,6 +11,7 @@ export function InstallSheet() {
   const { state, iosBrowser, sheetOpen, close, install } = useInstall();
   const ios = state === 'ios-steps';
   const returnFocusTo = useRef<HTMLElement | null>(null);
+  const { t } = useTranslation();
 
   return (
     <Sheet
@@ -39,51 +41,45 @@ export function InstallSheet() {
           className="mx-auto mt-2 size-16 flex-none rounded-[1rem]"
         />
         <SheetTitle className="mt-3 mb-1 text-[1.25rem] leading-tight font-bold text-balance">
-          Add Bayanihan to your home screen
+          {t('install.title')}
         </SheetTitle>
         {ios && iosBrowser === 'in-app' ? (
           <>
             <SheetDescription className="mb-2 text-[0.9375rem]">
-              Open this page in Safari to install.
+              {t('install.openInSafari')}
             </SheetDescription>
             <button type="button" onClick={close} className={`${button} bg-pri text-pri-fg`}>
-              Got it
+              {t('install.gotIt')}
             </button>
           </>
         ) : ios ? (
           <>
-            <SheetDescription className="sr-only">
-              Three steps to add Bayanihan to your Home Screen.
-            </SheetDescription>
+            <SheetDescription className="sr-only">{t('install.stepsLabel')}</SheetDescription>
             <ol className="mx-auto mt-1 mb-2 grid w-fit max-w-[26rem] list-decimal gap-1 pl-6 text-left text-[0.9375rem]">
+              <li>{iosBrowser === 'safari' ? t('install.shareSafari') : t('install.share')}</li>
               <li>
-                {iosBrowser === 'safari'
-                  ? 'Tap Share (the square with an arrow) in Safari’s toolbar.'
-                  : 'Tap Share (the square with an arrow).'}
+                <Trans i18nKey="install.choose" components={{ b: <strong /> }} />
               </li>
-              <li>
-                Choose <strong>Add to Home Screen</strong>.
-              </li>
-              <li>Open Bayanihan from your Home Screen.</li>
+              <li>{t('install.open')}</li>
             </ol>
             <button type="button" onClick={close} className={`${button} bg-pri text-pri-fg`}>
-              Got it
+              {t('install.gotIt')}
             </button>
           </>
         ) : (
           <>
             <SheetDescription className="mb-2 text-[0.9375rem]">
-              Opens in one tap, loads faster on mobile data, and you will see replies sooner.
+              {t('install.why')}
             </SheetDescription>
             <button
               type="button"
               onClick={() => void install()}
               className={`${button} bg-pri text-pri-fg`}
             >
-              Install app
+              {t('install.install')}
             </button>
             <button type="button" onClick={close} className={`${button} text-fg`}>
-              Not now
+              {t('install.notNow')}
             </button>
           </>
         )}

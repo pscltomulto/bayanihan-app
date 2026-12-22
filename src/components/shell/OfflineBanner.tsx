@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
 import { WifiOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 
 export function OfflineBanner({
-  lead = 'You are offline.',
-  message = 'Anything that needs a connection will say so.',
+  lead,
+  message,
   className = 'mx-4 lg:mx-6',
 }: {
   lead?: ReactNode;
   message?: ReactNode;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const online = useOnlineStatus();
 
   return (
@@ -25,7 +27,7 @@ export function OfflineBanner({
         >
           <WifiOff size={18} aria-hidden="true" className="mt-px flex-none" />
           <span>
-            <strong>{lead}</strong> {message}
+            <strong>{lead ?? t('offline.lead')}</strong> {message ?? t('shell.offline')}
           </span>
         </p>
       )}

@@ -17,6 +17,7 @@ import {
 import { renderRoute } from '@/test/renderRoute';
 import type { LiveStatus } from '@/realtime/connect';
 import { mergeMessage } from '@/realtime/useTaskChannel';
+import { setDeviceLanguage } from '@/i18n';
 import type { ChatMessage, ChatPage } from '@/tasks/types';
 
 vi.mock('@/lib/image/compress', () => ({
@@ -135,6 +136,24 @@ describe('the thread', () => {
       'href',
       `/tasks/${workUlid}`,
     );
+  });
+
+  test('in Filipino, a line the API wrote stays marked English inside the Filipino screen', async () => {
+    server.use(
+      http.get(apiUrl('/me'), () => HttpResponse.json({ data: { ...meExample, language: 'fil' } })),
+    );
+    await setDeviceLanguage('fil');
+    try {
+      given(chatPage(thread));
+      await renderRoute(path);
+      expect(await screen.findByText('Ben started the task.')).toHaveAttribute('lang', 'en');
+      expect(screen.getByText('Nasa gate na po ako').closest('[lang]')).toBe(
+        document.documentElement,
+      );
+      expect(document.documentElement.lang).toBe('fil');
+    } finally {
+      await setDeviceLanguage('en');
+    }
   });
 
   test('a message that arrives while the tab is hidden is marked read when the tab comes back', async () => {

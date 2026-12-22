@@ -15,7 +15,7 @@ import { isScreenHandle } from './ScreenFrame';
 export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   useFocusHeadingOnNavigation(mainRef);
-  const { i18n } = useTranslation();
+  const { t } = useTranslation();
   const handle = useMatches().at(-1)?.handle;
   const sub = isScreenHandle(handle) && handle.sub === true;
   const accountLanguage = useMe()?.language;
@@ -24,11 +24,7 @@ export function AppShell() {
   }, [accountLanguage]);
 
   return (
-    // The signed-in screens have no Filipino copy until the translator's pass (I8).
-    <div
-      className="min-h-dvh bg-bg text-fg lg:flex"
-      lang={i18n.language === 'fil' ? 'en' : undefined}
-    >
+    <div className="min-h-dvh bg-bg text-fg lg:flex">
       <a
         href="#main"
         onClick={(event) => {
@@ -37,7 +33,7 @@ export function AppShell() {
         }}
         className="fixed top-[calc(0.5rem+env(safe-area-inset-top))] left-[calc(0.5rem+env(safe-area-inset-left))] z-50 rounded-control bg-card px-4 py-3 font-semibold text-fg shadow-soft not-focus:sr-only"
       >
-        Skip to main content
+        {t('shell.skip')}
       </a>
       <NavRail />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">

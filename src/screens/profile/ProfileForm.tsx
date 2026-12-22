@@ -60,7 +60,7 @@ function Problem({ id, children }: { id: string; children: ReactNode }) {
 }
 
 export function Suspended({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <>
       <span className="order-1 mx-auto grid size-16 place-items-center rounded-full bg-bad-soft text-bad-ink">
@@ -71,7 +71,8 @@ export function Suspended({ me }: { me: Me }) {
       </p>
       {me.suspended_reason && (
         <p className="order-4 mx-auto my-0 max-w-[320px] rounded-control bg-soft px-3 py-2 text-left text-[0.875rem]">
-          <strong>{t('profile.suspendedReason')}</strong> {me.suspended_reason}
+          <strong>{t('profile.suspendedReason')}</strong>{' '}
+          <span lang={i18n.language === 'fil' ? 'en' : undefined}>{me.suspended_reason}</span>
         </p>
       )}
     </>

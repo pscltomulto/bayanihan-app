@@ -37,11 +37,25 @@ export async function loadLanguage(language: Language) {
   i18n.addResourceBundle(language, 'translation', await dictionaries[language]());
 }
 
+declare global {
+  interface Window {
+    __i18nMisses?: string[];
+  }
+}
+
+// Test builds record a key instead of falling back to English, so a sweep fails on any string the
+// Filipino dictionary lacks rather than showing it in English.
+const reportMisses = import.meta.env.VITE_I18N_REPORT === '1';
+
 void i18n.use(initReactI18next).init({
   resources: {},
   partialBundledLanguages: true,
   lng: storedLanguage() ?? 'en',
-  fallbackLng: 'en',
+  fallbackLng: reportMisses ? false : 'en',
+  saveMissing: reportMisses,
+  missingKeyHandler: (_languages, _namespace, key) => {
+    (window.__i18nMisses ??= []).push(`${i18n.language}:${key}`);
+  },
   supportedLngs: languages,
   interpolation: { escapeValue: false },
   initAsync: false,

@@ -9,6 +9,7 @@ import { apiUrl } from '@/test/msw/handlers';
 import { ana, ben, meStates } from '@/test/msw/me';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
+import { setDeviceLanguage } from '@/i18n';
 
 function as(user: Me) {
   server.use(
@@ -99,15 +100,35 @@ describe('Me hub', () => {
     );
   });
 
+  test('suspended, in Filipino: the reason the team wrote stays marked English', async () => {
+    const user = { ...meStates.suspended, language: 'fil' as const };
+    as(user);
+    sheetsSeen(user);
+    await setDeviceLanguage('fil');
+    try {
+      await renderRoute('/me');
+      const card = screen.getByRole('region', { name: 'Suspendido ang account' });
+      const reason = within(card).getByText('Repeated no-shows after being picked.');
+      expect(reason).toHaveAttribute('lang', 'en');
+      expect(reason.parentElement).toHaveTextContent(
+        'Dahilan mula sa team namin: “Repeated no-shows after being picked.”',
+      );
+    } finally {
+      await setDeviceLanguage('en');
+    }
+  });
+
   test('suspended: the reason from our team, what still works, and Help and safety', async () => {
     as(meStates.suspended);
     sheetsSeen(meStates.suspended);
     await renderRoute('/me');
     const card = screen.getByRole('region', { name: 'Account suspended' });
     expect(within(card).getByText('Suspended')).toBeVisible();
-    expect(
-      within(card).getByText('Reason from our team: “Repeated no-shows after being picked.”'),
-    ).toBeVisible();
+    const reason = within(card).getByText('Repeated no-shows after being picked.');
+    expect(reason).toBeVisible();
+    expect(reason.parentElement).toHaveTextContent(
+      'Reason from our team: “Repeated no-shows after being picked.”',
+    );
     expect(within(card).getByText(/Editing your profile is paused/)).toBeVisible();
     expect(within(card).getByRole('link', { name: /Help and safety/ })).toHaveAttribute(
       'href',

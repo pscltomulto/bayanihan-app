@@ -29,19 +29,20 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.strict],
   },
   {
-    files: ['src/screens/auth/**/*.tsx'],
-    ignores: ['**/*.test.tsx'],
+    files: ['src/**/*.tsx'],
+    ignores: ['**/*.test.tsx', 'src/test/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
-          selector: 'JSXText[value=/[A-Za-z]/]',
-          message: 'Sign-in copy comes from i18n (src/i18n), not text written into the screen.',
+          selector:
+            'JSXText[value=/[A-Za-z]/]:not([value=/^[^A-Za-z]*(pts|OpenFreeMap)[^A-Za-z]*$/])',
+          message: 'Copy comes from i18n (src/i18n), not text written into the screen.',
         },
         {
           selector:
-            'JSXAttribute[name.name=/^(aria-label|aria-description|placeholder|title|alt)$/] > Literal',
-          message: 'Sign-in copy comes from i18n (src/i18n), not text written into the screen.',
+            'JSXAttribute[name.name=/^(aria-label|aria-description|placeholder|title|alt)$/] > Literal[value=/[A-Za-z]/]:not([value="Bayanihan"])',
+          message: 'Copy comes from i18n (src/i18n), not text written into the screen.',
         },
       ],
     },

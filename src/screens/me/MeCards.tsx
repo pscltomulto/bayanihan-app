@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, Clock, Lock, ShieldCheck, Star, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Me } from '@/api/types';
 import { localPhoneShown, monthYear, sentAt } from '@/lib/format';
@@ -167,7 +167,7 @@ function Progress({ done, of }: { done: number; of: number }) {
 const small = 'm-0 text-[0.8125rem] leading-[1.4]';
 
 export function StatusCard({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const checked = me.tier > 0 && me.verification !== null;
   const verification = useQuery({ ...verificationQuery, enabled: checked });
   const tiers = (
@@ -190,7 +190,13 @@ export function StatusCard({ me }: { me: Me }) {
         }
       >
         {me.suspended_reason && (
-          <p className={small}>{t('meHub.suspendedReason', { reason: me.suspended_reason })}</p>
+          <p className={small}>
+            <Trans
+              i18nKey="meHub.suspendedReason"
+              values={{ reason: me.suspended_reason }}
+              components={{ api: <span lang={i18n.language === 'fil' ? 'en' : undefined} /> }}
+            />
+          </p>
         )}
         <p className={cn(small, 'mt-1')}>{t('meHub.suspendedText')}</p>
         <Link to="/me/help" className={textLink}>

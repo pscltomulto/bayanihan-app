@@ -1,4 +1,5 @@
-import { clock } from '@/lib/format';
+import i18next from 'i18next';
+import { clock, locale } from '@/lib/format';
 
 const zone = 'Asia/Manila';
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -9,8 +10,7 @@ export function points(value: number) {
 
 // 1 point = ₱1, so both are shown; read aloud as words, not "P H P" (A10).
 export function pointsSpoken(value: number) {
-  const n = points(value);
-  return `${n} ${value === 1 ? 'point' : 'points'}, ${n} ${value === 1 ? 'peso' : 'pesos'}`;
+  return i18next.t('task.pointsSpoken', { count: value, n: points(value) });
 }
 
 export function distance(km: number) {
@@ -32,7 +32,7 @@ export function dayOffset(iso: string, now: number) {
 }
 
 export function weekdayDate(iso: string) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const parts = new Intl.DateTimeFormat(locale('en-GB'), {
     timeZone: zone,
     weekday: 'short',
     day: 'numeric',
@@ -45,8 +45,8 @@ export function weekdayDate(iso: string) {
 // The card: "Today, 5:00 PM", "Tomorrow, 9:00 AM", otherwise "Sat 28 Nov" (u2 §1).
 export function deadlineShort(iso: string, now = Date.now()) {
   const offset = dayOffset(iso, now);
-  if (offset === 0) return `Today, ${clock(iso)}`;
-  if (offset === 1) return `Tomorrow, ${clock(iso)}`;
+  if (offset === 0) return i18next.t('dates.today', { time: clock(iso) });
+  if (offset === 1) return i18next.t('dates.tomorrow', { time: clock(iso) });
   return weekdayDate(iso);
 }
 

@@ -104,7 +104,7 @@ function Bubble({
   onExpired: () => void;
   onMenu?: (bubble: HTMLElement) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const release = () => {
     if (press.current) clearTimeout(press.current);
@@ -113,7 +113,8 @@ function Bubble({
   if (message.from === 'system') {
     return (
       <li className="my-1 text-center text-[0.8125rem] text-muted">
-        {message.body} · <time dateTime={message.created_at}>{sentAt(message.created_at)}</time>
+        <span lang={i18n.language === 'fil' ? 'en' : undefined}>{message.body}</span> ·{' '}
+        <time dateTime={message.created_at}>{sentAt(message.created_at)}</time>
       </li>
     );
   }

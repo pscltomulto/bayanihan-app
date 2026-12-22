@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { BrandMark } from './BrandMark';
 import { navItems } from './nav-items';
@@ -6,9 +7,10 @@ const post = navItems.find((item) => item.primary);
 const sections = navItems.filter((item) => !item.primary);
 
 export function NavRail() {
+  const { t } = useTranslation();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t('shell.mainNav')}
       data-testid="nav-rail"
       className="sticky top-0 hidden h-dvh w-[calc(6rem+env(safe-area-inset-left))] flex-none flex-col items-center gap-3 border-r border-line bg-card pt-[calc(1rem+env(safe-area-inset-top))] pb-4 pl-[env(safe-area-inset-left)] lg:flex"
     >
@@ -22,7 +24,7 @@ export function NavRail() {
       {post && (
         <NavLink
           to={post.to}
-          aria-label={post.label}
+          aria-label={t(`shell.nav.${post.label}`)}
           className="mt-2 mb-3 grid size-14 place-items-center rounded-[1rem] bg-pri text-pri-fg shadow-soft aria-[current=page]:ring-3 aria-[current=page]:ring-pri-soft aria-[current=page]:ring-offset-3 aria-[current=page]:ring-offset-card"
         >
           <post.icon size={26} aria-hidden="true" />
@@ -46,7 +48,7 @@ export function NavRail() {
                   >
                     <Icon size={24} aria-hidden="true" />
                   </span>
-                  <span>{label}</span>
+                  <span>{t(`shell.nav.${label}`)}</span>
                 </>
               )}
             </NavLink>

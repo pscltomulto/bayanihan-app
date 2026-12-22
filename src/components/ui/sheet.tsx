@@ -25,6 +25,7 @@
  */
 import { useRef, type ComponentProps } from 'react';
 import { XIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 
@@ -71,6 +72,7 @@ function SheetContent({
 }) {
   // Radix returns focus only to a Dialog.Trigger; a sheet opened from state returns it to whatever opened it.
   const opener = useRef<HTMLElement | null>(null);
+  const { t } = useTranslation();
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -107,7 +109,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted hover:text-fg disabled:pointer-events-none">
             <XIcon size={20} aria-hidden="true" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t('shell.close')}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

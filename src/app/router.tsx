@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useParams, type RouteObject } from 'react-router';
 import { AuthRoot } from '@/auth/AuthRoot';
 import { RequireAuth, RequireConsentPending, RequireGuest } from '@/auth/guards';
@@ -5,7 +6,7 @@ import { VerifyFlow } from '@/screens/verify/flow';
 import { AppShell } from './AppShell';
 import { AuthLayout } from './AuthLayout';
 import { ScreenError } from './ScreenError';
-import { ScreenFrame } from './ScreenFrame';
+import { ScreenFrame, type ScreenHandle } from './ScreenFrame';
 import { SubBar } from '@/components/shell/SubBar';
 
 const ulidPattern = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
@@ -17,11 +18,12 @@ async function ulidOnly(screen: Promise<{ default: () => React.ReactNode }>) {
     import('@/screens/NotFoundScreen'),
   ]);
   return function UlidScreen() {
+    const { t } = useTranslation();
     return ulidPattern.test(useParams().ulid ?? '') ? (
       <Screen />
     ) : (
       <div className="mx-auto w-full max-w-[600px] lg:mx-0 lg:px-2">
-        <SubBar title="Page not found" />
+        <SubBar title={t('shell.titles.notFound')} />
         <NotFoundScreen />
       </div>
     );
@@ -163,98 +165,142 @@ export const routes: RouteObject[] = [
                     lazy: {
                       Component: async () => (await import('@/screens/BrowseScreen')).default,
                     },
-                    handle: { title: 'Tasks near you', ownOfflineBanner: true },
+                    handle: { title: 'browse', ownOfflineBanner: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/task/TaskScreen')),
                     },
-                    handle: { title: 'Task', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'task',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid/apply',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/task/ApplyScreen')),
                     },
-                    handle: { title: 'Apply', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'apply',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid/chat',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/chat/ChatScreen')),
                     },
-                    handle: { title: 'Chat', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'chat',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid/proof',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/task/ProofScreen')),
                     },
-                    handle: { title: 'Send photos of the work', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'proof',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid/problem',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/trust/ProblemScreen')),
                     },
-                    handle: { title: 'Report a problem', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'problem',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'disputes/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/trust/DisputeScreen')),
                     },
-                    handle: { title: 'Problem review', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'dispute',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'disputes/:ulid/respond',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/trust/RespondScreen')),
                     },
-                    handle: { title: 'Give your side', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'respond',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'tasks/:ulid/applicants',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/applicants/ApplicantsScreen')),
                     },
-                    handle: { title: 'Your task', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'applicants',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'applications/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/application/ApplicationScreen')),
                     },
-                    handle: { title: 'Your application', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'application',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'users/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/user/UserScreen')),
                     },
-                    handle: { title: 'Profile', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'profile',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'my-tasks',
                     lazy: {
                       Component: async () => (await import('@/screens/MyTasksScreen')).default,
                     },
-                    handle: { title: 'My tasks', ownOfflineBanner: true },
+                    handle: { title: 'myTasks', ownOfflineBanner: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'post',
                     lazy: {
                       Component: async () => (await import('@/screens/post/PostScreen')).default,
                     },
-                    handle: { title: 'Post a task', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'post',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet',
                     lazy: {
                       Component: async () => (await import('@/screens/WalletScreen')).default,
                     },
-                    handle: { title: 'Wallet', ownOfflineBanner: true },
+                    handle: { title: 'wallet', ownOfflineBanner: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/history',
@@ -262,7 +308,11 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/wallet/HistoryScreen')).default,
                     },
-                    handle: { title: 'History', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'history',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/add',
@@ -270,7 +320,11 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/wallet/AddPointsScreen')).default,
                     },
-                    handle: { title: 'Add points', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'addPoints',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/accounts',
@@ -278,7 +332,11 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/wallet/PayoutAccountsScreen')).default,
                     },
-                    handle: { title: 'Payout accounts', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'payoutAccounts',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/accounts/new',
@@ -286,7 +344,7 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/wallet/AddPayoutAccountScreen')).default,
                     },
-                    handle: { title: 'Add payout account', sub: true },
+                    handle: { title: 'addPayoutAccount', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/cash-out',
@@ -294,26 +352,34 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/wallet/CashOutScreen')).default,
                     },
-                    handle: { title: 'Cash out', sub: true },
+                    handle: { title: 'cashOut', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/cash-outs/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/wallet/CashOutStatusScreen')),
                     },
-                    handle: { title: 'Cash-out', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'cashOutStatus',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'wallet/cash-ins/:ulid',
                     lazy: {
                       Component: () => ulidOnly(import('@/screens/wallet/CashInStatusScreen')),
                     },
-                    handle: { title: 'Adding points', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'cashIn',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'me',
                     lazy: { Component: async () => (await import('@/screens/MeScreen')).default },
-                    handle: { title: 'Me', ownOfflineBanner: true },
+                    handle: { title: 'me', ownOfflineBanner: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/edit',
@@ -321,21 +387,21 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/me/EditProfileScreen')).default,
                     },
-                    handle: { title: 'Edit profile', sub: true },
+                    handle: { title: 'editProfile', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/standing',
                     lazy: {
                       Component: async () => (await import('@/screens/me/StandingScreen')).default,
                     },
-                    handle: { title: 'Standing', sub: true },
+                    handle: { title: 'standing', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/devices',
                     lazy: {
                       Component: async () => (await import('@/screens/me/DevicesScreen')).default,
                     },
-                    handle: { title: 'Signed-in devices', sub: true },
+                    handle: { title: 'devices', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/notifications',
@@ -343,14 +409,14 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/me/PushSettingsScreen')).default,
                     },
-                    handle: { title: 'Notifications', sub: true },
+                    handle: { title: 'pushSettings', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/help',
                     lazy: {
                       Component: async () => (await import('@/screens/me/HelpScreen')).default,
                     },
-                    handle: { title: 'Help and safety', sub: true },
+                    handle: { title: 'help', sub: true } satisfies ScreenHandle,
                   },
                   {
                     path: 'notifications',
@@ -358,14 +424,18 @@ export const routes: RouteObject[] = [
                       Component: async () =>
                         (await import('@/screens/notifications/NotificationsScreen')).default,
                     },
-                    handle: { title: 'Notifications', sub: true, ownOfflineBanner: true },
+                    handle: {
+                      title: 'notifications',
+                      sub: true,
+                      ownOfflineBanner: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: '*',
                     lazy: {
                       Component: async () => (await import('@/screens/NotFoundScreen')).default,
                     },
-                    handle: { title: 'Page not found' },
+                    handle: { title: 'notFound' } satisfies ScreenHandle,
                   },
                 ],
               },

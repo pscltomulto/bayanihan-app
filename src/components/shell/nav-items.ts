@@ -2,15 +2,15 @@ import { ClipboardList, Plus, Search, UserRound, Wallet, type LucideIcon } from 
 
 export type NavItem = {
   to: string;
-  label: string;
+  label: 'browse' | 'myTasks' | 'post' | 'wallet' | 'me';
   icon: LucideIcon;
   primary?: boolean;
 };
 
 export const navItems: NavItem[] = [
-  { to: '/', label: 'Browse', icon: Search },
-  { to: '/my-tasks', label: 'My tasks', icon: ClipboardList },
-  { to: '/post', label: 'Post a task', icon: Plus, primary: true },
-  { to: '/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/me', label: 'Me', icon: UserRound },
+  { to: '/', label: 'browse', icon: Search },
+  { to: '/my-tasks', label: 'myTasks', icon: ClipboardList },
+  { to: '/post', label: 'post', icon: Plus, primary: true },
+  { to: '/wallet', label: 'wallet', icon: Wallet },
+  { to: '/me', label: 'me', icon: UserRound },
 ];

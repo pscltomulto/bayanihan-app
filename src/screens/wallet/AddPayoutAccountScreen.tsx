@@ -173,7 +173,7 @@ export default function AddPayoutAccountScreen() {
           inputMode="numeric"
           autoComplete="off"
           spellCheck={false}
-          placeholder="09XX XXX XXXX"
+          placeholder={t('payout.numberPlaceholder')}
           disabled={sending}
           aria-invalid={!!fieldError || undefined}
           aria-describedby="account-number-hint"

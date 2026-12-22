@@ -139,6 +139,14 @@ export const wallet = {
     max: 10000,
     left_today: 0,
   },
+  cash_out: {
+    allowed: false,
+    blocked_reason: 'payments_not_live',
+    min: 100,
+    max: 10000,
+    fee: 15,
+    left_today: 1,
+  },
 };
 
 // The poster's own copy, with the exact pin; its digits differ from the approximate area's.

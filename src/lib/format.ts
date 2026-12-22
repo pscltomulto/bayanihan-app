@@ -5,7 +5,7 @@ const zone = 'Asia/Manila';
 
 // English keeps the shapes drawn in the designs ("27 Nov", "9:41 AM"); Filipino uses its own locale.
 // Read from i18next itself, not '@/i18n', so formatting never starts a second i18n instance.
-function locale(english: string) {
+export function locale(english: string) {
   return i18next.language === 'fil' ? 'fil-PH' : english;
 }
 

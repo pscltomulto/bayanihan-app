@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { navItems } from './nav-items';
 
 export function TabBar() {
+  const { t } = useTranslation();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t('shell.mainNav')}
       data-testid="tab-bar"
       className="flex min-h-[calc(72px+env(safe-area-inset-bottom))] border-t border-line bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
     >
@@ -14,7 +16,7 @@ export function TabBar() {
             {primary ? (
               <NavLink
                 to={to}
-                aria-label={label}
+                aria-label={t(`shell.nav.${label}`)}
                 className="-mt-5 grid size-14 flex-none place-items-center rounded-full bg-pri text-pri-fg shadow-soft"
               >
                 <Icon size={26} aria-hidden="true" />
@@ -35,7 +37,7 @@ export function TabBar() {
                     >
                       <Icon size={24} aria-hidden="true" />
                     </span>
-                    <span className="line-clamp-2">{label}</span>
+                    <span className="line-clamp-2">{t(`shell.nav.${label}`)}</span>
                   </>
                 )}
               </NavLink>

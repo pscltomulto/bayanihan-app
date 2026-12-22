@@ -22,6 +22,7 @@ export const appBuildEnv: Record<string, string> = {
   VITE_REVERB_HOST: reverb.host,
   VITE_REVERB_PORT: String(reverb.port),
   VITE_REVERB_SCHEME: reverb.scheme,
+  VITE_I18N_REPORT: '1',
 };
 
 const herdBin = resolve(homedir(), 'Library/Application Support/Herd/bin');
