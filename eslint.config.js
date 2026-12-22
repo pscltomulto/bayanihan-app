@@ -52,7 +52,7 @@ export default defineConfig([
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'deploy/**/*.{mjs,mts}'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: {

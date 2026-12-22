@@ -10,8 +10,11 @@ import {
   reverb,
 } from './e2e/support/api/env';
 
-const port = 4173;
 const withApi = !!process.env.E2E_API;
+// E2E_PROD serves the build through nginx with the production config instead of vite preview.
+const prod = !!process.env.E2E_PROD;
+const port = prod ? 4180 : 4173;
+const prodSpecs = /(headers|core-loop|cash-in-window)\.spec\.ts$/;
 if (withApi) assertSafeTarget();
 const apiSpecs = /[\\/]e2e[\\/]api[\\/]/;
 
@@ -26,35 +29,53 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL },
-      testIgnore: apiSpecs,
-    },
-    {
-      name: 'webkit',
-      // Playwright cannot route requests from a WebKit page the service worker controls (clientsClaim),
-      // so after the first reload the stubbed API calls would reach the real network. The worker's own specs run in Chromium.
-      use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
-      testIgnore: [apiSpecs, /(screenshots|icons|offline|update|image|camera)\.spec\.ts/],
-    },
-    ...(withApi
-      ? [
-          {
-            name: 'api-chromium',
-            testDir: './e2e/api',
-            use: {
-              ...devices['Desktop Chrome'],
-              channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
-            },
-          },
-        ]
-      : []),
-  ],
+  projects: prod
+    ? [
+        {
+          name: 'prod-chromium',
+          use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL },
+          testMatch: prodSpecs,
+        },
+        {
+          name: 'prod-webkit',
+          use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
+          testMatch: prodSpecs,
+        },
+      ]
+    : [
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL },
+          testIgnore: [apiSpecs, /headers\.spec\.ts$/],
+        },
+        {
+          name: 'webkit',
+          // Playwright cannot route requests from a WebKit page the service worker controls (clientsClaim),
+          // so after the first reload the stubbed API calls would reach the real network. The worker's own specs run in Chromium.
+          use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
+          testIgnore: [
+            apiSpecs,
+            /(screenshots|icons|offline|update|image|camera|headers)\.spec\.ts/,
+          ],
+        },
+        ...(withApi
+          ? [
+              {
+                name: 'api-chromium',
+                testDir: './e2e/api',
+                use: {
+                  ...devices['Desktop Chrome'],
+                  channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
+                },
+              },
+            ]
+          : []),
+      ],
   webServer: [
     {
-      command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+      command: prod
+        ? 'npm run build && node scripts/serve-prod.mjs'
+        : `npm run build && npm run preview -- --port ${port} --strictPort`,
       url: `http://localhost:${port}`,
       // An already running preview may have been built for another API, so the API run always builds its own.
       reuseExistingServer: !process.env.CI && !withApi,

@@ -22,21 +22,25 @@ In `../bayanihan-api`, with MySQL and Redis running: `FRONTEND_URLS=http://local
 
 ## Scripts
 
-| Script                 | What it does                                                         |
-| ---------------------- | -------------------------------------------------------------------- |
-| `npm run dev`          | Vite dev server                                                      |
-| `npm run build`        | Type check, then production build into `dist/`                       |
-| `npm run preview`      | Serve `dist/`                                                        |
-| `npm run typecheck`    | TypeScript project build, no output                                  |
-| `npm run lint`         | ESLint (typescript-eslint, react-hooks, jsx-a11y), zero warnings     |
-| `npm run format`       | Prettier, writes files                                               |
-| `npm run format:check` | Prettier, check only                                                 |
-| `npm test`             | Vitest unit and component tests                                      |
-| `npm run test:watch`   | Vitest in watch mode                                                 |
-| `npm run e2e`          | Builds, serves on port 4173 and runs Playwright with axe             |
-| `npm run e2e:api`      | Playwright against the real API from `../bayanihan-api` (see below)  |
-| `npm run check`        | lint, format:check, typecheck and test, the same steps CI runs first |
-| `npm run icons`        | Redraws the app icons and iPhone startup images into `public/icons/` |
+| Script                 | What it does                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`          | Vite dev server                                                                  |
+| `npm run build`        | Type check, then production build into `dist/`                                   |
+| `npm run preview`      | Serve `dist/`                                                                    |
+| `npm run typecheck`    | TypeScript project build, no output                                              |
+| `npm run lint`         | ESLint (typescript-eslint, react-hooks, jsx-a11y), zero warnings                 |
+| `npm run format`       | Prettier, writes files                                                           |
+| `npm run format:check` | Prettier, check only                                                             |
+| `npm test`             | Vitest unit and component tests                                                  |
+| `npm run test:watch`   | Vitest in watch mode                                                             |
+| `npm run e2e`          | Builds, serves on port 4173 and runs Playwright with axe                         |
+| `npm run e2e:api`      | Playwright against the real API from `../bayanihan-api` (see below)              |
+| `npm run check`        | lint, format:check, typecheck and test, the same steps CI runs first             |
+| `npm run e2e:prod`     | Builds, serves through nginx with the production headers, runs those specs       |
+| `npm run serve:prod`   | Serves `dist/` through the installed nginx on port 4180                          |
+| `npm run nginx:render` | Writes the nginx config for a host into `deploy/out/` (see Deploy)               |
+| `npm run pilot-check`  | Refuses a pilot build while legal texts, Filipino review or settings are missing |
+| `npm run icons`        | Redraws the app icons and iPhone startup images into `public/icons/`             |
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
@@ -164,12 +168,27 @@ The address is public while the tunnel runs (the static shell only, no data); st
 
 - **ID and selfie camera (both phones):** Me → Verify my ID → tick the consent → Take ID photo → the rear camera opens with the frame → Use this photo → the front camera opens with the oval and tips → Check and send. Also in the installed (standalone) iPhone app, where Safari has had camera quirks; deny the camera once and check the upload fallback; on iPhone check that a HEIC library photo is refused or converted and that a selfie upload offers only the camera.
 
+## Deploy
+
+The app is a static build behind nginx, on its own origin (`app.<domain>`), talking to the API on `api.<domain>` with cookies (decision 0012 #4). Nothing here depends on the host yet; what the owner still has to supply is at the end.
+
+1. **Build settings** (environment at `npm run build`): `VITE_API_URL=https://api.<domain>`, `VITE_REVERB_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https`, `VITE_SUPPORT_CONTACT`, `VITE_BUILD_ID` (the commit).
+2. **Pilot check:** `npm run pilot-check` with the same environment. It refuses while the Terms or Privacy notice are placeholders, any Filipino string is still `draft` in `i18n/fil-review.csv`, the support contact is empty, the API is not `https`, or Reverb has no key or is not `https`. `--allow-draft` skips only the Filipino review, for a staging build.
+3. **nginx config:** `SERVER_NAME=app.<domain> ROOT=/var/www/bayanihan-app API_ORIGIN=https://api.<domain> REVERB_ORIGIN=wss://<reverb host> PHOTO_ORIGIN=https://<photo host> npm run nginx:render` writes `deploy/out/app.conf` (TLS on by default, Let's Encrypt paths; `HSTS_MAX_AGE` defaults to one day until the owner raises it). The template is `deploy/nginx/app.conf.template`; the header values come from `deploy/headers.mjs`, the same module the headers spec checks.
+4. **Copy and reload:** `rsync -a --delete dist/ <host>:/var/www/bayanihan-app/`, then `nginx -t && systemctl reload nginx`. `index.html`, `sw.js` and `manifest.webmanifest` are `no-cache`; `/assets/*` is `immutable`; any other path falls back to `index.html`; a missing `/assets/*` file is a plain-text 404, never the app's HTML.
+5. **Check it:** the remote specs (`e2e/remote/`), once the host exists.
+
+Headers (all responses): the Content-Security-Policy from `deploy/headers.mjs` (`script-src 'self'`, no inline script; `style-src` and `font-src` relaxed only for Radix's scroll-lock `<style>` and Vite's inlined `data:` font), `Referrer-Policy: strict-origin-when-cross-origin` (task and profile addresses never reach OpenFreeMap or the photo host), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=()` and `Cross-Origin-Opener-Policy: same-origin` (the cash-in window still opens; `e2e/cash-in-window.spec.ts`). MapLibre's worker is a same-origin `.mjs` asset served as `text/javascript`; the map loads only from `tiles.openfreemap.org` through `fetch`, hence its one `connect-src` entry.
+
+Locally, `npm run serve:prod` serves `dist/` through the installed nginx on port 4180 with the same config (TLS off) and `npm run e2e:prod` runs the headers, cash-in window and stubbed core-loop specs against it; CI does the same on both engines.
+
+**Still needed from the owner before going live:** the domain and host (plan question 1), the API deployed to staging and production, the photo origin, the Terms and Privacy texts in English and Filipino, the support contact, a native Filipino reviewer, and the production Reverb key.
+
 ## Later
 
 - `ignore-scripts=true` in `.npmrc`. Checked at I3 with `npm query ':attr(scripts, [install])'` (and `preinstall`, `postinstall`): no installed package has one.
 - Filipino review: every string in `i18n/fil-review.csv` is a draft until a native speaker named by the owner marks it `reviewed`; the pilot check refuses a production build while any row is `draft`.
 - Unit test timeout: `testTimeout` is 20 s because each Vitest worker transforms the lazy screens on first use; revisit if the suite gets faster.
-- Where the app is hosted (I8): serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache` so an update is never stuck behind a cached service worker, and send a Content-Security-Policy header. Draft, with the API and Reverb origins filled in then: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: <photo origin>; font-src 'self'; connect-src 'self' <api> <reverb wss> https://tiles.openfreemap.org; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`, where `<photo origin>` is the API or S3 host that serves task and profile photos (not a blanket `https:`). Also send `Referrer-Policy: strict-origin-when-cross-origin`, so task and profile addresses never reach OpenFreeMap or the photo host. `index.html` has no inline script (tested), so `script-src 'self'` works. MapLibre's worker is a same-origin asset (`assets/maplibre-gl-worker-*.mjs`), so `worker-src 'self'` is enough. The positron and dark styles load their TileJSON, vector tiles, raster relief, glyphs and sprites only from `tiles.openfreemap.org` (checked December 2026), all through `fetch`, hence the one `connect-src` entry and no map host in `img-src`.
 
 ## Licences
 

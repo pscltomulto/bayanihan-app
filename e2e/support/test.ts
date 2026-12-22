@@ -1,7 +1,7 @@
-import { test as base, type BrowserContext } from '@playwright/test';
+import { test as base, expect, type BrowserContext } from '@playwright/test';
 import { stubApi, stubMapHost, stubUser } from './stub-api';
 
-export { expect } from '@playwright/test';
+export { expect };
 export type { Locator, Page, APIRequestContext } from '@playwright/test';
 
 export function assertNoOutsideRequests(urls: string[]) {
@@ -35,10 +35,25 @@ async function refuseSockets(context: BrowserContext, refused: string[]) {
   );
 }
 
+// Under the production headers (npm run e2e:prod) anything the Content-Security-Policy blocks fails the test.
+async function reportPolicyViolations(context: BrowserContext, seen: string[]) {
+  await context.exposeBinding('__cspViolation', (_source, text: string) => {
+    seen.push(text);
+  });
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      (window as unknown as { __cspViolation: (text: string) => void }).__cspViolation(
+        `${event.effectiveDirective} ${event.blockedURI}`,
+      );
+    });
+  });
+}
+
 export const test = base.extend<{
   signedIn: boolean;
   outsideRequests: string[];
   unroutedSockets: string[];
+  policyViolations: string[];
   // A second phone in the same test, with the same refusals, the map and API stubs, and signed in.
   extraContext: () => Promise<BrowserContext>;
 }>({
@@ -56,18 +71,32 @@ export const test = base.extend<{
     await provide(refused);
     assertNoUnroutedSockets(refused);
   },
-  context: async ({ context, signedIn, outsideRequests, unroutedSockets }, provide) => {
+  // eslint-disable-next-line no-empty-pattern
+  policyViolations: async ({}, provide) => {
+    const seen: string[] = [];
+    await provide(seen);
+    expect(seen, 'Content-Security-Policy violations').toEqual([]);
+  },
+  context: async (
+    { context, signedIn, outsideRequests, unroutedSockets, policyViolations },
+    provide,
+  ) => {
+    await reportPolicyViolations(context, policyViolations);
     await refuseOutside(context, outsideRequests);
     await refuseSockets(context, unroutedSockets);
     await stubMapHost(context);
     await stubApi(context, signedIn ? stubUser : null);
     await provide(context);
   },
-  extraContext: async ({ browser, outsideRequests, unroutedSockets }, provide) => {
+  extraContext: async (
+    { browser, outsideRequests, unroutedSockets, policyViolations },
+    provide,
+  ) => {
     const made: BrowserContext[] = [];
     await provide(async () => {
       const context = await browser.newContext();
       made.push(context);
+      await reportPolicyViolations(context, policyViolations);
       await refuseOutside(context, outsideRequests);
       await refuseSockets(context, unroutedSockets);
       await stubMapHost(context);
