@@ -1,4 +1,5 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -8,6 +9,8 @@ import { rating, ratingBlock } from '@/test/msw/trust';
 import { posterWorkTask, workerTask, workUlid } from '@/test/msw/work';
 import { renderRoute } from '@/test/renderRoute';
 import type { TaskDetail } from '@/tasks/types';
+import { useRef, useState } from 'react';
+import { RatingSheet } from './Rating';
 
 const path = `/tasks/${workUlid}`;
 
@@ -104,6 +107,45 @@ describe('Rating each other', () => {
     const sent = await card();
     await waitFor(() => expect(sent).toHaveFocus());
     await waitFor(() => expect(sent).toHaveTextContent('Your rating for BenHidden'));
+  });
+
+  test('a send is remembered for that close only: a later close returns focus to what opened the sheet', async () => {
+    rates(() => HttpResponse.json({ data: rating({ stars: 4 }) }, { status: 201 }));
+    const task = posterWorkTask('completed');
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const section = useRef<HTMLElement | null>(null);
+      return (
+        <section ref={section} tabIndex={-1} aria-label="Card">
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <RatingSheet
+            task={task}
+            other="Ben"
+            open={open}
+            onOpenChange={setOpen}
+            returnTo={section}
+          />
+        </section>
+      );
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    let sheet = await screen.findByRole('dialog');
+    await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Card' })).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    sheet = await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus());
   });
 
   test('both rated: both visible', async () => {

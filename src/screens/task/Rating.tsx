@@ -158,7 +158,9 @@ export function RatingSheet({
         className={sheetClass}
         onCloseAutoFocus={(event) => {
           // Sending, or a refusal that closed rating, removes the Rate button that opened the sheet.
-          if ((task.rating?.can_rate && !sent) || !returnTo?.current) return;
+          const justSent = sent;
+          setSent(false);
+          if ((task.rating?.can_rate && !justSent) || !returnTo?.current) return;
           event.preventDefault();
           returnTo.current.focus();
         }}
