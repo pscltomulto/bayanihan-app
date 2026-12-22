@@ -178,6 +178,28 @@ describe('Edit profile', () => {
     expect(patches).toBe(1);
   });
 
+  test('skills lost on the network after the profile saved: says what was saved and offers skills again', async () => {
+    as(ana);
+    server.use(
+      http.patch(apiUrl('/me'), () => HttpResponse.json({ data: { ...ana, bio: 'New about.' } })),
+      http.put(apiUrl('/me/skills'), () => HttpResponse.error()),
+    );
+    const user = userEvent.setup();
+    await renderRoute('/me/edit');
+    const about = await screen.findByLabelText('About you');
+    await user.clear(about);
+    await user.type(about, 'New about.');
+    await user.click(screen.getByRole('button', { name: 'Tutoring' }));
+    await user.click(save());
+    expect(
+      await screen.findByText(
+        'Your name, barangay and about were saved. Your skills weren’t: check your connection and try again.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Try skills again' })).toBeVisible();
+    expect(screen.queryByText(/^Couldn’t save/)).toBeNull();
+  });
+
   test('422 name blank and too short come back under the field', async () => {
     as(ana);
     server.use(

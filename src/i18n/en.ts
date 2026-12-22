@@ -2106,6 +2106,8 @@ export const en = {
     offline: 'Your edits stay here until you’re back.',
     partial:
       'Your name, barangay and about were saved. Your skills weren’t: something went wrong on our side.',
+    partialOffline:
+      'Your name, barangay and about were saved. Your skills weren’t: check your connection and try again.',
     trySkills: 'Try skills again',
     suspended: 'Your account is suspended, so your profile can’t be changed right now.',
     failed: 'Couldn’t save. Something went wrong on our side; your edits are still here.',

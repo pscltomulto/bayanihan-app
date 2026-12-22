@@ -30,7 +30,7 @@ const hint = 'mt-1.5 mb-0 text-[0.875rem] text-muted';
 
 type Fields = { display_name: string; bio: string; barangay: string | null };
 type Problems = Partial<Record<'display_name' | 'bio', string>>;
-type Outcome = 'saved' | 'partial' | 'suspended' | 'failed' | 'barangay' | null;
+type Outcome = 'saved' | 'partial' | 'partialOffline' | 'suspended' | 'failed' | 'barangay' | null;
 
 function Problem({ id, children }: { id: string; children: ReactNode }) {
   return (
@@ -140,7 +140,10 @@ function Form({ me }: { me: Me }) {
         try {
           await putSkills(skills);
         } catch (error) {
-          if (changed.length > 0 && !(isApiError(error) && error.status < 500)) return 'partial';
+          if (changed.length > 0) {
+            if (!isApiError(error) || error.status === 0) return 'partialOffline';
+            if (error.status >= 500) return 'partial';
+          }
           throw error;
         }
       }
@@ -150,7 +153,7 @@ function Form({ me }: { me: Me }) {
       setOutcome(null);
       setProblems({});
     },
-    onSuccess: (result) => (result === 'partial' ? setOutcome('partial') : saved()),
+    onSuccess: (result) => (result === 'saved' ? saved() : setOutcome(result)),
     onError: refused,
   });
 
@@ -159,7 +162,8 @@ function Form({ me }: { me: Me }) {
     mutationFn: () => putSkills(skills),
     onMutate: () => setOutcome(null),
     onSuccess: saved,
-    onError: () => setOutcome('partial'),
+    onError: (error) =>
+      setOutcome(!isApiError(error) || error.status === 0 ? 'partialOffline' : 'partial'),
   });
 
   // A save's own toast stays on this path, so only leaving the page asks.
@@ -343,9 +347,11 @@ function Form({ me }: { me: Me }) {
       <RetryNotice seconds={wait} deadline={refusal}>
         {(time) => <Trans i18nKey="editProfile.tooMany" components={{ time: <>{time}</> }} />}
       </RetryNotice>
-      {outcome === 'partial' && (
+      {(outcome === 'partial' || outcome === 'partialOffline') && (
         <Alert role="alert">
-          <p className="m-0">{t('editProfile.partial')}</p>
+          <p className="m-0">
+            {t(outcome === 'partial' ? 'editProfile.partial' : 'editProfile.partialOffline')}
+          </p>
           <button
             type="button"
             disabled={blocked}
