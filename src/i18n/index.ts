@@ -126,12 +126,14 @@ export async function savedToAccount(language: Language) {
 }
 
 // Decision 0003 #12: a choice made on the welcome screen is saved to the account after sign-in.
-export async function syncLanguageAfterSignIn(user: Pick<Me, 'language'>) {
+// Every write waits for the Terms, so a new account's choice is sent once they are accepted.
+export async function syncLanguageAfterSignIn(user: Pick<Me, 'language' | 'consent'>) {
   const chosen = storedLanguage();
   if (chosen === null || !unsynced()) {
     await setDeviceLanguage(user.language);
     return;
   }
+  if (user.consent.required) return;
   if (chosen !== user.language) {
     await api('/me', { method: 'PATCH', body: { language: chosen } });
   }

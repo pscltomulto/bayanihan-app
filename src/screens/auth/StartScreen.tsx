@@ -10,6 +10,7 @@ import { landingFor, returnPath } from '@/auth/guards';
 import { meQuery, useMe } from '@/auth/session';
 import { signOut } from '@/auth/signOut';
 import { FormAlert } from '@/components/forms/FormAlert';
+import { syncLanguageAfterSignIn } from '@/i18n';
 import { AuthScreen, PrimaryButton, secondaryButton, Spinner } from './AuthScreen';
 
 type Problem = 'failed' | 'outdated' | 'signOut';
@@ -38,6 +39,7 @@ export default function StartScreen() {
       // A GET /me sent before the answer would put the old consent back.
       await client.cancelQueries(meQuery);
       client.setQueryData(meQuery.queryKey, user);
+      void syncLanguageAfterSignIn(user).catch(() => undefined);
       void navigate(from ?? landingFor(user), { replace: true });
     },
     onError: (error) =>

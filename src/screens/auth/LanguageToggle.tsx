@@ -14,7 +14,9 @@ export function LanguageToggle() {
       type="single"
       value={value}
       onValueChange={(next) => {
-        if (next === 'en' || next === 'fil') void chooseOnThisPhone(next);
+        // Tapping the language already shown unsets the group; it still means "this one".
+        const chosen = next === '' ? value : next;
+        if (chosen === 'en' || chosen === 'fil') void chooseOnThisPhone(chosen);
       }}
       aria-label={t('language.label')}
       className="inline-flex overflow-hidden rounded-full border border-line-strong bg-card"

@@ -13,6 +13,7 @@ import { renderRoute } from '@/test/renderRoute';
 import { forgetVisit } from '@/auth/visit';
 import { signOut } from '@/auth/signOut';
 import { emptyDraft, loadDraft, saveDraft } from '@/post/draft';
+import { chooseOnThisPhone } from '@/i18n';
 
 function signedInAs(user: Me) {
   server.use(http.get(apiUrl('/me'), () => HttpResponse.json({ data: user })));
@@ -76,6 +77,24 @@ describe('Before you start', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).toEqual({ terms_version: '2026-12-01', privacy_version: '2026-12-01' });
     expect(sent[0]!.csrf).toBeTruthy();
+  });
+
+  test('accepting saves the language chosen on Welcome to the account', async () => {
+    const user = userEvent.setup();
+    await chooseOnThisPhone('en');
+    signedInAs({ ...newUserExample, language: 'fil' });
+    accepting(() => HttpResponse.json({ data: { ...consentedNewUser, language: 'fil' } }));
+    const patched: unknown[] = [];
+    server.use(
+      http.patch(apiUrl('/me'), async ({ request }) => {
+        patched.push(await request.json());
+        return HttpResponse.json({ data: { ...consentedNewUser, language: 'en' } });
+      }),
+    );
+    await renderRoute('/start');
+    await user.click(screen.getByRole('button', { name: 'I agree and continue' }));
+    await waitFor(() => expect(patched).toEqual([{ language: 'en' }]));
+    expect(document.documentElement.lang).toBe('en');
   });
 
   test('while saving the button says so and nothing else can be pressed twice', async () => {
