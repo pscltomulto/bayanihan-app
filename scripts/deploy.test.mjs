@@ -85,7 +85,7 @@ test('without TLS (local and CI checks): one plain port, no redirect, no TLS lin
     TLS: 'off',
     LISTEN: '4180',
   });
-  assert.match(conf, /listen 4180;/);
+  assert.match(conf, /^ {4}listen 127\.0\.0\.1:4180;$/m);
   assert.doesNotMatch(conf, /443|ssl_|return 301/);
 });
 
@@ -100,4 +100,26 @@ test('a missing file at the root and any /api/ address are 404s, never the app s
     conf,
     /location \^~ \/api\/ \{\n\s*types \{ \}\n\s*default_type text\/plain;\n(?:\s*add_header [^\n]*\n)+\s*return 404 [^\n]*\n\s*\}/,
   );
+});
+
+test('the local server takes only the named settings from the environment, with local defaults', async () => {
+  const { localEnv } = await import('./render-nginx.mjs');
+  const env = localEnv({
+    PORT: '4199',
+    HSTS_MAX_AGE: '600',
+    SERVER_NAME: 'evil.example',
+    ROOT: '/etc',
+    TLS: 'on',
+    LISTEN: '80',
+    PATH: '/usr/bin',
+  });
+  assert.deepEqual(env, {
+    API_ORIGIN: 'http://localhost:8000',
+    REVERB_ORIGIN: 'ws://localhost:8081',
+    PHOTO_ORIGIN: 'http://localhost:8000',
+    HSTS_MAX_AGE: '600',
+    SERVER_NAME: 'localhost',
+    TLS: 'off',
+    LISTEN: '4199',
+  });
 });

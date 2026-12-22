@@ -1,12 +1,12 @@
 // Serves dist/ through the system nginx with the production config, for the local and CI checks.
 // Runs in the foreground with its own prefix directory and stops nginx when it is stopped.
-//   node scripts/serve-prod.mjs            (port 4180, origins of the local API)
+//   node scripts/serve-prod.mjs   (127.0.0.1:4180, origins of the local API; PORT and the origins can be set)
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render } from './render-nginx.mjs';
+import { localEnv, render } from './render-nginx.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 if (!existsSync(join(root, 'index.html')))
@@ -20,16 +20,8 @@ const mimeTypes = join(dirname(confPath), 'mime.types');
 
 const prefix = mkdtempSync(join(tmpdir(), 'bayanihan-nginx-'));
 for (const dir of ['logs', 'temp']) mkdirSync(join(prefix, dir));
-const server = render({
-  API_ORIGIN: 'http://localhost:8000',
-  REVERB_ORIGIN: 'ws://localhost:8081',
-  PHOTO_ORIGIN: 'http://localhost:8000',
-  SERVER_NAME: 'localhost',
-  ROOT: root,
-  TLS: 'off',
-  LISTEN: process.env.PORT ?? '4180',
-  ...process.env,
-});
+const settings = localEnv();
+const server = render({ ...settings, ROOT: root });
 writeFileSync(
   join(prefix, 'nginx.conf'),
   `worker_processes 1;
@@ -67,4 +59,4 @@ child.on('exit', (code) => {
   rmSync(prefix, { recursive: true, force: true });
   process.exit(code ?? 0);
 });
-console.log(`Serving ${root} through nginx on http://localhost:${process.env.PORT ?? '4180'}`);
+console.log(`Serving ${root} through nginx on http://127.0.0.1:${settings.LISTEN}`);

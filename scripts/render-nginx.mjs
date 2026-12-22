@@ -16,6 +16,22 @@ function addHeaders(headers, indent) {
     .join('\n');
 }
 
+// The settings the local and CI checks may change; the rest of the environment never reaches nginx.
+export function localEnv(env = process.env) {
+  const pick = (name, fallback) => env[name] || fallback;
+  const named = {
+    API_ORIGIN: pick('API_ORIGIN', 'http://localhost:8000'),
+    REVERB_ORIGIN: pick('REVERB_ORIGIN', 'ws://localhost:8081'),
+    PHOTO_ORIGIN: pick('PHOTO_ORIGIN', 'http://localhost:8000'),
+    HSTS_MAX_AGE: env.HSTS_MAX_AGE,
+    SERVER_NAME: 'localhost',
+    TLS: 'off',
+    LISTEN: pick('PORT', '4180'),
+  };
+  if (named.HSTS_MAX_AGE === undefined) delete named.HSTS_MAX_AGE;
+  return named;
+}
+
 export function render(env = process.env) {
   const settings = settingsFromEnv(env);
   const serverName = env.SERVER_NAME;
@@ -49,7 +65,8 @@ export function render(env = process.env) {
       '{{LISTEN}}',
       tls
         ? 'listen 443 ssl;\n    listen [::]:443 ssl;\n    http2 on;'
-        : `listen ${Number(env.LISTEN ?? 4180)};`,
+        : // Without TLS this is only ever a check on this machine, so nothing else can reach it.
+          `listen 127.0.0.1:${Number(env.LISTEN ?? 4180)};`,
     )
     .replace(
       '{{TLS}}',
