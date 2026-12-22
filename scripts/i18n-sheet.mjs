@@ -32,7 +32,15 @@ function flatten(node, path = []) {
   );
 }
 
-function cell(value) {
+// A spreadsheet runs a cell that starts with = + - @ (or a tab or return) as a formula, so the sheet
+// writes those with a leading ' (as spreadsheets do) and reading takes it off again.
+const formula = /^[=+\-@\t\r]/;
+const escape = (value) => (formula.test(value) ? `'${value}` : value);
+const unescape = (value) =>
+  value.startsWith("'") && formula.test(value.slice(1)) ? value.slice(1) : value;
+
+function cell(raw) {
+  const value = escape(raw);
   return /[",\n\r]|^\s|\s$/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
@@ -44,7 +52,7 @@ async function readSheet() {
   return rows.map((row, i) => {
     if (row.length !== header.length)
       throw new Error(`Row ${i + 2} has ${row.length} cells, not 5.`);
-    return Object.fromEntries(header.map((name, j) => [name, row[j]]));
+    return Object.fromEntries(header.map((name, j) => [name, unescape(row[j])]));
   });
 }
 

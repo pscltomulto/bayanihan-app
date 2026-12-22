@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parseCsv } from './csv.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sheet = join(root, 'i18n/fil-review.csv');
@@ -83,4 +84,28 @@ test('a sheet with an unknown status, a stray key or a missing row is refused', 
 
   writeFileSync(csv, good.replace('common.back,Back,Bumalik,draft,\n', ''));
   assert.throws(() => run('import', '--csv', csv, '--fil', out), /no row for: common\.back/);
+});
+
+test('no cell starts with a formula character; the sheet escapes it and the import takes it back', () => {
+  const rows = parseCsv(readFileSync(sheet, 'utf8').replace(/^\uFEFF/, ''));
+  const risky = rows.flat().filter((value) => /^[=+\-@\t\r]/.test(value));
+  assert.deepEqual(risky, []);
+  assert.ok(
+    rows.some((row) => row[0] === 'phone.prefix' && row[1] === "'+63" && row[2] === "'+63"),
+  );
+
+  const dir = scratch();
+  const csv = join(dir, 'sheet.csv');
+  const out = join(dir, 'fil.ts');
+  run('export', '--csv', csv);
+  writeFileSync(
+    csv,
+    readFileSync(csv, 'utf8').replace(
+      'common.back,Back,Bumalik,draft,',
+      "common.back,Back,'=Bumalik,draft,",
+    ),
+  );
+  run('import', '--csv', csv, '--fil', out);
+  assert.match(readFileSync(out, 'utf8'), /back: '=Bumalik',/);
+  assert.match(readFileSync(out, 'utf8'), /prefix: '\+63',/);
 });
