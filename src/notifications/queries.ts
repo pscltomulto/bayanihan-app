@@ -49,7 +49,6 @@ function markInLists(client: QueryClient, ids: string[] | null, at: string) {
   );
 }
 
-// Without ids every unread notice is marked; the answer's count is the bell's new number.
 export async function markRead(client: QueryClient, ids: string[] | null) {
   const answer = await api<{ data: { unread_count: number } }>('/me/notifications/read', {
     method: 'POST',

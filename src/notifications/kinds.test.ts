@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import { describe, expect, test } from 'vitest';
 import { en } from '@/i18n/en';
 import { gutterTask, notice } from '@/test/msw/me';
@@ -9,7 +10,7 @@ const task = `/tasks/${gutterTask}`;
 const expected: Record<string, ReturnType<typeof opens>> = {
   new_applicant: { to: `${task}/applicants` },
   applications_full: { to: `${task}/applicants` },
-  question_received: { to: `${task}/applicants` },
+  question_received: { to: task },
   applicant_withdrew: { to: `${task}/applicants` },
   pick_reminder: { to: `${task}/applicants` },
   accepted: { to: task },
@@ -19,7 +20,7 @@ const expected: Record<string, ReturnType<typeof opens>> = {
   auto_release_soon: { to: task },
   completed: { to: task },
   cancelled: { to: task },
-  task_reopened: { to: `${task}/applicants` },
+  task_reopened: { to: task },
   task_expired: { to: task },
   new_message: { to: `${task}/chat` },
   dispute_opened: { to: task },
@@ -39,13 +40,13 @@ const expected: Record<string, ReturnType<typeof opens>> = {
 describe('where each notice opens', () => {
   test.each(noticeKinds.map((kind) => [kind]))('%s', (kind) => {
     expect(opens(notice(kind))).toEqual(expected[kind]);
-    expect(kindOf(kind).known).toBe(true);
+    expect(kindOf(kind).icon).not.toBe(Bell);
     expect(en.notice.kind[kind]).toBeTruthy();
   });
 
   test('an unknown kind opens nothing and has a plain bell', () => {
     expect(opens(notice('something_new'))).toBeNull();
-    expect(kindOf('something_new').known).toBe(false);
+    expect(kindOf('something_new').icon).toBe(Bell);
   });
 
   test('a task notice without its task opens nothing rather than a broken address', () => {

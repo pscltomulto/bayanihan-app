@@ -30,7 +30,7 @@ const taskPage: Opens = (task) => `/tasks/${task}`;
 const table: Record<NoticeKind, { icon: LucideIcon; task?: Opens; to?: string; sheet?: true }> = {
   new_applicant: { icon: Users, task: applicants },
   applications_full: { icon: Users, task: applicants },
-  question_received: { icon: MessageCircle, task: applicants },
+  question_received: { icon: MessageCircle, task: taskPage },
   applicant_withdrew: { icon: Users, task: applicants },
   pick_reminder: { icon: Clock, task: applicants },
   accepted: { icon: Users, task: taskPage },
@@ -41,7 +41,7 @@ const table: Record<NoticeKind, { icon: LucideIcon; task?: Opens; to?: string; s
   auto_release_soon: { icon: Clock, task: taskPage },
   completed: { icon: CircleCheck, task: taskPage },
   cancelled: { icon: CircleX, task: taskPage },
-  task_reopened: { icon: Undo2, task: applicants },
+  task_reopened: { icon: Undo2, task: taskPage },
   task_expired: { icon: Clock, task: taskPage },
   new_message: { icon: MessageCircle, task: (task) => `/tasks/${task}/chat` },
   dispute_opened: { icon: Flag, task: taskPage },
@@ -63,7 +63,7 @@ export function isKnown(kind: string): kind is NoticeKind {
 }
 
 export function kindOf(kind: string) {
-  return isKnown(kind) ? { known: true, icon: table[kind].icon } : { known: false, icon: Bell };
+  return { icon: isKnown(kind) ? table[kind].icon : Bell };
 }
 
 export type Target = { to: string } | { sheet: 'new_sign_in' | 'account_warning' } | null;
