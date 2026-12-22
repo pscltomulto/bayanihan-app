@@ -9,8 +9,9 @@ import { wasSignedIn } from './keep';
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async ({ client, queryKey }): Promise<Me | null> => {
-    await getCsrfToken();
     try {
+      // A session ended on another phone is refused here first, with the same 401 as /me.
+      await getCsrfToken();
       return (await api<{ data: Me }>('/me', { signedOutIsAnswer: true })).data;
     } catch (error) {
       if (!isApiError(error) || error.status !== 401) throw error;

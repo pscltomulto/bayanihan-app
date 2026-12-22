@@ -119,6 +119,20 @@ describe('signed in', () => {
     expect(screen.queryByTestId('tab-bar')).toBeNull();
   });
 
+  test('opened after Sign out everywhere elsewhere: a 401 on the start-up token request opens Phone with the notice', async () => {
+    rememberSignedIn();
+    server.use(
+      http.get(apiUrl('/auth/csrf'), () =>
+        HttpResponse.json(errors.unauthenticated, { status: 401 }),
+      ),
+      http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+    );
+    const { router } = await renderRoute('/me');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?expired=1');
+    expect(await screen.findByText('You were signed out.')).toBeVisible();
+  });
+
   test('a 401 forgets the Near me choice kept on the phone', async () => {
     rememberNear(true);
     await renderRoute('/wallet');
