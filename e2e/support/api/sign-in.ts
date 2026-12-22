@@ -26,7 +26,7 @@ export async function requestCode(api: APIRequestContext, token: string, phone: 
   return codeSince(mark);
 }
 
-export async function signInByRequest(phone: string) {
+export async function signInByRequest(phone: string, options: { accept?: boolean } = {}) {
   const api = await apiContext();
   const token = await csrf(api);
   const code = await requestCode(api, token, phone);
@@ -44,7 +44,7 @@ export async function signInByRequest(phone: string) {
   };
   const { consent } = body.data.user;
   // Every write is refused until the Terms and Privacy notice are accepted, so fixtures accept first.
-  if (consent.required) {
+  if (consent.required && options.accept !== false) {
     const accepted = await api.post('me/consents', {
       headers: { 'X-CSRF-TOKEN': body.data.csrf_token },
       data: { terms_version: consent.terms_version, privacy_version: consent.privacy_version },

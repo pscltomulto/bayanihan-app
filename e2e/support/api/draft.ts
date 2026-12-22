@@ -16,9 +16,25 @@ export async function openDraft(
 ) {
   const me = (await (await session.api.get('me')).json()) as { data: { ulid: string } };
   await context.addCookies((await session.api.storageState()).cookies);
+  await seedDraft(page, me.data.ulid, patch, photoCount);
+  await page.goto('/post');
+  await page
+    .getByRole('dialog', { name: 'Continue your task?' })
+    .getByRole('button', { name: 'Continue' })
+    .click();
+  return me.data.ulid;
+}
+
+// The phone must already be on the app's origin as the signed-in user; nothing is navigated after.
+export async function seedDraft(
+  page: Page,
+  user: string,
+  patch: Record<string, unknown> = {},
+  photoCount = 0,
+) {
   await page.goto('/');
   const draft = {
-    user: me.data.ulid,
+    user,
     step: 'review',
     savedAt: Date.now(),
     category: 'repairs',
@@ -68,12 +84,6 @@ export async function openDraft(
     },
     { value: draft, count: photoCount },
   );
-  await page.goto('/post');
-  await page
-    .getByRole('dialog', { name: 'Continue your task?' })
-    .getByRole('button', { name: 'Continue' })
-    .click();
-  return me.data.ulid;
 }
 
 export async function openReview(

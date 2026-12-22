@@ -1,6 +1,6 @@
 # API gaps for the PWA
 
-Date: 2026-11-27, updated 2026-12-04 by I5 and 2026-12-17 by I7. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
+Date: 2026-11-27, updated 2026-12-04 by I5, 2026-12-17 by I7 and 2026-12-22 by I8. Phase U9 handoff (decisions 10 C and 12 B in `design/proposals/u9-handoff-proposal.html`).
 
 One deduplicated list of what the backend (`../bayanihan-api`) doesn't do yet that the approved designs need. Sources: the "API gaps found" sections of decisions 0002–0010 and the "What a PWA will need from the API" list in 0001. The screen-by-screen endpoint map is in `design/u9-handoff.html`.
 
@@ -11,7 +11,7 @@ How to read it:
 - **Status:** *open* (nothing in the design covers it), *worked around in the design* (the approved screens work without it, with less), *owner call* (needs a product decision first).
 - **From:** the decision number(s) that raised it. Where several decisions raised the same gap, it appears once with all of them.
 
-Counts: 6 block the pilot (P1–P3 done by API run I1, 3 open), 24 before public launch, 31 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5; N3–N7 added by I6), 3 owner calls, 5 docs only.
+Counts: 6 block the pilot (P1–P3 done by API run I1, P4–P5 done by API run I1b, 1 open), 24 before public launch, 31 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5; N3–N7 added by I6; N11–N13 added by I8), 3 owner calls, 5 docs only.
 
 ## Blocks the pilot
 
@@ -25,10 +25,10 @@ Area: platform · Status: done (API run I1, decision 0011-browser-sessions; the 
 Area: auth · Status: done (API run I1, decision 0011-browser-sessions) · From: 0001
 
 **P4. Barangay and category lists.** There is no endpoint for either. Profile setup, the Browse filters, the post form and skills all need them.
-Area: platform · Status: open · From: 0003, 0004, 0005, 0006, 0007, 0008
+Area: platform · Status: done (API run I1b, branch `team/i1b`; merged and deployed before the pilot) · From: 0003, 0004, 0005, 0006, 0007, 0008
 
 **P5. Consent isn't recorded.** Acceptance of the terms and privacy notice isn't stored, and `POST /me/verification` has no field for the separate ID/selfie consent.
-Area: auth · Status: open · From: 0003
+Area: auth · Status: done (API run I1b, branch `team/i1b`: `POST /me/consents`, writes refused with 403 `CONSENT_REQUIRED` until accepted, ID consent on the verification; proved by the I8 core loop) · From: 0003
 
 **P6. The dispute result isn't in the task.** The task's dispute block has no `outcome`, `worker_share` or `resolved_at`, so the decision card can't say who got what.
 Area: trust · Status: open · From: 0008
@@ -140,6 +140,15 @@ Area: applications · Status: worked around in the app · From: I6
 
 **N7. An applicant has no task.** `ApplicantResource` (`GET /applications/{ulid}` as the poster) doesn't say which task it belongs to, so the applicant page carries `?task=` from the list to load the task for Pick.
 Area: applications · Status: worked around in the app · From: I6
+
+**N11. Chat system lines are English sentences.** System messages ("Ben started the task") arrive as English third-person text with no code, so a Filipino reader sees them in English. The app renders them inside `lang="en"`. A code plus parameters (task, names) would let the app write them in either language.
+Area: work/chat · Status: worked around in the app (I8 deviation D3) · From: I8
+
+**N12. Notices carry the task title only inside the English body.** A notice has `kind`, `title` and `body` but no task title or other parameters of its own, so the app shows a Filipino heading per kind and the English body under `lang="en"`. The same code-plus-parameters change as N11 closes this and L21.
+Area: notifications · Status: worked around in the app (I8 deviation D2) · From: I8
+
+**N13. No web push.** `POST /me/devices` answers 403 `WEB_PUSH_NOT_AVAILABLE` for a browser session and takes Android FCM tokens only (documented in `openapi.yaml` on `team/i1b`). The bell polls every 60 s and on focus, and Notification settings say "Coming soon" until a web push run (plan question 4).
+Area: notifications · Status: worked around in the app (I8 deviation D1) · From: I8
 
 **R4. Unread count without the full list.** The count only comes with the notifications list; the bell asks for one item to get it.
 Area: notifications · Status: worked around in the design · From: 0002, 0010
