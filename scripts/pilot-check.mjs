@@ -1,6 +1,5 @@
-// Refuses a production build that is not ready for the pilot. Run before building:
-//   node --env-file=.env.production scripts/pilot-check.mjs            (production)
-//   node --env-file=.env.staging scripts/pilot-check.mjs --allow-draft  (staging, Filipino still in review)
+// Refuses a production build that is not ready for the pilot. npm run build:pilot runs it with
+// .env.production before building; npm run build:staging with .env.staging and --allow-draft.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCsv } from './csv.mjs';
@@ -40,6 +39,19 @@ export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
   }
   if (!/^https:\/\//.test(env.VITE_API_URL ?? '')) {
     problems.push(`VITE_API_URL: "${env.VITE_API_URL ?? ''}" is not an https address.`);
+  }
+  const apiOrigin = URL.canParse(env.VITE_API_URL ?? '') ? new URL(env.VITE_API_URL).origin : null;
+  if (!env.API_ORIGIN) {
+    problems.push(
+      'API_ORIGIN: empty; it must name the API the headers allow (deploy/headers.mjs).',
+    );
+  } else if (apiOrigin !== env.API_ORIGIN) {
+    problems.push(
+      `API_ORIGIN: "${env.API_ORIGIN}" is not the origin of VITE_API_URL, so the policy would block every call.`,
+    );
+  }
+  if (env.VITE_I18N_REPORT) {
+    problems.push('VITE_I18N_REPORT: set; a test build shows key names instead of English.');
   }
   if (!env.VITE_REVERB_KEY) {
     problems.push('VITE_REVERB_KEY: empty; live chat would fall back to checking every 15 s.');

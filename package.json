@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pilot": "node --env-file-if-exists=.env.production scripts/pilot-check.mjs && npm run build",
+    "build:staging": "node --env-file-if-exists=.env.staging scripts/pilot-check.mjs --allow-draft && tsc -b && vite build --mode staging",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings=0",
