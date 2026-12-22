@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, SearchX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +24,10 @@ export default function CashInStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
   const [startedAt] = useState(Date.now);
-  const [streak] = useState(errorStreak);
+  const client = useQueryClient();
+  const [streak] = useState(() =>
+    errorStreak(client.getQueryState(cashInQuery(ulid).queryKey)?.errorUpdateCount),
+  );
   const cashIn = useQuery({
     ...cashInQuery(ulid),
     refetchInterval: (query) => {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { Check, CircleAlert, Clock, SearchX, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -165,7 +165,10 @@ function Body({ cashOut }: { cashOut: CashOut }) {
 export default function CashOutStatusScreen() {
   const { t } = useTranslation();
   const { ulid = '' } = useParams();
-  const [streak] = useState(errorStreak);
+  const client = useQueryClient();
+  const [streak] = useState(() =>
+    errorStreak(client.getQueryState(cashOutQuery(ulid).queryKey)?.errorUpdateCount),
+  );
   const cashOut = useQuery({
     ...cashOutQuery(ulid),
     refetchInterval: (query) => {

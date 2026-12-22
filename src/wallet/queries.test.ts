@@ -16,4 +16,11 @@ describe('a status page asking again after errors', () => {
     });
     expect(waits).toEqual([30_000, 60_000, null, 30_000]);
   });
+
+  test('opened again over a cache that already counted errors, the first new error waits 30 s', () => {
+    const streak = errorStreak(4);
+    const failed = new Error('offline');
+    expect(pollAfterError(failed, streak({ error: failed, errorUpdateCount: 5 }))).toBe(30_000);
+    expect(pollAfterError(failed, streak({ error: failed, errorUpdateCount: 6 }))).toBe(60_000);
+  });
 });

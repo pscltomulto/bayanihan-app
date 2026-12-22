@@ -67,9 +67,10 @@ export function rowLink(row: HistoryRow) {
   return null;
 }
 
-// errorUpdateCount never goes back down, so the wait counts only the errors since the last answer.
-export function errorStreak() {
-  let before = 0;
+// errorUpdateCount never goes back down, so the wait counts only the errors since the last answer,
+// or since the page opened over a cached query that had already counted some.
+export function errorStreak(seen = 0) {
+  let before = seen;
   return (state: { error: unknown; errorUpdateCount: number }) => {
     if (!state.error) {
       before = state.errorUpdateCount;
