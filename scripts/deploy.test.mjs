@@ -58,3 +58,46 @@ test('under TLS, an HSTS max-age under one day or not in whole seconds is refuse
     assert.throws(() => settingsFromEnv({ ...production, HSTS_MAX_AGE: value }), /HSTS_MAX_AGE/);
   }
 });
+
+const site = { ...production, SERVER_NAME: 'app.example.ph', ROOT: '/var/www/bayanihan-app/dist' };
+
+test('under TLS: IPv4 and IPv6 on 443, TLS 1.2 and 1.3 only, and port 80 sends to https', async () => {
+  const { render } = await import('./render-nginx.mjs');
+  const conf = render(site);
+  assert.match(conf, /^ {4}listen 443 ssl;$/m);
+  assert.match(conf, /^ {4}listen \[::\]:443 ssl;$/m);
+  assert.match(conf, /^ {4}ssl_protocols TLSv1\.2 TLSv1\.3;$/m);
+  const redirect = conf.slice(0, conf.indexOf('listen 443'));
+  assert.match(redirect, /listen 80;/);
+  assert.match(redirect, /listen \[::\]:80;/);
+  assert.match(redirect, /server_name app\.example\.ph;/);
+  assert.match(redirect, /return 301 https:\/\/\$host\$request_uri;/);
+});
+
+test('without TLS (local and CI checks): one plain port, no redirect, no TLS lines', async () => {
+  const { render } = await import('./render-nginx.mjs');
+  const conf = render({
+    API_ORIGIN: 'http://localhost:8000',
+    REVERB_ORIGIN: 'ws://localhost:8081',
+    PHOTO_ORIGIN: 'http://localhost:8000',
+    SERVER_NAME: 'localhost',
+    ROOT: '/tmp/dist',
+    TLS: 'off',
+    LISTEN: '4180',
+  });
+  assert.match(conf, /listen 4180;/);
+  assert.doesNotMatch(conf, /443|ssl_|return 301/);
+});
+
+test('a missing file at the root and any /api/ address are 404s, never the app shell', async () => {
+  const { render } = await import('./render-nginx.mjs');
+  const conf = render(site);
+  assert.match(
+    conf,
+    /location ~ \^\/\[\^\/\]\+\\\.\(\?:m\?js\|css\|map\)\$ \{\n(?:\s*add_header [^\n]*\n)+\s*try_files \$uri @missing;\n\s*\}/,
+  );
+  assert.match(
+    conf,
+    /location \^~ \/api\/ \{\n\s*types \{ \}\n\s*default_type text\/plain;\n(?:\s*add_header [^\n]*\n)+\s*return 404 [^\n]*\n\s*\}/,
+  );
+});

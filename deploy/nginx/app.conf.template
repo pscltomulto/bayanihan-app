@@ -3,6 +3,7 @@
 # nginx drops a server's add_header lines in any location that has its own, so every location
 # repeats the full set ({{FRESH}} or {{HASHED}}).
 
+{{REDIRECT}}
 server {
     {{LISTEN}}
     server_name {{SERVER_NAME}};
@@ -47,6 +48,20 @@ server {
 
     # A missing built file must fail loudly, not load the app's HTML as a script.
     location @missing {
+        types { }
+        default_type text/plain;
+{{FRESH}}
+        return 404 "Not found\n";
+    }
+
+    # The service worker's helpers sit at the root; a missing one is a 404 like a missing asset.
+    location ~ ^/[^/]+\.(?:m?js|css|map)$ {
+{{FRESH}}
+        try_files $uri @missing;
+    }
+
+    # The API lives on its own host; an /api/ address here is a mistake, not an app page.
+    location ^~ /api/ {
         types { }
         default_type text/plain;
 {{FRESH}}

@@ -58,6 +58,20 @@ test('an app address falls back to the shell; a missing built file is a plain 40
   expectHeaders(missing.headers(), cacheControl.fresh);
 });
 
+test('a missing file at the root and an /api/ address are plain 404s, not the app shell', async ({
+  request,
+}) => {
+  for (const path of ['/missing-0000.js', '/workbox-missing.js', '/api/v1/me']) {
+    const answer = await request.get(path);
+    expect(answer.status(), path).toBe(404);
+    expect(answer.headers()['content-type'], path).toContain('text/plain');
+    expect(await answer.text(), path).not.toContain('<html');
+    expectHeaders(answer.headers(), cacheControl.fresh);
+  }
+  const helper = readdirSync('dist').find((name) => /^workbox-.*\.js$/.test(name))!;
+  expect((await request.get(`/${helper}`)).status()).toBe(200);
+});
+
 test('text is sent compressed', async ({ request }) => {
   const answer = await request.get(`/assets/${hashedFile}`, {
     headers: { 'Accept-Encoding': 'gzip' },

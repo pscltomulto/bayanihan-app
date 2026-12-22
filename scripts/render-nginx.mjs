@@ -31,8 +31,25 @@ export function render(env = process.env) {
 
   return readFileSync(template, 'utf8')
     .replace(
+      '{{REDIRECT}}',
+      tls
+        ? [
+            'server {',
+            '    listen 80;',
+            '    listen [::]:80;',
+            `    server_name ${serverName};`,
+            '    server_tokens off;',
+            '    return 301 https://$host$request_uri;',
+            '}',
+            '',
+          ].join('\n')
+        : '',
+    )
+    .replace(
       '{{LISTEN}}',
-      tls ? 'listen 443 ssl;\n    http2 on;' : `listen ${Number(env.LISTEN ?? 4180)};`,
+      tls
+        ? 'listen 443 ssl;\n    listen [::]:443 ssl;\n    http2 on;'
+        : `listen ${Number(env.LISTEN ?? 4180)};`,
     )
     .replace(
       '{{TLS}}',
@@ -40,6 +57,7 @@ export function render(env = process.env) {
         ? [
             `    ssl_certificate /etc/letsencrypt/live/${serverName}/fullchain.pem;`,
             `    ssl_certificate_key /etc/letsencrypt/live/${serverName}/privkey.pem;`,
+            '    ssl_protocols TLSv1.2 TLSv1.3;',
           ].join('\n')
         : '',
     )
