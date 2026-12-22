@@ -321,6 +321,31 @@ describe('Standing', () => {
     expect(screen.getByText('Good standing puts your tasks and applications first.')).toBeVisible();
   });
 
+  test('a drop older than the first page of notices is still found', async () => {
+    as(ben);
+    const filler = Array.from({ length: 45 }, (_, index) =>
+      notice('new_message', {
+        id: `filler-${index}`,
+        created_at: `2026-11-2${index < 20 ? 6 : 5}T08:00:00Z`,
+      }),
+    );
+    server.use(
+      ...noticeHandlers([
+        ...filler,
+        notice('standing_lowered', {
+          id: 'old-drop',
+          reason: 'worker_dropout',
+          standing: 90,
+          created_at: '2026-11-22T08:10:00Z',
+        }),
+      ]).handlers,
+    );
+    await renderRoute('/me/standing');
+    const latest = await screen.findByRole('region', { name: 'Latest change' });
+    await waitFor(() => expect(latest).toHaveTextContent('Dropped out after the pick'));
+    expect(latest).toHaveTextContent('now 90');
+  });
+
   test('fair and low say what that means', async () => {
     as(meStates.fair);
     const view = await renderRoute('/me/standing');

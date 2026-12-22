@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { meQuery, useMe } from '@/auth/session';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
@@ -19,7 +19,10 @@ const rules = [
   ['−10', 'standing.ruleAgreement'],
 ] as const;
 
-// Gains are silent and the API keeps no history (gap 9): the latest drop is the newest loaded notice.
+// Gains are silent and the API keeps no history (gap 9), nor a filter by kind (gap N14): the latest
+// drop is the newest standing_lowered notice, looked for page by page up to this many pages.
+const searchPages = 10;
+
 export default function StandingScreen() {
   const { t } = useTranslation();
   const me = useMe();
@@ -28,14 +31,21 @@ export default function StandingScreen() {
   const meterId = useId();
   const rulesId = useId();
   const latestId = useId();
+  const drop = notices.data?.pages
+    .flatMap((page) => page.data)
+    .find((notice) => notice.kind === 'standing_lowered');
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = notices;
+  const pages = notices.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (!drop && hasNextPage && !isFetchingNextPage && !isError && pages < searchPages) {
+      void fetchNextPage();
+    }
+  }, [drop, hasNextPage, isFetchingNextPage, isError, pages, fetchNextPage]);
   if (!me) return <SubBar title={t('meHub.standing')} fallback="/me" />;
 
   const value = me.stats.standing;
   const level = band(value);
   const word = t(`me.${level}`);
-  const drop = notices.data?.pages
-    .flatMap((page) => page.data)
-    .find((notice) => notice.kind === 'standing_lowered');
 
   return (
     <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">

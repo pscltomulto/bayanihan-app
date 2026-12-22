@@ -11,7 +11,7 @@ How to read it:
 - **Status:** *open* (nothing in the design covers it), *worked around in the design* (the approved screens work without it, with less), *owner call* (needs a product decision first).
 - **From:** the decision number(s) that raised it. Where several decisions raised the same gap, it appears once with all of them.
 
-Counts: 6 block the pilot (P1–P3 done by API run I1, P4–P5 done by API run I1b, 1 open), 24 before public launch, 31 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5; N3–N7 added by I6; N11–N13 added by I8), 3 owner calls, 5 docs only.
+Counts: 6 block the pilot (P1–P3 done by API run I1, P4–P5 done by API run I1b, 1 open), 24 before public launch, 32 later (R2 and R3 done on the app side in I5; N1 and N2 added by I5; N3–N7 added by I6; N11–N14 added by I8), 3 owner calls, 5 docs only.
 
 ## Blocks the pilot
 
@@ -149,6 +149,9 @@ Area: notifications · Status: worked around in the app (I8 deviation D2) · Fro
 
 **N13. No web push.** `POST /me/devices` answers 403 `WEB_PUSH_NOT_AVAILABLE` for a browser session and takes Android FCM tokens only (documented in `openapi.yaml` on `team/i1b`). The bell polls every 60 s and on focus, and Notification settings say "Coming soon" until a web push run (plan question 4).
 Area: notifications · Status: worked around in the app (I8 deviation D1) · From: I8
+
+**N14. No notice filter by kind.** `GET /me/notifications` filters by `unread` only, so Standing finds the latest `standing_lowered` notice by reading the list page by page (up to 10 pages of 20). A `kind` filter, or the last drop on `GET /me`, would make it one request.
+Area: notifications · Status: worked around in the app (I8 fix round 1) · From: I8
 
 **R4. Unread count without the full list.** The count only comes with the notifications list; the bell asks for one item to get it.
 Area: notifications · Status: worked around in the design · From: 0002, 0010
