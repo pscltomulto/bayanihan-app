@@ -40,24 +40,26 @@ export async function signOut(client: QueryClient, { everywhere = false } = {}) 
     () => undefined,
   );
   await keepMoneyOf(user ?? null);
+  let revoked = everywhere;
   try {
     await api(everywhere ? '/auth/tokens/revoke-all' : '/auth/token', {
       method: everywhere ? 'POST' : 'DELETE',
       signedOutIsAnswer: true,
     });
   } catch (error) {
-    // A session that already ended is as signed out as one ended here.
+    // A session that already ended is as signed out here as one ended now, but it could not end the others.
     if (!isApiError(error) || error.status !== 401) {
       postingAs(user ?? null);
       throw error;
     }
+    revoked = false;
   }
   forgetPosting();
   forgetReports();
   if (keep) await discardDraft(user!).catch(() => undefined);
   await renewCsrfToken().catch(() => undefined);
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
-  leaveSignedOutNote(everywhere ? 'everywhere' : 'here');
+  leaveSignedOutNote(revoked ? 'everywhere' : everywhere ? 'onlyHere' : 'here');
   client.setQueryData(meQuery.queryKey, null);
   announceAccount(null);
 }

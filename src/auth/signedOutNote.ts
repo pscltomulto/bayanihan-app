@@ -1,6 +1,8 @@
-let note: 'here' | 'everywhere' | null = null;
+export type SignedOutNote = 'here' | 'everywhere' | 'onlyHere';
 
-export function leaveSignedOutNote(kind: 'here' | 'everywhere') {
+let note: SignedOutNote | null = null;
+
+export function leaveSignedOutNote(kind: SignedOutNote) {
   note = kind;
 }
 

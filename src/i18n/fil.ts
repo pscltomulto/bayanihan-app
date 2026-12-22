@@ -2066,6 +2066,9 @@ export const fil: Resources = {
     doneText: 'Ligtas ang points, gawain at chat mo. Mag-sign in gamit ang code sa SMS.',
     everywhereTitle: 'Na-sign out ka sa lahat ng phone',
     everywhereText: 'Mag-sign in ulit gamit ang code sa SMS. Ligtas ang points at gawain mo.',
+    onlyHereTitle: 'Naka-sign out ka na sa phone na ito',
+    onlyHereText:
+      'Natapos na ang session mo, kaya hindi na-sign out ang ibang phone. Mag-sign in ulit, saka gamitin ang Mag-sign out kahit saan.',
   },
   closing: {
     title: 'Pagsasara ng account mo',

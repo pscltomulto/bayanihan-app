@@ -1,14 +1,20 @@
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { takeSignedOutNote } from '@/auth/signedOutNote';
+import { takeSignedOutNote, type SignedOutNote } from '@/auth/signedOutNote';
 import { BrandMark } from '@/components/shell/BrandMark';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { fallbackLang } from '@/i18n';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { AuthScreen, PrimaryButton } from './AuthScreen';
 import { LanguageToggle } from './LanguageToggle';
+
+const notes = {
+  here: { title: 'signOut.doneTitle', text: 'signOut.doneText' },
+  everywhere: { title: 'signOut.everywhereTitle', text: 'signOut.everywhereText' },
+  onlyHere: { title: 'signOut.onlyHereTitle', text: 'signOut.onlyHereText' },
+} as const satisfies Record<SignedOutNote, { title: string; text: string }>;
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
@@ -29,13 +35,17 @@ export default function WelcomeScreen() {
         <>
           <div role="status">
             {note && (
-              <p className="mt-0 mb-4 flex items-start gap-2.5 rounded-card bg-ok-soft px-3 py-2.5 text-[0.875rem] leading-[1.4] text-ok-ink">
-                <CircleCheck size={18} aria-hidden="true" className="mt-px flex-none" />
+              <p
+                className={`mt-0 mb-4 flex items-start gap-2.5 rounded-card px-3 py-2.5 text-[0.875rem] leading-[1.4] ${note === 'onlyHere' ? 'bg-warn-soft text-warn-ink' : 'bg-ok-soft text-ok-ink'}`}
+              >
+                {note === 'onlyHere' ? (
+                  <TriangleAlert size={18} aria-hidden="true" className="mt-px flex-none" />
+                ) : (
+                  <CircleCheck size={18} aria-hidden="true" className="mt-px flex-none" />
+                )}
                 <span>
-                  <strong className="block">
-                    {t(note === 'everywhere' ? 'signOut.everywhereTitle' : 'signOut.doneTitle')}
-                  </strong>
-                  {t(note === 'everywhere' ? 'signOut.everywhereText' : 'signOut.doneText')}
+                  <strong className="block">{t(notes[note].title)}</strong>
+                  {t(notes[note].text)}
                 </span>
               </p>
             )}

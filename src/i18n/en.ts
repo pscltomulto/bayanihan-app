@@ -1969,6 +1969,9 @@ export const en = {
     doneText: 'Your points, tasks and chats are safe. Sign in with a code by SMS.',
     everywhereTitle: 'You were signed out on every phone',
     everywhereText: 'Sign in again with a code by SMS. Your points and tasks are safe.',
+    onlyHereTitle: 'You’re signed out of this phone',
+    onlyHereText:
+      'Your session had already ended, so other phones were not signed out. Sign in again, then use Sign out everywhere.',
   },
   closing: {
     title: 'Closing your account',

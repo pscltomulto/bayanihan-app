@@ -70,6 +70,30 @@ test('Sign out everywhere asks, revokes every token, and says so on Welcome', as
   expect(await screen.findByText('You were signed out on every phone')).toBeVisible();
 });
 
+test('a 401 on revoke-all signs this phone out but does not claim the others were', async () => {
+  signedInAs();
+  server.use(
+    http.post(apiUrl('/auth/tokens/revoke-all'), () => {
+      server.use(
+        http.get(apiUrl('/me'), () => HttpResponse.json(errors.unauthenticated, { status: 401 })),
+      );
+      return HttpResponse.json(errors.unauthenticated, { status: 401 });
+    }),
+  );
+  const user = userEvent.setup();
+  const { router } = await renderRoute('/me/devices');
+  await user.click(await screen.findByRole('button', { name: 'Sign out everywhere' }));
+  const dialog = screen.getByRole('alertdialog', { name: 'Sign out everywhere?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Sign out everywhere' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+  const note = await screen.findByText('You’re signed out of this phone');
+  expect(note.closest('p')).toHaveTextContent(
+    'Your session had already ended, so other phones were not signed out. Sign in again, then use Sign out everywhere.',
+  );
+  expect(screen.queryByText('You were signed out on every phone')).toBeNull();
+  expect(localStorage.getItem('bayanihan.signed-in')).toBeNull();
+});
+
 test('429 on revoke-all counts down in the dialog', async () => {
   signedInAs();
   server.use(
