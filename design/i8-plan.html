@@ -334,6 +334,51 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D6. The help page's support contact</b> comes from the build settings (question 7). Staging shows a marked placeholder.</li>
 <li><b>D7. Filipino is a draft</b> until your reviewer has marked every string reviewed (question 5). The pilot check enforces this.</li>
 </ul>
+<h3>Found while building</h3>
+<ul class="risks">
+<li><b>D8. The offline banner test</b> opens the "page not found" screen, the one screen with no data of its own, so the banner is the only thing that changes.</li>
+<li><b>D9. The wallet test data</b> gained a cash-out row, so the U8 states that show one have something to show.</li>
+<li><b>D10. Too many photo uploads</b> shows a countdown on the button instead of a separate line, and the button is rebuilt so the countdown is read out.</li>
+<li><b>D11. Dialogs give focus back</b> to the control that opened them when they close.</li>
+<li><b>D12. Standing and the sub-page top bar</b> wrap long Filipino text instead of cutting it off at 360 px.</li>
+<li><b>D13. The CSV reader</b> for the review sheet lives in <code>scripts/csv.mjs</code>, shared by the sheet tool and the pilot check.</li>
+<li><b>D14. The pilot check</b> also refuses a build with no live-chat key, or with live chat not on https.</li>
+<li><b>D15. Every stubbed browser test</b> fails on any blocked request (Content-Security-Policy), not just the header test.</li>
+<li><b>D16. The policy allows inline styles</b> (<code>style-src 'unsafe-inline'</code>) for the dialog library's scroll-lock style block, as Risk 3 allowed. Inline scripts stay blocked. Fonts: see D34.</li>
+<li><b>D17. A language chosen on Welcome</b> waits until the Terms are accepted before it is saved to the account. Tapping the language already shown counts as a choice.</li>
+<li><b>D18. The real-API tests tapped English on Welcome.</b> D25 replaced this, and the tap is gone from every spec.</li>
+<li><b>D19. The core loop's bell count</b> is checked against the database, not a fixed number.</li>
+<li><b>D20. Cash-in opens in its own window</b>, cut off from the app. Its own spec proves it under the production headers.</li>
+<li><b>D21. The U8 coverage spec</b> lists the states it cannot reach in an <code>out</code> map, with the reason for each.</li>
+<li><b>D22. The README has a Deploy section</b>: build settings, the pilot check, the nginx config, copy and reload, and the headers.</li>
+<li><b>D23. A 401 at start-up</b> on <code>/auth/csrf</code> counts as signed out, not as an error.</li>
+<li><b>D24. The core loop waits</b> for the notice list (up to 20 s) and for the Language sheet to close before running axe. Both waits are on real events. No retries were added.</li>
+</ul>
+<h3>Changed in fix round 1</h3>
+<ul class="risks">
+<li><b>D25. A new account keeps the language Welcome showed</b> (decision A2), tapped or not. The API starts new accounts in Filipino. Without this, a person who read Welcome in English would land in Filipino. <code>e2e/api/welcome-language.spec.ts</code> proves the no-tap path against the real API.</li>
+<li><b>D26. Signed in, the language toggle saves to the account at once.</b> A choice waits on the phone only before the Terms are accepted, while suspended, or after a failed save. It is retried at start, when the app regains focus and when the phone comes back online.</li>
+<li><b>D27. A waiting choice belongs to one account.</b> If that account's session ends on its own, the next account to sign in on the phone never receives it. Sign out clears it.</li>
+<li><b>D28. Sign out everywhere, when the session had already ended</b>, says only this phone was signed out (a warning, not a success).</li>
+<li><b>D29. A question and a reopened task</b> open the task page, which the worker can see, not the poster's applicants list.</li>
+<li><b>D30. The latest standing drop</b> is searched for across up to 10 pages of notices (API gap N14: no filter by kind).</li>
+<li><b>D31. When only the skills fail to save over the network</b>, Edit profile says the profile was saved and the skills were not.</li>
+<li><b>D32. The Terms and Privacy pages go back</b> to the screen that opened them, falling back to Me.</li>
+<li><b>D33. At desktop width, the Me hub and Help</b> sit in the same centred column as the other Me pages.</li>
+<li><b>D34. The policy no longer allows <code>data:</code> fonts</b> (<code>font-src 'self'</code>). The app declares only the Latin and Latin Extended faces of Plus Jakarta Sans, which are emitted as files. English and Filipino need nothing else.</li>
+<li><b>D35. A profile photo that fails to load</b> shows the initials, on Me and in Edit profile.</li>
+<li><b>D36. The nginx config</b> adds a port-80 server that redirects to https, IPv6 on 443, TLS 1.2 and 1.3 only, and plain 404s for missing root-level scripts and any <code>/api/</code> address.</li>
+<li><b>D37. Header settings are refused unless they are exact <code>https://</code> and <code>wss://</code> origins.</b> Plain http is allowed only on this machine with TLS off. HSTS defaults to one day, an empty value counts as unset, and anything shorter is refused under TLS.</li>
+<li><b>D38. <code>npm run build:pilot</code> runs the pilot check before building.</b> The check now also refuses <code>VITE_I18N_REPORT</code> and an <code>API_ORIGIN</code> that isn't the origin of <code>VITE_API_URL</code>. <code>build:staging</code> allows the Filipino drafts and nothing else.</li>
+<li><b>D39. The local production server</b> listens on 127.0.0.1 only and takes only the settings it names from the environment.</li>
+<li><b>D40. Review-sheet cells that start with <code>= + - @</code></b> are written with a leading <code>'</code>, so a spreadsheet doesn't run them as formulas, and the import removes it. <code>phone.prefix</code> (+63) was the one cell affected.</li>
+<li><b>D41. The header spec spells out the approved policy</b> instead of reading it from <code>deploy/headers.mjs</code>, so widening the policy fails the spec. The production test set also includes the map: its worker, tiles, glyphs and sprites load under the policy.</li>
+</ul>
+<h3>Optional follow-ups</h3>
+<ul class="risks">
+<li><b>O1</b> is security backlog L4, the Content-Security-Policy. Task 10 covers it (<code>deploy/headers.mjs</code>, <code>e2e/headers.spec.ts</code>, <code>npm run e2e:prod</code>).</li>
+<li><b>O4</b>, the flaky cancel-work test, was not attempted in I8.</li>
+</ul>
 
 <h2 id="gaps">API gaps</h2>
 <div class="grid">
