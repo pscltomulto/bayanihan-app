@@ -22,17 +22,15 @@ const withoutPending = (dictionary) => {
 const reviewedSheet = 'key,en,fil,status,note\nlegal.terms,Terms,Mga Tuntunin,reviewed,\n';
 
 test('today’s tree is refused: legal placeholders, draft Filipino, no support contact, plain http', () => {
-  const problems = pilotProblems({
-    env: { VITE_API_URL: 'http://localhost:8000' },
-    en,
-    fil,
-    sheet: readFileSync(new URL('../i18n/fil-review.csv', import.meta.url), 'utf8'),
-  });
+  const sheet = readFileSync(new URL('../i18n/fil-review.csv', import.meta.url), 'utf8');
+  const problems = pilotProblems({ env: { VITE_API_URL: 'http://localhost:8000' }, en, fil, sheet });
+  // Every row of today's sheet is a draft; the count follows the sheet as strings are added.
+  const rows = (sheet.match(/,draft,/g) ?? []).length.toLocaleString('en-US');
   assert.deepEqual(
     problems.map((problem) => problem.split(':')[0]),
     ['Legal texts', 'Filipino review', 'VITE_SUPPORT_CONTACT', 'VITE_API_URL', 'VITE_REVERB_KEY'],
   );
-  assert.match(problems[1], /1,936 of 1,936 strings are draft/);
+  assert.ok(problems[1].includes(`${rows} of ${rows} strings are draft`), problems[1]);
 });
 
 test('a ready fixture passes', () => {
