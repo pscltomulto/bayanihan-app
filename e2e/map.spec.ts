@@ -144,3 +144,73 @@ test('a phone without WebGL gets the fallback line instead of a broken map', asy
   await expect(region.getByText('The map needs a connection. The list still works.')).toBeVisible();
   await expect(region.locator('canvas')).toHaveCount(0);
 });
+
+// The stubbed style draws no tiles, text or icons; this one asks for each, so the map's worker must fetch
+// tiles and glyphs and the sprite must load. A request the policy blocks never reaches the route.
+const dot =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+const tileHost = 'https://tiles.openfreemap.org';
+const fullStyle = {
+  version: 8,
+  glyphs: `${tileHost}/fonts/{fontstack}/{range}.pbf`,
+  sprite: `${tileHost}/sprites/ofm`,
+  sources: {
+    planet: { type: 'vector', tiles: [`${tileHost}/planet/{z}/{x}/{y}.pbf`], maxzoom: 14 },
+    place: {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [123.3054, 9.3068] },
+        properties: { name: 'Dumaguete' },
+      },
+    },
+  },
+  layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': '#EFEDEA' } },
+    { id: 'water', type: 'fill', source: 'planet', 'source-layer': 'water' },
+    {
+      id: 'place',
+      type: 'symbol',
+      source: 'place',
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'],
+        'icon-image': 'dot',
+      },
+    },
+  ],
+};
+
+test('the full map runs its worker and loads tiles, glyphs and sprites with nothing refused', async ({
+  page,
+  context,
+}) => {
+  const fetched: string[] = [];
+  await context.route(`${tileHost}/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    fetched.push(pathname);
+    if (pathname.startsWith('/styles/')) return route.fulfill({ json: fullStyle });
+    if (pathname.endsWith('.pbf')) {
+      return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) });
+    }
+    if (pathname.endsWith('.json')) {
+      return route.fulfill({ json: { dot: { width: 1, height: 1, x: 0, y: 0, pixelRatio: 1 } } });
+    }
+    return route.fulfill({ contentType: 'image/png', body: Buffer.from(dot, 'base64') });
+  });
+  await page.goto('/?view=map');
+  await expect(page.getByRole('region', { name: 'Map of approximate task areas' })).toBeVisible();
+  for (const [kind, pattern] of Object.entries({
+    tiles: /^\/planet\/\d+\/\d+\/\d+\.pbf$/,
+    glyphs: /^\/fonts\/.+\.pbf$/,
+    'sprite index': /^\/sprites\/ofm(@2x)?\.json$/,
+    'sprite image': /^\/sprites\/ofm(@2x)?\.png$/,
+  })) {
+    await expect
+      .poll(() => fetched.some((path) => pattern.test(path)), { message: kind, timeout: 20_000 })
+      .toBe(true);
+  }
+  expect(page.workers().map((worker) => new URL(worker.url()).pathname)).toContainEqual(
+    expect.stringMatching(/^\/assets\/maplibre-gl-worker-[\w-]+\.mjs$/),
+  );
+});

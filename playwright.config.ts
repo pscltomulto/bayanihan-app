@@ -14,7 +14,7 @@ const withApi = !!process.env.E2E_API;
 // E2E_PROD serves the build through nginx with the production config instead of vite preview.
 const prod = !!process.env.E2E_PROD;
 const port = prod ? 4180 : 4173;
-const prodSpecs = /(headers|core-loop|cash-in-window)\.spec\.ts$/;
+const prodSpecs = /(headers|core-loop|cash-in-window|map)\.spec\.ts$/;
 if (withApi) assertSafeTarget();
 const apiSpecs = /[\\/]e2e[\\/]api[\\/]/;
 

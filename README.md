@@ -182,7 +182,7 @@ The app is a static build behind nginx, on its own origin (`app.<domain>`), talk
 
 Headers (all responses): the Content-Security-Policy from `deploy/headers.mjs` (`script-src 'self'`, no inline script; `style-src 'unsafe-inline'` only for Radix's scroll-lock `<style>`; `font-src 'self'`, as the app declares only the Latin and Latin Extended font files, which Vite emits as files), `Referrer-Policy: strict-origin-when-cross-origin` (task and profile addresses never reach OpenFreeMap or the photo host), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=()` and `Cross-Origin-Opener-Policy: same-origin` (the cash-in window still opens; `e2e/cash-in-window.spec.ts`). MapLibre's worker is a same-origin `.mjs` asset served as `text/javascript`; the map loads only from `tiles.openfreemap.org` through `fetch`, hence its one `connect-src` entry.
 
-Locally, `npm run serve:prod` serves `dist/` through the installed nginx on port 4180 with the same config (TLS off) and `npm run e2e:prod` runs the headers, cash-in window and stubbed core-loop specs against it; CI does the same on both engines.
+Locally, `npm run serve:prod` serves `dist/` through the installed nginx on port 4180 with the same config (TLS off) and `npm run e2e:prod` runs the headers, cash-in window, map and stubbed core-loop specs against it; CI does the same on both engines.
 
 **Still needed from the owner before going live:** the domain and host (plan question 1), the API deployed to staging and production, the photo origin, the Terms and Privacy texts in English and Filipino, the support contact, a native Filipino reviewer, and the production Reverb key.
 
