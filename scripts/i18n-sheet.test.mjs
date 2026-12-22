@@ -24,16 +24,41 @@ function strings(node) {
   );
 }
 
-test('the sheet in the repository matches both dictionaries, one draft row per English string', async () => {
+test('the sheet in the repository matches both dictionaries, one row per English string, each draft or reviewed', async () => {
   const csv = join(scratch(), 'sheet.csv');
   writeFileSync(csv, readFileSync(sheet));
   run('export', '--csv', csv);
   assert.equal(readFileSync(csv, 'utf8'), readFileSync(sheet, 'utf8'));
 
   const { en } = await import(join(root, 'src/i18n/en.ts'));
-  const rows = readFileSync(sheet, 'utf8').trimEnd().split('\n').slice(1);
-  assert.equal(rows.filter((row) => /^[\w.]+,/.test(row)).length, strings(en));
-  assert.equal(rows.filter((row) => /,draft,[^,]*$/.test(row)).length, strings(en));
+  const [, ...rows] = parseCsv(readFileSync(sheet, 'utf8').replace(/^\uFEFF/, ''));
+  assert.equal(rows.length, strings(en));
+  assert.deepEqual(
+    rows.filter((row) => !['draft', 'reviewed'].includes(row[3])).map((row) => row[0]),
+    [],
+  );
+});
+
+test('rows the reviewer marked reviewed import and keep their status on the next export', () => {
+  const dir = scratch();
+  const csv = join(dir, 'sheet.csv');
+  const out = join(dir, 'fil.ts');
+  run('export', '--csv', csv);
+  writeFileSync(
+    csv,
+    readFileSync(csv, 'utf8')
+      .replace('common.back,Back,Bumalik,draft,', 'common.back,Back,Bumalik,reviewed,')
+      .replace(
+        'common.tryAgain,Try again,Subukan ulit,draft,',
+        'common.tryAgain,Try again,Ulitin,reviewed,',
+      ),
+  );
+  run('import', '--csv', csv, '--fil', out);
+  assert.match(readFileSync(out, 'utf8'), /tryAgain: 'Ulitin',/);
+  run('export', '--csv', csv, '--fil', out);
+  const after = readFileSync(csv, 'utf8');
+  assert.match(after, /\ncommon\.back,Back,Bumalik,reviewed,\n/);
+  assert.match(after, /\ncommon\.tryAgain,Try again,Ulitin,reviewed,\n/);
 });
 
 test('exporting and importing gives back the dictionary to the character', () => {
