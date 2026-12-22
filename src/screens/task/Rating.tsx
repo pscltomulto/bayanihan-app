@@ -107,6 +107,7 @@ export function RatingSheet({
   const [comment, setComment] = useState('');
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sent, setSent] = useState(false);
   const throttled = isApiError(refusal, 'TOO_MANY_REQUESTS') ? refusal : null;
   const until = useMemo(
     () => (throttled ? deadlineIn(throttled.retryAfter ?? 60) : null),
@@ -122,6 +123,7 @@ export function RatingSheet({
         body: { stars, ...(comment.trim() ? { comment: comment.trim() } : {}) },
       }),
     onSuccess: () => {
+      setSent(true);
       onOpenChange(false);
       refreshTaskViews(client, task.ulid);
     },
@@ -155,8 +157,8 @@ export function RatingSheet({
         showCloseButton={false}
         className={sheetClass}
         onCloseAutoFocus={(event) => {
-          // A refusal that closed rating removes the Rate button that opened the sheet.
-          if (task.rating?.can_rate || !returnTo?.current) return;
+          // Sending, or a refusal that closed rating, removes the Rate button that opened the sheet.
+          if ((task.rating?.can_rate && !sent) || !returnTo?.current) return;
           event.preventDefault();
           returnTo.current.focus();
         }}

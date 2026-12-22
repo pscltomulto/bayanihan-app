@@ -88,6 +88,24 @@ describe('Rating each other', () => {
     expect(within(sent).queryByRole('button', { name: 'Rate Ben' })).toBeNull();
   });
 
+  test('after sending, focus lands on the rating card, which now says what was sent', async () => {
+    const current = given(posterWorkTask('completed'));
+    rates(() => {
+      current.task = posterWorkTask('completed', {
+        rating: ratingBlock({ mine: rating({ stars: 4 }), can_rate: false }),
+      });
+      return HttpResponse.json({ data: rating({ stars: 4 }) }, { status: 201 });
+    });
+    await renderRoute(path);
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole('radio', { name: '4 of 5: Good' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send rating' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const sent = await card();
+    await waitFor(() => expect(sent).toHaveFocus());
+    await waitFor(() => expect(sent).toHaveTextContent('Your rating for BenHidden'));
+  });
+
   test('both rated: both visible', async () => {
     given(
       posterWorkTask('completed', {
