@@ -1,14 +1,31 @@
 import { readdirSync } from 'node:fs';
-import { cacheControl, securityHeaders } from '../deploy/headers.mjs';
 import { expect, test } from './support/test';
 
 // Runs only against nginx with the production config (npm run e2e:prod), never the preview server.
-const security = securityHeaders({
-  apiOrigin: 'http://localhost:8000',
-  reverbOrigin: 'ws://localhost:8081',
-  photoOrigin: 'http://localhost:8000',
-  hstsMaxAge: 86400,
-});
+// The approved policy, written out here rather than read from deploy/headers.mjs, so that any widening
+// of it in the module fails this spec until the spec is changed on purpose too.
+const security = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: http://localhost:8000",
+    "font-src 'self' data:",
+    "connect-src 'self' http://localhost:8000 ws://localhost:8081 https://tiles.openfreemap.org",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; '),
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=86400',
+  'X-Content-Type-Options': 'nosniff',
+  'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+const cacheControl = { fresh: 'no-cache', hashed: 'public, max-age=31536000, immutable' };
 const hashedFile = readdirSync('dist/assets').find((name) => name.endsWith('.js'))!;
 const workerFile = readdirSync('dist/assets').find((name) => name.endsWith('.mjs'))!;
 
@@ -16,6 +33,11 @@ const expectHeaders = (headers: Record<string, string>, cache: string) => {
   for (const [name, value] of Object.entries({ 'Cache-Control': cache, ...security })) {
     expect(headers[name.toLowerCase()], name).toBe(value);
   }
+  expect(
+    Object.keys(headers).filter((name) =>
+      /^(content-security|permissions|cross-origin)/.test(name),
+    ),
+  ).toHaveLength(3);
 };
 
 for (const [path, type] of [
