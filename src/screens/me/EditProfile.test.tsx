@@ -145,6 +145,21 @@ describe('Edit profile', () => {
     await waitFor(() => expect(sent).toEqual([{ barangay: 'calindagan' }]));
   });
 
+  test('Me’s skills link lands on the skills, scrolled into view', async () => {
+    as(ana);
+    const scrolled: Element[] = [];
+    // jsdom has no scrolling; record what would be scrolled to.
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    await renderRoute('/me/edit#skills');
+    const group = await screen.findByRole('group', { name: /What can you help with\?/ });
+    expect(group).toHaveAttribute('id', 'skills');
+    await screen.findByRole('button', { name: 'Tutoring' });
+    await waitFor(() => expect(scrolled).toContain(group));
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
   test('one of two requests failed: the saved part stays, Try skills again sends only skills', async () => {
     as(ana);
     let skillsFail = true;

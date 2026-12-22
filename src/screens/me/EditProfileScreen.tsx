@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, CircleAlert, Lock } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link, useBlocker, useNavigate } from 'react-router';
+import { Link, useBlocker, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { isApiError } from '@/api/errors';
 import type { Me } from '@/api/types';
@@ -71,6 +71,11 @@ function Form({ me }: { me: Me }) {
   const barangayButton = useRef<HTMLButtonElement | null>(null);
   const barangays = useQuery(barangaysQuery);
   const categories = useQuery(categoriesQuery(me.language));
+  const { hash } = useLocation();
+  const skillsShown = categories.isSuccess;
+  useEffect(() => {
+    if (hash === '#skills' && skillsShown) document.getElementById('skills')?.scrollIntoView();
+  }, [hash, skillsShown]);
 
   const changed = (Object.keys(values) as (keyof Fields)[]).filter(
     (key) => values[key] !== base[key],
@@ -303,7 +308,7 @@ function Form({ me }: { me: Me }) {
           </p>
         </div>
       </div>
-      <div role="group" aria-labelledby={skillsId}>
+      <div id="skills" role="group" aria-labelledby={skillsId} className="scroll-mt-4">
         <p id={skillsId} className="m-0 mb-2 text-[0.9375rem] font-bold">
           {t('editProfile.skills')}{' '}
           <span className="font-semibold text-muted">
