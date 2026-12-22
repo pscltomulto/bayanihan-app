@@ -257,7 +257,8 @@ export async function coreLoop(browser: Browser, language: Language, block: numb
   await check(worker.page, language);
   await bell.click();
   const notice = worker.page.getByRole('link', { name: new RegExp(escape(loopTitle)) });
-  await expect(notice).toBeVisible();
+  // The list is a fresh request after the bell; under a loaded machine it can take a while.
+  await expect(notice).toBeVisible({ timeout: 20_000 });
   if (language === 'fil') {
     await expect(notice.locator('[lang="en"]').filter({ hasText: loopTitle })).toHaveCount(1);
   }
