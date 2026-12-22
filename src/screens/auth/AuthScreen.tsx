@@ -1,7 +1,7 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { fallbackLang } from '@/i18n';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,7 @@ export function AuthScreen({
   centered = false,
   copy,
   barTitle = false,
+  backInHistory = false,
   children,
 }: {
   title: ReactNode;
@@ -31,9 +32,13 @@ export function AuthScreen({
   copy?: string;
   /** The title sits in the bar next to Back, as on the profile screens. */
   barTitle?: boolean;
+  /** Back returns to the screen this one was opened from; `back` is only the fallback. */
+  backInHistory?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const opened = useLocation().key !== 'default';
   const titleText = typeof title === 'string' ? title : null;
   useEffect(() => {
     if (titleText) document.title = `${titleText} · Bayanihan`;
@@ -54,6 +59,12 @@ export function AuthScreen({
           <Link
             to={back}
             aria-label={t('common.back')}
+            onClick={(event) => {
+              if (backInHistory && opened) {
+                event.preventDefault();
+                void navigate(-1);
+              }
+            }}
             className="grid size-11 place-items-center rounded-full text-fg"
           >
             <ChevronLeft size={24} aria-hidden="true" />

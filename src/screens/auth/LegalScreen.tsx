@@ -9,13 +9,14 @@ export default function LegalScreen() {
   const privacy = useLocation().pathname === '/privacy';
   const session = useSession();
   const back =
-    session.kind !== 'signed-in'
-      ? '/welcome'
-      : session.me?.consent.required
-        ? '/start'
-        : '/me/help';
+    session.kind !== 'signed-in' ? '/welcome' : session.me?.consent.required ? '/start' : '/me';
   return (
-    <AuthScreen copy="legal" back={back} title={privacy ? t('legal.privacy') : t('legal.terms')}>
+    <AuthScreen
+      copy="legal"
+      back={back}
+      backInHistory
+      title={privacy ? t('legal.privacy') : t('legal.terms')}
+    >
       <p className="m-0 text-[0.9375rem] text-muted">{t('legal.pending')}</p>
     </AuthScreen>
   );
