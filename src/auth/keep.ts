@@ -2,6 +2,8 @@
 const signedInKey = 'bayanihan.signed-in';
 const phoneKey = 'bayanihan.phone';
 const signedInAtKey = 'bayanihan.signed-in-at';
+// A language chosen here but not yet saved to the account belongs to whoever chose it.
+export const languageUnsyncedKey = 'bayanihan.language.unsynced';
 
 function read(key: string) {
   try {
@@ -51,4 +53,5 @@ export function forgetDevice() {
   write(signedInKey, null);
   write(phoneKey, null);
   write(signedInAtKey, null);
+  write(languageUnsyncedKey, null);
 }

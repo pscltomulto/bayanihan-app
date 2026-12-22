@@ -39,7 +39,7 @@ export default function StartScreen() {
       // A GET /me sent before the answer would put the old consent back.
       await client.cancelQueries(meQuery);
       client.setQueryData(meQuery.queryKey, user);
-      void syncLanguageAfterSignIn(user).catch(() => undefined);
+      void syncLanguageAfterSignIn(user, client).catch(() => undefined);
       void navigate(from ?? landingFor(user), { replace: true });
     },
     onError: (error) =>

@@ -1,13 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, ScrollRestoration, useMatches } from 'react-router';
-import { useMe } from '@/auth/session';
+import { meQuery, useMe } from '@/auth/session';
 import { AppBar } from '@/components/shell/AppBar';
 import { NavRail } from '@/components/shell/NavRail';
 import { TabBar } from '@/components/shell/TabBar';
 import { Toast } from '@/components/shell/Toast';
 import { useFocusHeadingOnNavigation } from '@/components/shell/useScreen';
-import { followAccountLanguage } from '@/i18n';
+import { languageUnsynced, syncLanguageAfterSignIn } from '@/i18n';
 import { PwaRoot } from '@/pwa/PwaRoot';
 import { WelcomeBackSheet } from '@/components/WelcomeBackSheet';
 import { isScreenHandle } from './ScreenFrame';
@@ -18,10 +19,25 @@ export function AppShell() {
   const { t } = useTranslation();
   const handle = useMatches().at(-1)?.handle;
   const sub = isScreenHandle(handle) && handle.sub === true;
-  const accountLanguage = useMe()?.language;
+  const client = useQueryClient();
+  const me = useMe();
   useEffect(() => {
-    if (accountLanguage) void followAccountLanguage(accountLanguage);
-  }, [accountLanguage]);
+    if (me) void syncLanguageAfterSignIn(me, client).catch(() => undefined);
+  }, [me, client]);
+  useEffect(() => {
+    const retry = () => {
+      const current = client.getQueryData(meQuery.queryKey);
+      if (current && languageUnsynced()) {
+        void syncLanguageAfterSignIn(current, client).catch(() => undefined);
+      }
+    };
+    window.addEventListener('focus', retry);
+    window.addEventListener('online', retry);
+    return () => {
+      window.removeEventListener('focus', retry);
+      window.removeEventListener('online', retry);
+    };
+  }, [client]);
 
   return (
     <div className="min-h-dvh bg-bg text-fg lg:flex">

@@ -16,7 +16,7 @@ import {
 } from '@/components/forms/useCountdown';
 import { useReturnFocus } from '@/components/ui/return-focus';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { chooseOnThisPhone, savedToAccount } from '@/i18n';
+import { chooseOnThisPhone, currentLanguage, loadLanguage, savedToAccount } from '@/i18n';
 import { useOnlineStatus } from '@/pwa/useOnlineStatus';
 import { primaryButton, Spinner } from '@/screens/auth/AuthScreen';
 import { Handle, sheetClass } from '@/screens/trust/Report';
@@ -37,7 +37,7 @@ export function LanguageSheet({
   const client = useQueryClient();
   const navigate = useNavigate();
   const online = useOnlineStatus();
-  const [choice, setChoice] = useState<Language>(me.language);
+  const [choice, setChoice] = useState<Language>(currentLanguage);
   const [refusal, setRefusal] = useState<Deadline | null>(null);
   const wait = useCountdown(refusal);
   const [problem, setProblem] = useState<string | null>(null);
@@ -49,8 +49,11 @@ export function LanguageSheet({
 
   const save = useMutation({
     networkMode: 'always',
-    mutationFn: async (language: Language) =>
-      (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data,
+    mutationFn: async (language: Language) => {
+      // A dictionary that cannot load is a failed change: nothing is sent and nothing switches.
+      await loadLanguage(language);
+      return (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data;
+    },
     onMutate: () => setProblem(null),
     onSuccess: async (user, language) => {
       await savedToAccount(language);
@@ -75,7 +78,7 @@ export function LanguageSheet({
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        if (next) setChoice(me.language);
+        if (next) setChoice(currentLanguage());
         setProblem(null);
         onOpenChange(next);
       }}
@@ -128,7 +131,7 @@ export function LanguageSheet({
           aria-busy={save.isPending || undefined}
           className={primaryButton}
           onClick={() => {
-            if (choice === me.language && choice === i18n.language) onOpenChange(false);
+            if (choice === me.language && choice === currentLanguage()) onOpenChange(false);
             else save.mutate(choice);
           }}
         >

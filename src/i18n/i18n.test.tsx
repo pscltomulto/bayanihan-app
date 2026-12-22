@@ -1,8 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { useTranslation } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { meQuery } from '@/auth/session';
+import { signOut } from '@/auth/signOut';
 import { LanguageToggle } from '@/screens/auth/LanguageToggle';
 import { consentedNewUser, errors, meExample, newUserExample } from '@/test/msw/fixtures';
 import { apiUrl } from '@/test/msw/handlers';
@@ -36,6 +39,16 @@ function WelcomeCopy() {
   );
 }
 
+// Signed out, as on Welcome: the toggle reads the session, which has no account.
+function renderWelcome() {
+  signedOut();
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WelcomeCopy />
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(async () => {
   localStorage.clear();
   await i18n.changeLanguage('en');
@@ -48,7 +61,7 @@ afterEach(async () => {
 describe('language', () => {
   test('the toggle switches the Welcome copy to Filipino and sets lang="fil"', async () => {
     const user = userEvent.setup();
-    render(<WelcomeCopy />);
+    renderWelcome();
     expect(document.documentElement.lang).toBe('en');
     const english = screen.getByRole('radio', { name: 'English' });
     const filipino = screen.getByRole('radio', { name: 'Filipino' });
@@ -81,7 +94,7 @@ describe('language', () => {
 
   test('choosing the active language again keeps it chosen', async () => {
     const user = userEvent.setup();
-    render(<WelcomeCopy />);
+    renderWelcome();
     await user.click(screen.getByRole('radio', { name: 'English' }));
     expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
     expect(i18n.language).toBe('en');
@@ -89,13 +102,18 @@ describe('language', () => {
 
   test('the choice is kept on the device', async () => {
     const user = userEvent.setup();
-    render(<WelcomeCopy />);
+    renderWelcome();
     await user.click(screen.getByRole('radio', { name: 'Filipino' }));
     expect(localStorage.getItem('bayanihan.language')).toBe('fil');
   });
 });
 
 describe('after sign-in', () => {
+  let client: QueryClient;
+  beforeEach(() => {
+    client = new QueryClient();
+  });
+
   function countPatches() {
     const bodies: unknown[] = [];
     server.use(
@@ -110,7 +128,7 @@ describe('after sign-in', () => {
   test('a language chosen on this device that differs from the account is saved with one PATCH', async () => {
     const bodies = countPatches();
     await chooseOnThisPhone('en');
-    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('en');
   });
@@ -118,14 +136,76 @@ describe('after sign-in', () => {
   test('the same language sends nothing', async () => {
     const bodies = countPatches();
     await chooseOnThisPhone('fil');
-    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([]);
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull();
+  });
+
+  test('the saved account is what the app holds afterwards, so nothing undoes the choice', async () => {
+    countPatches();
+    await chooseOnThisPhone('en');
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
+    expect(client.getQueryData(meQuery.queryKey)?.language).toBe('en');
+  });
+
+  test('a save that fails is tried again at the next call, and then sent once', async () => {
+    const bodies: unknown[] = [];
+    let fail = true;
+    server.use(
+      http.patch(apiUrl('/me'), async ({ request }) => {
+        bodies.push(await request.json());
+        if (fail) return HttpResponse.error();
+        return HttpResponse.json({ data: { ...consentedNewUser, language: 'en' } });
+      }),
+    );
+    await chooseOnThisPhone('en');
+    await expect(
+      syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client),
+    ).rejects.toThrow();
+    expect(i18n.language).toBe('en');
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBe('1');
+    fail = false;
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
+    expect(bodies).toEqual([{ language: 'en' }, { language: 'en' }]);
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull();
+    expect(i18n.language).toBe('en');
+  });
+
+  test('on a shared phone, a choice left by one account is not sent for the next one', async () => {
+    const bodies = countPatches();
+    server.use(http.delete(apiUrl('/auth/token'), () => new HttpResponse(null, { status: 204 })));
+    client.setQueryData(meQuery.queryKey, meExample);
+    await chooseOnThisPhone('fil');
+    await signOut(client);
+    expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull();
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'en' }, client);
+    expect(bodies).toEqual([]);
+    expect(i18n.language).toBe('en');
+  });
+
+  test('once saved, a change made on another phone is followed', async () => {
+    countPatches();
+    await chooseOnThisPhone('en');
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
+    expect(i18n.language).toBe('fil');
+  });
+
+  test('a suspended account keeps the choice on this phone and sends nothing', async () => {
+    const bodies = countPatches();
+    await chooseOnThisPhone('fil');
+    await syncLanguageAfterSignIn(
+      { ...meExample, status: 'suspended' as const, language: 'en' as const },
+      client,
+    );
+    expect(bodies).toEqual([]);
+    expect(i18n.language).toBe('fil');
   });
 
   test('a language this phone only followed from an earlier account is replaced by the account’s, and nothing is sent', async () => {
     const bodies = countPatches();
     await setDeviceLanguage('en');
-    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' }, client);
     expect(bodies).toEqual([]);
     expect(i18n.language).toBe('fil');
     expect(localStorage.getItem('bayanihan.language')).toBe('fil');
@@ -134,8 +214,8 @@ describe('after sign-in', () => {
   test('a Welcome choice is sent once: the next sign-in follows the account', async () => {
     const bodies = countPatches();
     await chooseOnThisPhone('en');
-    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' });
-    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('fil');
   });
@@ -143,10 +223,10 @@ describe('after sign-in', () => {
   test('a Welcome choice waits for the Terms: nothing is sent before they are accepted, one PATCH after', async () => {
     const bodies = countPatches();
     await chooseOnThisPhone('en');
-    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' }, client);
     expect(bodies).toEqual([]);
     expect(i18n.language).toBe('en');
-    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('en');
   });
@@ -154,16 +234,16 @@ describe('after sign-in', () => {
   test('tapping the language already shown on Welcome counts as choosing it', async () => {
     const user = userEvent.setup();
     const bodies = countPatches();
-    render(<WelcomeCopy />);
+    renderWelcome();
     await user.click(screen.getByRole('radio', { name: 'English' }));
-    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...consentedNewUser, language: 'fil' }, client);
     expect(bodies).toEqual([{ language: 'en' }]);
     expect(i18n.language).toBe('en');
   });
 
   test('with no choice made on this device, the account language is used and nothing is sent', async () => {
     const bodies = countPatches();
-    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' });
+    await syncLanguageAfterSignIn({ ...newUserExample, language: 'fil' }, client);
     expect(bodies).toEqual([]);
     expect(i18n.language).toBe('fil');
     expect(document.documentElement.lang).toBe('fil');

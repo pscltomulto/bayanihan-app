@@ -106,7 +106,8 @@ function ButtonRow({
 type Open = 'language' | 'signOut' | 'closing' | null;
 
 export default function MeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language === 'fil' ? 'fil' : 'en';
   const client = useQueryClient();
   const online = useOnlineStatus();
   const { state, open } = useInstall();
@@ -223,7 +224,7 @@ export default function MeScreen() {
           icon={Languages}
           label={t('meHub.language')}
           note={online ? undefined : t('meHub.needsConnection')}
-          value={<span lang={me.language}>{t(`language.${me.language}`)}</span>}
+          value={<span lang={language}>{t(`language.${language}`)}</span>}
           disabled={!online}
           onClick={() => setSheet('language')}
         />

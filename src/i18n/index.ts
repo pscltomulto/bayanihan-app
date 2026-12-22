@@ -1,10 +1,12 @@
+import type { QueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { api } from '@/api/client';
 import type { Language, Me } from '@/api/types';
+import { languageUnsyncedKey as unsyncedKey } from '@/auth/keep';
+import { meQuery } from '@/auth/session';
 
 const storageKey = 'bayanihan.language';
-const unsyncedKey = 'bayanihan.language.unsynced';
 const languages: readonly Language[] = ['en', 'fil'];
 
 function isLanguage(value: unknown): value is Language {
@@ -64,10 +66,12 @@ void i18n.use(initReactI18next).init({
 
 syncDocument(i18n.language);
 
+// Never rejects: a dictionary that cannot load leaves the app in whatever did load, English first.
 export async function initI18n() {
   const language = storedLanguage() ?? 'en';
-  await Promise.all([loadLanguage('en'), loadLanguage(language)]);
-  await i18n.changeLanguage(language);
+  const [english, chosen] = await Promise.allSettled([loadLanguage('en'), loadLanguage(language)]);
+  if (chosen.status === 'fulfilled') await i18n.changeLanguage(language);
+  else if (english.status === 'fulfilled') await i18n.changeLanguage('en');
 }
 
 export function currentLanguage(): Language {
@@ -80,13 +84,14 @@ export function fallbackLang(key: string): 'en' | undefined {
   return i18n.exists(key, { lng: 'fil', fallbackLng: false }) ? undefined : 'en';
 }
 
+// The dictionary loads first, so a failed load keeps the phone on the language it can show.
 export async function setDeviceLanguage(language: Language) {
+  await loadLanguage(language);
   try {
     localStorage.setItem(storageKey, language);
   } catch {
     // The choice still applies for this visit.
   }
-  await loadLanguage(language);
   await i18n.changeLanguage(language);
 }
 
@@ -107,17 +112,27 @@ function markUnsynced(on: boolean) {
   }
 }
 
-// A choice the account has not heard of yet: on Welcome, or while suspended. The account wins otherwise.
+export function languageUnsynced() {
+  return unsynced();
+}
+
+// A choice the account has not heard of yet: made on Welcome before signing in, before the Terms
+// are accepted, or while suspended. The account wins otherwise.
 export async function chooseOnThisPhone(language: Language) {
   markUnsynced(true);
   await setDeviceLanguage(language);
 }
 
-export async function followAccountLanguage(language: Language) {
+// A brand-new account takes the language Welcome was shown in, tapped or not (decision A2).
+export function adoptShownLanguage() {
   if (unsynced()) return;
-  if (language !== currentLanguage() || language !== storedLanguage()) {
-    await setDeviceLanguage(language);
+  const shown = currentLanguage();
+  try {
+    localStorage.setItem(storageKey, shown);
+  } catch {
+    return;
   }
+  markUnsynced(true);
 }
 
 export async function savedToAccount(language: Language) {
@@ -125,19 +140,50 @@ export async function savedToAccount(language: Language) {
   await setDeviceLanguage(language);
 }
 
-// Decision 0003 #12: a choice made on the welcome screen is saved to the account after sign-in.
-// Every write waits for the Terms, so a new account's choice is sent once they are accepted.
-export async function syncLanguageAfterSignIn(user: Pick<Me, 'language' | 'consent'>) {
+async function sync(user: Me, client: QueryClient) {
   const chosen = storedLanguage();
   if (chosen === null || !unsynced()) {
-    await setDeviceLanguage(user.language);
+    if (user.language !== currentLanguage() || user.language !== chosen) {
+      await setDeviceLanguage(user.language);
+    }
     return;
   }
-  if (user.consent.required) return;
+  // Every write waits for the Terms, and a suspended account refuses them (D5): the choice stays here.
+  if (user.consent.required || user.status !== 'active') return;
   if (chosen !== user.language) {
-    await api('/me', { method: 'PATCH', body: { language: chosen } });
+    const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language: chosen } }))
+      .data;
+    client.setQueryData(meQuery.queryKey, saved);
   }
   markUnsynced(false);
+}
+
+// Signed in, the account hears of a choice at once; only one it cannot take yet (before the Terms,
+// while suspended, or on a failed save) waits on this phone to be sent later.
+export async function chooseSignedIn(language: Language, user: Me, client: QueryClient) {
+  await setDeviceLanguage(language);
+  if (user.consent.required || user.status !== 'active') {
+    markUnsynced(true);
+    return;
+  }
+  try {
+    const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data;
+    client.setQueryData(meQuery.queryKey, saved);
+    markUnsynced(false);
+  } catch {
+    markUnsynced(true);
+  }
+}
+
+let syncing: Promise<void> | null = null;
+
+// Decision 0003 #12: a choice made on this phone is saved to the account once it can be; until then
+// the account's language is not applied over it. A failed save is tried again at the next call.
+export function syncLanguageAfterSignIn(user: Me, client: QueryClient) {
+  syncing ??= sync(user, client).finally(() => {
+    syncing = null;
+  });
+  return syncing;
 }
 
 if (typeof window !== 'undefined') {

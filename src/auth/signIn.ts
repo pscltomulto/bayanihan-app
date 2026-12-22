@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { setCsrfToken } from '@/api/csrf';
 import type { SignedIn } from '@/api/types';
-import { syncLanguageAfterSignIn } from '@/i18n';
+import { adoptShownLanguage, syncLanguageAfterSignIn } from '@/i18n';
 import { discardOtherDrafts } from '@/post/draft';
 import { keepMoneyOf } from '@/wallet/attempts';
 import { forgetPosting, postingAs } from '@/post/sending';
@@ -29,6 +29,7 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   rememberSignedIn();
   keepSignInTime();
   const { user } = signedIn;
+  if (signedIn.is_new) adoptShownLanguage();
   // A post or uploads still running belong to whoever was here before.
   forgetPosting();
   forgetUploads();
@@ -41,5 +42,5 @@ export async function completeSignIn(client: QueryClient, digits: string, signed
   await client.cancelQueries({ queryKey: meQuery.queryKey });
   client.setQueryData(meQuery.queryKey, user);
   announceAccount(user.ulid);
-  void syncLanguageAfterSignIn(user).catch(() => undefined);
+  void syncLanguageAfterSignIn(user, client).catch(() => undefined);
 }

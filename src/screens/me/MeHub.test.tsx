@@ -9,7 +9,7 @@ import { apiUrl } from '@/test/msw/handlers';
 import { ana, ben, meHandlers, meStates } from '@/test/msw/me';
 import { server } from '@/test/msw/server';
 import { renderRoute } from '@/test/renderRoute';
-import { setDeviceLanguage } from '@/i18n';
+import { chooseOnThisPhone, setDeviceLanguage } from '@/i18n';
 
 function as(user: Me) {
   server.use(
@@ -348,6 +348,19 @@ describe('Language', () => {
     release();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('Itinakda sa Filipino')).toBeVisible();
+    await act(() => setDeviceLanguage('en'));
+  });
+
+  test('the row and the sheet show the language this phone is in, even when the account has not heard of it', async () => {
+    as({ ...meStates.suspended, language: 'en' });
+    sheetsSeen(meStates.suspended);
+    await act(() => chooseOnThisPhone('fil'));
+    await renderRoute('/me');
+    const row = await screen.findByRole('button', { name: /^Wika/ });
+    expect(row).toHaveTextContent(/Filipino$/);
+    await userEvent.click(row);
+    const sheet = await screen.findByRole('dialog', { name: 'Language · Wika' });
+    expect(within(sheet).getByRole('radio', { name: 'Filipino' })).toBeChecked();
     await act(() => setDeviceLanguage('en'));
   });
 

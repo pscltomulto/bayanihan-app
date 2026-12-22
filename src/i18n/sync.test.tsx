@@ -29,13 +29,47 @@ test('the account’s language is applied when /me loads', async () => {
   expect(document.documentElement.lang).toBe('fil');
 });
 
-test('a Welcome choice not yet sent is not undone by /me', async () => {
+test('a Welcome choice not yet sent is not undone by /me, and is sent', async () => {
   await chooseOnThisPhone('fil');
+  const sent: unknown[] = [];
   server.use(
     http.get(apiUrl('/me'), () => HttpResponse.json({ data: { ...ana, language: 'en' } })),
+    http.patch(apiUrl('/me'), async ({ request }) => {
+      const body = (await request.json()) as { language: 'en' | 'fil' };
+      sent.push(body);
+      return HttpResponse.json({ data: { ...ana, language: body.language } });
+    }),
   );
   await renderRoute('/me');
   await screen.findByText('Ana Reyes');
+  await waitFor(() => expect(sent).toEqual([{ language: 'fil' }]));
+  expect(i18n.language).toBe('fil');
+  expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull();
+});
+
+test('a save that failed is tried again when the phone comes back to the app', async () => {
+  await chooseOnThisPhone('fil');
+  const sent: unknown[] = [];
+  let fail = true;
+  server.use(
+    http.get(apiUrl('/me'), () => HttpResponse.json({ data: { ...ana, language: 'en' } })),
+    http.patch(apiUrl('/me'), async ({ request }) => {
+      const body = (await request.json()) as { language: 'en' | 'fil' };
+      sent.push(body);
+      if (fail) return HttpResponse.error();
+      return HttpResponse.json({ data: { ...ana, language: body.language } });
+    }),
+  );
+  await renderRoute('/me');
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(i18n.language).toBe('fil');
+  expect(localStorage.getItem('bayanihan.language.unsynced')).toBe('1');
+  fail = false;
+  act(() => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  await waitFor(() => expect(localStorage.getItem('bayanihan.language.unsynced')).toBeNull());
+  expect(sent).toEqual([{ language: 'fil' }, { language: 'fil' }]);
   expect(i18n.language).toBe('fil');
 });
 
