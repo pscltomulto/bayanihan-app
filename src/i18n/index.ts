@@ -128,7 +128,7 @@ export async function chooseOnThisPhone(language: Language, user?: Pick<Me, 'uli
   await setDeviceLanguage(language);
 }
 
-// A brand-new account takes the language Welcome was shown in, tapped or not (decision A2).
+// A brand-new account takes the language Welcome was shown in, tapped or not (D25 in design/i8-plan.html).
 export function adoptShownLanguage() {
   if (unsyncedFor()) return;
   const shown = currentLanguage();

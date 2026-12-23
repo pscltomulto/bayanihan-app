@@ -4,7 +4,7 @@ import { apiUrl, appUrl } from './env';
 import { signInByRequest } from './sign-in';
 
 // Signs in through the screens, accepting the Terms and Privacy notice when asked. Nothing is tapped on
-// Welcome: a new account takes the English it shows (decision A2), an existing one keeps its own.
+// Welcome: a new account takes the English it shows (D25), an existing one keeps its own.
 export async function signInThroughUi(page: Page, number: string) {
   await page.goto('/sign-in');
   await page.getByRole('textbox', { name: 'Mobile number' }).fill(number);
