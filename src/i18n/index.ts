@@ -145,11 +145,47 @@ export async function savedToAccount(language: Language) {
   await setDeviceLanguage(language);
 }
 
-async function sync(user: Me, client: QueryClient) {
+// Language writes run one after another on this chain, each starting once the one before has ended.
+let tail: Promise<unknown> = Promise.resolve();
+let pending = 0;
+// Counts taps, so a write that started before a newer tap neither undoes it nor forgets it.
+let choices = 0;
+
+// With nothing in progress a write starts at once, so it reads the phone as it is at the call.
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const start = () =>
+    task().finally(() => {
+      pending -= 1;
+    });
+  pending += 1;
+  const next = pending === 1 ? start() : tail.catch(() => undefined).then(start);
+  tail = next;
+  return next;
+}
+
+// A write waits its turn, and by then another account may be signed in, or none (null after Sign out).
+// It is only ever sent for the account it was asked for.
+function stillSignedIn(user: Pick<Me, 'ulid'>, client: QueryClient) {
+  const now = client.getQueryData(meQuery.queryKey);
+  return now === undefined || now?.ulid === user.ulid;
+}
+
+async function save(language: Language, user: Me, client: QueryClient) {
+  const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data;
+  if (stillSignedIn(user, client)) client.setQueryData(meQuery.queryKey, saved);
+}
+
+async function sync(requested: Me, client: QueryClient) {
+  // Callers write the account to the cache first, so by its turn the cache holds the newest account,
+  // possibly another one, or none (null after Sign out): the sync is for whoever is here now.
+  const now = client.getQueryData(meQuery.queryKey);
+  if (now === null) return;
+  const user = now ?? requested;
+  const seen = choices;
   const chosen = storedLanguage();
   if (chosen === null || !unsyncedFor(user)) {
     markUnsynced(null);
-    if (user.language !== currentLanguage() || user.language !== chosen) {
+    if (seen === choices && (user.language !== currentLanguage() || user.language !== chosen)) {
       await setDeviceLanguage(user.language);
     }
     return;
@@ -159,72 +195,34 @@ async function sync(user: Me, client: QueryClient) {
   // Every write waits for the Terms, and a suspended account refuses them (D5): the choice stays here.
   if (user.consent.required || user.status !== 'active') return;
   if (chosen !== user.language) {
-    const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language: chosen } }))
-      .data;
-    client.setQueryData(meQuery.queryKey, saved);
+    if (!stillSignedIn(user, client)) return;
+    await save(chosen, user, client);
   }
-  markUnsynced(null);
+  if (seen === choices) markUnsynced(null);
 }
 
-// Signed in, the account hears of a choice at once; only one it cannot take yet (before the Terms,
-// while suspended, or on a failed save) waits on this phone to be sent later.
-async function choose(language: Language, user: Me, client: QueryClient) {
-  await setDeviceLanguage(language);
-  if (user.consent.required || user.status !== 'active') {
-    markUnsynced(user.ulid);
-    return;
-  }
-  try {
-    const saved = (await api<{ data: Me }>('/me', { method: 'PATCH', body: { language } })).data;
-    client.setQueryData(meQuery.queryKey, saved);
-    markUnsynced(null);
-  } catch {
-    markUnsynced(user.ulid);
-  }
-}
-
-// One language write at a time: a choice and a sync never send their PATCHes over each other, and a sync
-// asked for while another runs runs once more afterwards, for the newest account the cache holds.
-let running: Promise<void> | null = null;
-type Queued = { user: Me; client: QueryClient; done: Promise<void> };
-let queued: Queued | null = null;
-
-function run(task: () => Promise<void>) {
-  running = task().finally(() => {
-    running = null;
-  });
-  return running;
-}
-
-async function idle() {
-  while (running || queued) await (queued?.done ?? running)!.catch(() => undefined);
-}
-
+// Signed in, the phone switches at the tap and the account hears of it in turn; a choice it cannot take
+// yet (before the Terms, while suspended, or on a failed save) waits on this phone to be sent later.
 export async function chooseSignedIn(language: Language, user: Me, client: QueryClient) {
-  await idle();
-  await run(() => choose(language, user, client));
+  await setDeviceLanguage(language);
+  markUnsynced(user.ulid);
+  const mine = ++choices;
+  await enqueue(async () => {
+    if (user.consent.required || user.status !== 'active') return;
+    if (!stillSignedIn(user, client)) return;
+    try {
+      await save(language, user, client);
+      if (mine === choices) markUnsynced(null);
+    } catch {
+      if (stillSignedIn(user, client)) markUnsynced(user.ulid);
+    }
+  });
 }
 
 // Decision 0003 #12: a choice made on this phone is saved to the account once it can be; until then
 // the account's language is not applied over it. A failed save is tried again at the next call.
 export function syncLanguageAfterSignIn(user: Me, client: QueryClient): Promise<void> {
-  if (!running) return run(() => sync(user, client));
-  if (queued) {
-    queued.user = user;
-    queued.client = client;
-    return queued.done;
-  }
-  const next = { user, client } as Queued;
-  next.done = running
-    .catch(() => undefined)
-    .then(() => {
-      queued = null;
-      const latest = next.client.getQueryData(meQuery.queryKey);
-      const target = latest?.ulid === next.user.ulid ? latest : next.user;
-      return syncLanguageAfterSignIn(target, next.client);
-    });
-  queued = next;
-  return next.done;
+  return enqueue(() => sync(user, client));
 }
 
 if (typeof window !== 'undefined') {
