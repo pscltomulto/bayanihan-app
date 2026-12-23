@@ -346,7 +346,7 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D15. Every stubbed browser test</b> fails on any blocked request (Content-Security-Policy), not just the header test.</li>
 <li><b>D16. The policy allows inline styles</b> (<code>style-src 'unsafe-inline'</code>) for the dialog library's scroll-lock style block, as Risk 3 allowed. Inline scripts stay blocked. Fonts: see D34.</li>
 <li><b>D17. A language chosen on Welcome</b> waits until the Terms are accepted before it is saved to the account. Tapping the language already shown counts as a choice.</li>
-<li><b>D18. The real-API tests tapped English on Welcome.</b> D25 replaced this, and the tap is gone from every spec.</li>
+<li><b>D18. The real-API tests tapped English on Welcome.</b> Since D25 the sign-in helpers tap nothing. The core loop still picks each person's language on Welcome on purpose: Ana and Ben in English for the English run, in Filipino for the Filipino run.</li>
 <li><b>D19. The core loop's bell count</b> is checked against the database, not a fixed number.</li>
 <li><b>D20. Cash-in opens in its own window</b>, cut off from the app. Its own spec proves it under the production headers.</li>
 <li><b>D21. The U8 coverage spec</b> lists the states it cannot reach in an <code>out</code> map, with the reason for each.</li>
@@ -356,14 +356,14 @@ tbody th{color:var(--fg);font-weight:600}
 </ul>
 <h3>Changed in fix round 1</h3>
 <ul class="risks">
-<li><b>D25. A new account keeps the language Welcome showed</b> (decision A2), tapped or not. The API starts new accounts in Filipino. Without this, a person who read Welcome in English would land in Filipino. <code>e2e/api/welcome-language.spec.ts</code> proves the no-tap path against the real API.</li>
+<li><b>D25. A new account keeps the language Welcome showed</b>, tapped or not (a decision taken by the lead in fix round 1, pending owner confirmation). The API starts new accounts in Filipino. Without this, a person who read Welcome in English would land in Filipino. <code>e2e/api/welcome-language.spec.ts</code> proves the no-tap path against the real API, from the Terms screen on.</li>
 <li><b>D26. Signed in, the language toggle saves to the account at once.</b> A choice waits on the phone only before the Terms are accepted, while suspended, or after a failed save. It is retried at start, when the app regains focus and when the phone comes back online.</li>
 <li><b>D27. A waiting choice belongs to one account.</b> If that account's session ends on its own, the next account to sign in on the phone never receives it. Sign out clears it.</li>
 <li><b>D28. Sign out everywhere, when the session had already ended</b>, says only this phone was signed out (a warning, not a success).</li>
 <li><b>D29. A question and a reopened task</b> open the task page, which the worker can see, not the poster's applicants list.</li>
 <li><b>D30. The latest standing drop</b> is searched for across up to 10 pages of notices (API gap N14: no filter by kind).</li>
 <li><b>D31. When only the skills fail to save over the network</b>, Edit profile says the profile was saved and the skills were not.</li>
-<li><b>D32. The Terms and Privacy pages go back</b> to the screen that opened them, falling back to Me.</li>
+<li><b>D32. The Terms and Privacy pages go back</b> to the screen that opened them. Opened directly, they fall back to Me when signed in with the Terms accepted, to Before you start (<code>/start</code>) while the Terms are pending, and to Welcome when signed out.</li>
 <li><b>D33. At desktop width, the Me hub and Help</b> sit in the same centred column as the other Me pages.</li>
 <li><b>D34. The policy no longer allows <code>data:</code> fonts</b> (<code>font-src 'self'</code>). The app declares only the Latin and Latin Extended faces of Plus Jakarta Sans, which are emitted as files. English and Filipino need nothing else.</li>
 <li><b>D35. A profile photo that fails to load</b> shows the initials, on Me and in Edit profile.</li>
@@ -373,6 +373,19 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D39. The local production server</b> listens on 127.0.0.1 only and takes only the settings it names from the environment.</li>
 <li><b>D40. Review-sheet cells that start with <code>= + - @</code></b> are written with a leading <code>'</code>, so a spreadsheet doesn't run them as formulas, and the import removes it. <code>phone.prefix</code> (+63) was the one cell affected.</li>
 <li><b>D41. The header spec spells out the approved policy</b> instead of reading it from <code>deploy/headers.mjs</code>, so widening the policy fails the spec. The production test set also includes the map: its worker, tiles, glyphs and sprites load under the policy.</li>
+</ul>
+<h3>Changed in fix round 2</h3>
+<ul class="risks">
+<li><b>D42. The real profile and Edit profile specs serve saved photos themselves.</b> The local API has no public storage link, so its photo addresses are 404s and the app shows initials (D35). One helper answers those addresses with the uploaded picture, and the specs still check the address the API returned.</li>
+<li><b>D43. The pilot check reads the env files <code>vite build</code> reads</b>: <code>.env</code>, <code>.env.local</code>, <code>.env.&lt;mode&gt;</code>, <code>.env.&lt;mode&gt;.local</code>, then the shell, in that order. A stray <code>.env.local</code> with <code>VITE_I18N_REPORT</code> or a plain-http API is refused.</li>
+<li><b>D44. nginx:</b> the TLS server is the <code>default_server</code> on 443 and 80, so its TLS 1.2 and 1.3 setting is the one used. <code>http2</code> is a <code>listen</code> parameter, which the nginx of Ubuntu 22.04 and 24.04 understands. The port-80 redirect goes to the server name, not the requested host. CI runs <code>nginx -t</code> on the TLS config with a throwaway certificate.</li>
+<li><b>D45. <code>/sanctum/</code> on the app host</b> is a plain 404 with every header, as <code>/api/</code> is.</li>
+<li><b>D46. The pilot check holds <code>REVERB_ORIGIN</code></b> to the socket address the app opens (host, port, wss). <code>PHOTO_ORIGIN</code> must be one exact https origin. Photo addresses come from the API, so the build cannot check the photo host itself; the remote check will.</li>
+<li><b>D47. Deploys keep the last release's hashed files</b>, so a tab still open on it can load its screens. The README says how to prune files older than two weeks.</li>
+<li><b>D48. Language saves go one at a time.</b> A choice waits for a sync in progress. A sync asked for during another runs once more afterwards, for the newest account on the phone.</li>
+<li><b>D49. When only the skills fail on the network</b>, Edit profile says "Your profile changes were saved, but your skills weren't. Check your connection and try again." (replaces the wording in D31).</li>
+<li><b>D50. At desktop width the Me heading</b> sits inside the hub's centred column, not at the top left of the page. The other tabs keep the shared title.</li>
+<li><b>D51. The real consent spec opens Welcome before signing in</b>, as it did when it tapped English there, so its first test doesn't depend on the app already being loaded.</li>
 </ul>
 <h3>Optional follow-ups</h3>
 <ul class="risks">
@@ -473,7 +486,20 @@ tbody th{color:var(--fg);font-weight:600}
 <li>A: the full loop on staging over HTTPS with the fake payment provider, in both languages. On production, a read-only check: certificate, headers, offline copy, the sign-in screen in both languages, axe, nothing blocked. You sign in once yourself with your own number.</li>
 <li>B: also run everything up to confirm on production with two test accounts, leaving their records in place (marked as test accounts).</li>
 </ul><p class="def">Recommended: A</p></li>
-<li><h3>Optional follow-ups</h3><p>O1 the security policy (now inside task 10), O2 the status-page slow-down after a recovery, O3 focus after a rating, O4 the flaky cancel-work test.</p>
+<li><h3>Changed in fix round 2</h3>
+<ul class="risks">
+<li><b>D42. The real profile and Edit profile specs serve saved photos themselves.</b> The local API has no public storage link, so its photo addresses are 404s and the app shows initials (D35). One helper answers those addresses with the uploaded picture, and the specs still check the address the API returned.</li>
+<li><b>D43. The pilot check reads the env files <code>vite build</code> reads</b>: <code>.env</code>, <code>.env.local</code>, <code>.env.&lt;mode&gt;</code>, <code>.env.&lt;mode&gt;.local</code>, then the shell, in that order. A stray <code>.env.local</code> with <code>VITE_I18N_REPORT</code> or a plain-http API is refused.</li>
+<li><b>D44. nginx:</b> the TLS server is the <code>default_server</code> on 443 and 80, so its TLS 1.2 and 1.3 setting is the one used. <code>http2</code> is a <code>listen</code> parameter, which the nginx of Ubuntu 22.04 and 24.04 understands. The port-80 redirect goes to the server name, not the requested host. CI runs <code>nginx -t</code> on the TLS config with a throwaway certificate.</li>
+<li><b>D45. <code>/sanctum/</code> on the app host</b> is a plain 404 with every header, as <code>/api/</code> is.</li>
+<li><b>D46. The pilot check holds <code>REVERB_ORIGIN</code></b> to the socket address the app opens (host, port, wss). <code>PHOTO_ORIGIN</code> must be one exact https origin. Photo addresses come from the API, so the build cannot check the photo host itself; the remote check will.</li>
+<li><b>D47. Deploys keep the last release's hashed files</b>, so a tab still open on it can load its screens. The README says how to prune files older than two weeks.</li>
+<li><b>D48. Language saves go one at a time.</b> A choice waits for a sync in progress. A sync asked for during another runs once more afterwards, for the newest account on the phone.</li>
+<li><b>D49. When only the skills fail on the network</b>, Edit profile says "Your profile changes were saved, but your skills weren't. Check your connection and try again." (replaces the wording in D31).</li>
+<li><b>D50. At desktop width the Me heading</b> sits inside the hub's centred column, not at the top left of the page. The other tabs keep the shared title.</li>
+<li><b>D51. The real consent spec opens Welcome before signing in</b>, as it did when it tapped English there, so its first test doesn't depend on the app already being loaded.</li>
+</ul>
+<h3>Optional follow-ups</h3><p>O1 the security policy (now inside task 10), O2 the status-page slow-down after a recovery, O3 focus after a rating, O4 the flaky cancel-work test.</p>
 <ul>
 <li>A: all four.</li>
 <li>B: O1 and O4 only (security and test reliability), with O2 and O3 left for later.</li>
