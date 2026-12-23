@@ -3,7 +3,7 @@ import { createCompleteUser, resetRateLimits } from '../support/api/artisan';
 import { lowerStanding, notificationsFor, profileOf, suspend } from '../support/api/me';
 import { phone } from '../support/api/phones';
 import { signInByRequest } from '../support/api/sign-in';
-import { jpeg, signInThroughUi } from '../support/api/ui';
+import { jpeg, serveStoredPhotos, signInThroughUi } from '../support/api/ui';
 
 test.beforeEach(() => resetRateLimits());
 
@@ -17,6 +17,7 @@ test('done when: real saves of name, about, barangay, photo and skills (3 of 5, 
   const ana = phone(53, 1);
   createCompleteUser(ana);
   await signInThroughUi(page, ana);
+  await serveStoredPhotos(page, await jpeg(page));
   await page.goto('/me');
   await page.getByRole('link', { name: /Profile/ }).click();
   await expect(page).toHaveURL(/\/me\/edit$/);

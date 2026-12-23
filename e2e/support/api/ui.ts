@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { codeSince, logMark } from './otp';
-import { appUrl } from './env';
+import { apiUrl, appUrl } from './env';
 import { signInByRequest } from './sign-in';
 
 // Signs in through the screens, accepting the Terms and Privacy notice when asked. Nothing is tapped on
@@ -88,4 +88,12 @@ export async function pageAs(browser: Browser, local: string) {
   await context.addCookies((await session.api.storageState()).cookies);
   const page = await context.newPage();
   return { page, context, session };
+}
+
+// The local API has no public storage link, so its photo addresses are 404s and the app shows initials;
+// this stands in for the static file server so a saved address is drawn as an image.
+export async function serveStoredPhotos(page: Page, photo: Buffer) {
+  await page.route(`${apiUrl}/storage/users/**`, (route) =>
+    route.fulfill({ contentType: 'image/jpeg', body: photo }),
+  );
 }

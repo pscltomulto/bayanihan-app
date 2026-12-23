@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { resetRateLimits, suspendUser } from '../support/api/artisan';
 import { phone } from '../support/api/phones';
 import { signInByRequest } from '../support/api/sign-in';
-import { jpeg, signInThroughUi } from '../support/api/ui';
+import { jpeg, serveStoredPhotos, signInThroughUi } from '../support/api/ui';
 
 test.beforeAll(() => resetRateLimits());
 
@@ -47,11 +47,7 @@ test('name, bio and photo are saved for real and the progress follows', async ({
 
   await page.getByRole('button', { name: 'Add photo' }).click();
   const photo = await jpeg(page, 3000, 2000);
-  // The local API has no public storage link, so its photo addresses are 404s; this stands in for the
-  // static file server so the saved address is drawn as an image instead of falling back to initials.
-  await page.route(/^http:\/\/localhost:8000\/storage\/users\//, (route) =>
-    route.fulfill({ contentType: 'image/jpeg', body: photo }),
-  );
+  await serveStoredPhotos(page, photo);
   await page
     .getByRole('dialog', { name: 'Profile photo' })
     .getByLabel('Choose from gallery')
