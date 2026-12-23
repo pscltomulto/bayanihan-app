@@ -52,29 +52,35 @@ for (const { width, height } of frames) {
 test.describe('1280 px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the Me hub and the pages it opens share one centred column', async ({ page }) => {
+  test('the Me hub and the pages it opens share one centred column, with the heading inside it', async ({
+    page,
+  }) => {
     await asUser(page, { display_name: 'Lea Mendoza' });
-    const columns: { path: string; left: number; right: number; width: number }[] = [];
+    const columns: { path: string; left: number; right: number; width: number; inside: boolean }[] =
+      [];
     for (const path of ['/me', '/me/edit', '/me/standing', '/me/devices', '/me/help']) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
       columns.push({
         path,
-        ...(await page
-          .locator('main > div:has(h1), main > h1 + div')
-          .first()
-          .evaluate((column) => {
-            const main = column.parentElement!.getBoundingClientRect();
-            const box = column.getBoundingClientRect();
-            return {
-              left: Math.round(box.left - main.left),
-              right: Math.round(main.right - box.right),
-              width: Math.round(box.width),
-            };
-          })),
+        ...(await page.locator('main h1').evaluate((heading) => {
+          const main = heading.closest('main')!;
+          let column: Element = heading;
+          while (column.parentElement !== main) column = column.parentElement!;
+          const outer = main.getBoundingClientRect();
+          const box = column.getBoundingClientRect();
+          const title = heading.getBoundingClientRect();
+          return {
+            left: Math.round(box.left - outer.left),
+            right: Math.round(outer.right - box.right),
+            width: Math.round(box.width),
+            inside: column !== heading && title.left >= box.left && title.right <= box.right,
+          };
+        })),
       });
     }
     for (const column of columns) {
+      expect(column.inside, column.path).toBe(true);
       expect(Math.abs(column.left - column.right), column.path).toBeLessThanOrEqual(1);
       expect(column.width, column.path).toBe(columns[0]!.width);
     }

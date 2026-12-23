@@ -21,6 +21,7 @@ import { isApiError } from '@/api/errors';
 import { meQuery } from '@/auth/session';
 import { Alert } from '@/components/forms/FormAlert';
 import { deadlineIn, formatCountdown, useCountdown } from '@/components/forms/useCountdown';
+import { ScreenTitle } from '@/components/shell/ScreenTitle';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { StateBlock, stateButton, stateText } from '@/components/StateBlock';
 import { clock } from '@/lib/format';
@@ -105,7 +106,7 @@ function ButtonRow({
 
 type Open = 'language' | 'signOut' | 'closing' | null;
 
-export default function MeScreen() {
+function MeHub() {
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'fil' ? 'fil' : 'en';
   const client = useQueryClient();
@@ -158,16 +159,12 @@ export default function MeScreen() {
         </StateBlock>
       );
     }
-    return (
-      <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
-        <OfflineBanner lead={t('offline.lead')} message={t('me.needsConnection')} />
-      </div>
-    );
+    return <OfflineBanner lead={t('offline.lead')} message={t('me.needsConnection')} />;
   }
 
   const standing = me.stats.standing;
   return (
-    <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
+    <>
       <OfflineBanner
         lead={t('offline.lead')}
         message={t('meHub.offline', { time: clock(dataUpdatedAt) })}
@@ -258,6 +255,16 @@ export default function MeScreen() {
       <LanguageSheet me={me} open={sheet === 'language'} onOpenChange={opener('language')} />
       <SignOutDialog open={sheet === 'signOut'} onOpenChange={opener('signOut')} client={client} />
       <ClosingSheet open={sheet === 'closing'} onOpenChange={opener('closing')} />
+    </>
+  );
+}
+
+export default function MeScreen() {
+  const { t } = useTranslation();
+  return (
+    <div className="mx-auto w-full max-w-[600px] lg:max-w-[720px] lg:px-2">
+      <ScreenTitle title={t('shell.titles.me')} />
+      <MeHub />
     </div>
   );
 }

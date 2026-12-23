@@ -379,7 +379,11 @@ export const routes: RouteObject[] = [
                   {
                     path: 'me',
                     lazy: { Component: async () => (await import('@/screens/MeScreen')).default },
-                    handle: { title: 'me', ownOfflineBanner: true } satisfies ScreenHandle,
+                    handle: {
+                      title: 'me',
+                      ownOfflineBanner: true,
+                      ownTitle: true,
+                    } satisfies ScreenHandle,
                   },
                   {
                     path: 'me/edit',
