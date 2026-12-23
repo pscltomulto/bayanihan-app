@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { parseCsv } from './csv.mjs';
 
+const deploySettings = new Set(['API_ORIGIN', 'REVERB_ORIGIN', 'PHOTO_ORIGIN', 'HSTS_MAX_AGE']);
 const count = (n) => n.toLocaleString('en-US');
 
 function strings(node) {
@@ -95,7 +96,18 @@ export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
       );
     }
   }
-  return problems;
+  // vite build expands $NAME and ${NAME} in its env files, so what it would build is not what is read here.
+  const expanded = Object.keys(env).filter(
+    (name) =>
+      (name.startsWith('VITE_') || deploySettings.has(name)) && String(env[name]).includes('$'),
+  );
+  return [
+    ...problems.filter((problem) => !expanded.includes(problem.split(':')[0])),
+    ...expanded.map(
+      (name) =>
+        `${name}: contains "$", which vite build would expand; write the value out in full.`,
+    ),
+  ];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

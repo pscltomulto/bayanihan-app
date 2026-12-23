@@ -237,3 +237,18 @@ test('the socket and photo origins the headers allow must be the ones the app us
     'PHOTO_ORIGIN',
   ]);
 });
+
+test('a value with a $ is refused: vite build would expand it, and the check cannot see what it becomes', () => {
+  const args = { en: withoutPending(en), fil: withoutPending(fil), sheet: reviewedSheet };
+  const refusals = (env) => pilotProblems({ ...args, env }).map((problem) => problem.split(':')[0]);
+  assert.deepEqual(refusals({ ...ready, VITE_SUPPORT_CONTACT: 'tulong@$DOMAIN' }), [
+    'VITE_SUPPORT_CONTACT',
+  ]);
+  assert.deepEqual(refusals({ ...ready, API_ORIGIN: '${VITE_API_URL}' }), ['API_ORIGIN']);
+  assert.ok(
+    pilotProblems({ ...args, env: { ...ready, VITE_REVERB_KEY: 'key$1' } }).some((problem) =>
+      /^VITE_REVERB_KEY: .*\$/.test(problem),
+    ),
+  );
+  assert.deepEqual(refusals({ ...ready, PATH: '/usr/bin:$HOME/bin' }), []);
+});
