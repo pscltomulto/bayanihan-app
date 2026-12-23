@@ -382,10 +382,19 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D45. <code>/sanctum/</code> on the app host</b> is a plain 404 with every header, as <code>/api/</code> is.</li>
 <li><b>D46. The pilot check holds <code>REVERB_ORIGIN</code></b> to the socket address the app opens (host, port, wss). <code>PHOTO_ORIGIN</code> must be one exact https origin. Photo addresses come from the API, so the build cannot check the photo host itself; the remote check will.</li>
 <li><b>D47. Deploys keep the last release's hashed files</b>, so a tab still open on it can load its screens. Each deploy records the files its build names (<code>npm run assets:record</code>), and <code>npm run assets:prune</code> lists only the files that neither of the last two releases names. File ages can't be used, because rsync keeps build times (corrected in fix round 3).</li>
-<li><b>D48. Language saves go one at a time.</b> A choice waits for a sync in progress. A sync asked for during another runs once more afterwards, for the newest account on the phone.</li>
+<li><b>D48. Language saves go one at a time.</b> Every save, a choice or a sync, joins one queue and starts only when the one before has ended, so the last choice is the one the account keeps. The phone switches at the tap; only the save waits (corrected in fix round 3).</li>
 <li><b>D49. When only the skills fail on the network</b>, Edit profile says "Your profile changes were saved, but your skills weren't. Check your connection and try again." (replaces the wording in D31).</li>
 <li><b>D50. At desktop width the Me heading</b> sits inside the hub's centred column, not at the top left of the page. The other tabs keep the shared title.</li>
 <li><b>D51. The real consent spec opens Welcome before signing in</b>, as it did when it tapped English there, so its first test doesn't depend on the app already being loaded.</li>
+</ul>
+<h3>Changed in fix round 3</h3>
+<ul>
+<li><b>D52. Pruning goes by release, not by age.</b> Each deploy records the files its build names. A prune deletes only files that neither of the last two releases names, and nothing if no release is recorded.</li>
+<li><b>D53. A waiting save is only sent for its own account.</b> Just before each save the app checks who is signed in now; if it is someone else, or no one, the save is dropped. A sync uses the account signed in when its turn comes.</li>
+<li><b>D54. The language toggle answers at once.</b> The screen changes language on the tap, and the save to the account follows in the queue.</li>
+<li><b>D55. The deploy steps say to remove Ubuntu's stock nginx site</b>, which also claims the default server and would stop nginx starting.</li>
+<li><b>D56. The pilot check refuses a setting that contains <code>$</code></b>, because the build would expand it into a value the check never saw.</li>
+<li><b>D57. The map worker test reads the page's workers after the map loads</b>, as well as the worker event, because the event can be missed on a busy machine. It still fails when the security policy blocks workers.</li>
 </ul>
 <h3>Optional follow-ups</h3>
 <ul class="risks">
@@ -494,10 +503,19 @@ tbody th{color:var(--fg);font-weight:600}
 <li><b>D45. <code>/sanctum/</code> on the app host</b> is a plain 404 with every header, as <code>/api/</code> is.</li>
 <li><b>D46. The pilot check holds <code>REVERB_ORIGIN</code></b> to the socket address the app opens (host, port, wss). <code>PHOTO_ORIGIN</code> must be one exact https origin. Photo addresses come from the API, so the build cannot check the photo host itself; the remote check will.</li>
 <li><b>D47. Deploys keep the last release's hashed files</b>, so a tab still open on it can load its screens. Each deploy records the files its build names (<code>npm run assets:record</code>), and <code>npm run assets:prune</code> lists only the files that neither of the last two releases names. File ages can't be used, because rsync keeps build times (corrected in fix round 3).</li>
-<li><b>D48. Language saves go one at a time.</b> A choice waits for a sync in progress. A sync asked for during another runs once more afterwards, for the newest account on the phone.</li>
+<li><b>D48. Language saves go one at a time.</b> Every save, a choice or a sync, joins one queue and starts only when the one before has ended, so the last choice is the one the account keeps. The phone switches at the tap; only the save waits (corrected in fix round 3).</li>
 <li><b>D49. When only the skills fail on the network</b>, Edit profile says "Your profile changes were saved, but your skills weren't. Check your connection and try again." (replaces the wording in D31).</li>
 <li><b>D50. At desktop width the Me heading</b> sits inside the hub's centred column, not at the top left of the page. The other tabs keep the shared title.</li>
 <li><b>D51. The real consent spec opens Welcome before signing in</b>, as it did when it tapped English there, so its first test doesn't depend on the app already being loaded.</li>
+</ul>
+<h3>Changed in fix round 3</h3>
+<ul>
+<li><b>D52. Pruning goes by release, not by age.</b> Each deploy records the files its build names. A prune deletes only files that neither of the last two releases names, and nothing if no release is recorded.</li>
+<li><b>D53. A waiting save is only sent for its own account.</b> Just before each save the app checks who is signed in now; if it is someone else, or no one, the save is dropped. A sync uses the account signed in when its turn comes.</li>
+<li><b>D54. The language toggle answers at once.</b> The screen changes language on the tap, and the save to the account follows in the queue.</li>
+<li><b>D55. The deploy steps say to remove Ubuntu's stock nginx site</b>, which also claims the default server and would stop nginx starting.</li>
+<li><b>D56. The pilot check refuses a setting that contains <code>$</code></b>, because the build would expand it into a value the check never saw.</li>
+<li><b>D57. The map worker test reads the page's workers after the map loads</b>, as well as the worker event, because the event can be missed on a busy machine. It still fails when the security policy blocks workers.</li>
 </ul>
 <h3>Optional follow-ups</h3><p>O1 the security policy (now inside task 10), O2 the status-page slow-down after a recovery, O3 focus after a rating, O4 the flaky cancel-work test.</p>
 <ul>
