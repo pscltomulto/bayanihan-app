@@ -211,6 +211,76 @@ describe('after sign-in', () => {
     expect(bodies).toEqual([{ language: 'fil' }]);
   });
 
+  // A PATCH the test lets through when it says so, to put a second call in the middle of the first.
+  function holdPatches() {
+    const bodies: unknown[] = [];
+    const waiting: (() => void)[] = [];
+    server.use(
+      http.patch(apiUrl('/me'), async ({ request }) => {
+        const body = (await request.json()) as { language: 'en' | 'fil' };
+        bodies.push(body);
+        await new Promise<void>((resolve) => waiting.push(resolve));
+        return HttpResponse.json({ data: { ...consentedNewUser, language: body.language } });
+      }),
+    );
+    const release = async () => {
+      await vi.waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+      waiting.shift()!();
+    };
+    return { bodies, release };
+  }
+
+  test('a sign-in for another account while a sync runs is synced for that account afterwards', async () => {
+    const { bodies, release } = holdPatches();
+    const ana = { ...consentedNewUser, language: 'en' as const };
+    const ben = {
+      ...consentedNewUser,
+      ulid: '01JB3X5V8Y2K4M6N8P0Q2R4BEN',
+      language: 'en' as const,
+    };
+    await chooseOnThisPhone('fil');
+    const first = syncLanguageAfterSignIn(ana, client);
+    const second = syncLanguageAfterSignIn({ ...ben, language: 'fil' }, client);
+    const third = syncLanguageAfterSignIn(ben, client);
+    await release();
+    await Promise.all([first, second, third]);
+    expect(bodies).toEqual([{ language: 'fil' }]);
+    expect(i18n.language).toBe('en');
+  });
+
+  test('a choice made while a sync is saving waits for it, then is saved last', async () => {
+    const { bodies, release } = holdPatches();
+    const ana = { ...consentedNewUser, language: 'en' as const };
+    client.setQueryData(meQuery.queryKey, ana);
+    await chooseOnThisPhone('fil');
+    const syncing = syncLanguageAfterSignIn(ana, client);
+    const choosing = chooseSignedIn('en', ana, client);
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(bodies).toEqual([{ language: 'fil' }]);
+    await release();
+    await release();
+    await Promise.all([syncing, choosing]);
+    expect(bodies).toEqual([{ language: 'fil' }, { language: 'en' }]);
+    expect(client.getQueryData(meQuery.queryKey)?.language).toBe('en');
+    expect(i18n.language).toBe('en');
+  });
+
+  test('a sync asked for while a choice is saving runs after it, on the saved account', async () => {
+    const { bodies, release } = holdPatches();
+    const ana = { ...consentedNewUser, language: 'fil' as const };
+    client.setQueryData(meQuery.queryKey, ana);
+    await setDeviceLanguage('fil');
+    const choosing = chooseSignedIn('en', ana, client);
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    // The shell syncs with the account it last read, which still says Filipino.
+    const syncing = syncLanguageAfterSignIn(ana, client);
+    await release();
+    await Promise.all([choosing, syncing]);
+    expect(bodies).toEqual([{ language: 'en' }]);
+    expect(i18n.language).toBe('en');
+  });
+
   test('once saved, a change made on another phone is followed', async () => {
     countPatches();
     await chooseOnThisPhone('en');

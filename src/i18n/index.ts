@@ -168,7 +168,7 @@ async function sync(user: Me, client: QueryClient) {
 
 // Signed in, the account hears of a choice at once; only one it cannot take yet (before the Terms,
 // while suspended, or on a failed save) waits on this phone to be sent later.
-export async function chooseSignedIn(language: Language, user: Me, client: QueryClient) {
+async function choose(language: Language, user: Me, client: QueryClient) {
   await setDeviceLanguage(language);
   if (user.consent.required || user.status !== 'active') {
     markUnsynced(user.ulid);
@@ -183,15 +183,48 @@ export async function chooseSignedIn(language: Language, user: Me, client: Query
   }
 }
 
-let syncing: Promise<void> | null = null;
+// One language write at a time: a choice and a sync never send their PATCHes over each other, and a sync
+// asked for while another runs runs once more afterwards, for the newest account the cache holds.
+let running: Promise<void> | null = null;
+type Queued = { user: Me; client: QueryClient; done: Promise<void> };
+let queued: Queued | null = null;
+
+function run(task: () => Promise<void>) {
+  running = task().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function idle() {
+  while (running || queued) await (queued?.done ?? running)!.catch(() => undefined);
+}
+
+export async function chooseSignedIn(language: Language, user: Me, client: QueryClient) {
+  await idle();
+  await run(() => choose(language, user, client));
+}
 
 // Decision 0003 #12: a choice made on this phone is saved to the account once it can be; until then
 // the account's language is not applied over it. A failed save is tried again at the next call.
-export function syncLanguageAfterSignIn(user: Me, client: QueryClient) {
-  syncing ??= sync(user, client).finally(() => {
-    syncing = null;
-  });
-  return syncing;
+export function syncLanguageAfterSignIn(user: Me, client: QueryClient): Promise<void> {
+  if (!running) return run(() => sync(user, client));
+  if (queued) {
+    queued.user = user;
+    queued.client = client;
+    return queued.done;
+  }
+  const next = { user, client } as Queued;
+  next.done = running
+    .catch(() => undefined)
+    .then(() => {
+      queued = null;
+      const latest = next.client.getQueryData(meQuery.queryKey);
+      const target = latest?.ulid === next.user.ulid ? latest : next.user;
+      return syncLanguageAfterSignIn(target, next.client);
+    });
+  queued = next;
+  return next.done;
 }
 
 if (typeof window !== 'undefined') {
