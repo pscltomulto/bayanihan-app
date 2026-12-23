@@ -66,6 +66,17 @@ export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
       `API_ORIGIN: "${env.API_ORIGIN}" is not the origin of VITE_API_URL, so the policy would block every call.`,
     );
   }
+  // Photo addresses come from the API's answers, so the build has no photo host of its own to compare;
+  // the policy can only be held to one exact https origin.
+  if (!env.PHOTO_ORIGIN) {
+    problems.push('PHOTO_ORIGIN: empty; it must name the host the API serves photos from.');
+  } else if (
+    !URL.canParse(env.PHOTO_ORIGIN) ||
+    new URL(env.PHOTO_ORIGIN).origin !== env.PHOTO_ORIGIN ||
+    !env.PHOTO_ORIGIN.startsWith('https://')
+  ) {
+    problems.push(`PHOTO_ORIGIN: "${env.PHOTO_ORIGIN}" is not one exact https origin.`);
+  }
   if (env.VITE_I18N_REPORT) {
     problems.push('VITE_I18N_REPORT: set; a test build shows key names instead of English.');
   }
@@ -73,6 +84,16 @@ export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
     problems.push('VITE_REVERB_KEY: empty; live chat would fall back to checking every 15 s.');
   } else if (env.VITE_REVERB_SCHEME !== 'https') {
     problems.push('VITE_REVERB_SCHEME: must be https, so chat runs over wss.');
+  }
+  if (env.VITE_REVERB_KEY && env.VITE_REVERB_HOST && env.VITE_REVERB_SCHEME === 'https') {
+    // The address src/realtime/config.ts opens, with the port it falls back to.
+    const socket = new URL(`wss://${env.VITE_REVERB_HOST}:${Number(env.VITE_REVERB_PORT) || 443}`)
+      .origin;
+    if (env.REVERB_ORIGIN !== socket) {
+      problems.push(
+        `REVERB_ORIGIN: "${env.REVERB_ORIGIN ?? ''}" is not ${socket}, where the app opens its socket, so the policy would block chat.`,
+      );
+    }
   }
   return problems;
 }

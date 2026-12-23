@@ -11,6 +11,8 @@ import { envFor, pilotProblems } from './pilot-check.mjs';
 
 const ready = {
   API_ORIGIN: 'https://api.bayanihan.example',
+  REVERB_ORIGIN: 'wss://api.bayanihan.example',
+  PHOTO_ORIGIN: 'https://photos.bayanihan.example',
   VITE_API_URL: 'https://api.bayanihan.example',
   VITE_SUPPORT_CONTACT: 'tulong@bayanihan.example',
   VITE_REVERB_KEY: 'live-key',
@@ -50,6 +52,7 @@ test('today’s tree is refused: legal placeholders, draft Filipino, no support 
       'VITE_SUPPORT_CONTACT',
       'VITE_API_URL',
       'API_ORIGIN',
+      'PHOTO_ORIGIN',
       'VITE_REVERB_KEY',
     ],
   );
@@ -201,4 +204,36 @@ test('the check reads the env files vite build reads, in the same order, with th
   );
   assert.ok(refused.includes('VITE_I18N_REPORT'), refused.join());
   assert.ok(refused.includes('VITE_API_URL'), refused.join());
+});
+
+test('the socket and photo origins the headers allow must be the ones the app uses', () => {
+  const args = { en: withoutPending(en), fil: withoutPending(fil), sheet: reviewedSheet };
+  const refusals = (env) => pilotProblems({ ...args, env }).map((problem) => problem.split(':')[0]);
+  assert.deepEqual(refusals({ ...ready, REVERB_ORIGIN: 'wss://ws.bayanihan.example' }), [
+    'REVERB_ORIGIN',
+  ]);
+  assert.deepEqual(refusals({ ...ready, REVERB_ORIGIN: 'wss://api.bayanihan.example:6001' }), [
+    'REVERB_ORIGIN',
+  ]);
+  assert.deepEqual(
+    refusals({
+      ...ready,
+      VITE_REVERB_PORT: '6001',
+      REVERB_ORIGIN: 'wss://api.bayanihan.example:6001',
+    }),
+    [],
+  );
+  assert.deepEqual(refusals({ ...ready, VITE_REVERB_PORT: '' }), []);
+  const noReverb = { ...ready };
+  delete noReverb.REVERB_ORIGIN;
+  assert.deepEqual(refusals(noReverb), ['REVERB_ORIGIN']);
+  const noPhoto = { ...ready };
+  delete noPhoto.PHOTO_ORIGIN;
+  assert.deepEqual(refusals(noPhoto), ['PHOTO_ORIGIN']);
+  assert.deepEqual(refusals({ ...ready, PHOTO_ORIGIN: 'http://photos.bayanihan.example' }), [
+    'PHOTO_ORIGIN',
+  ]);
+  assert.deepEqual(refusals({ ...ready, PHOTO_ORIGIN: 'https://photos.bayanihan.example/' }), [
+    'PHOTO_ORIGIN',
+  ]);
 });
