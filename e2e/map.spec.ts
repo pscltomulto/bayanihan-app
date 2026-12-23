@@ -89,15 +89,24 @@ test('the built map starts its worker and loads, with no offline line while onli
     if (message.text() === 'Service Worker registration blocked by Playwright') return;
     if (/worker/i.test(message.text()) || message.type() === 'error') problems.push(message.text());
   });
-  const workers: string[] = [];
-  page.on('worker', (worker) => workers.push(worker.url()));
+  // The 'worker' event can come before a listener sees it when the machine is busy, so read the
+  // workers the page still has once the map has loaded, as well as any the event reported.
+  const reported: string[] = [];
+  page.on('worker', (worker) => reported.push(worker.url()));
   await page.goto('/?view=map');
   const region = page.getByRole('region', { name: 'Map of approximate task areas' });
   await expect(region.locator('[data-map="loaded"]')).toHaveCount(1, { timeout: 15_000 });
-  expect(workers.filter((url) => /\/assets\/maplibre-gl-worker-[\w-]+\.mjs/.test(url))).not.toEqual(
-    [],
-  );
-  expect(workers.filter((url) => url.startsWith('blob:'))).toEqual([]);
+  const workers = () => [
+    ...new Set([...reported, ...page.workers().map((worker) => worker.url())]),
+  ];
+  await expect
+    .poll(() =>
+      workers().filter((url) =>
+        /^http:\/\/localhost:\d+\/assets\/maplibre-gl-worker-[\w-]+\.mjs$/.test(url),
+      ),
+    )
+    .not.toEqual([]);
+  expect(workers().filter((url) => url.startsWith('blob:'))).toEqual([]);
   await expect(page.getByText('The map needs a connection. The list still works.')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
