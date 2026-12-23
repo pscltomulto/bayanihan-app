@@ -27,7 +27,9 @@
     "i18n:import": "node scripts/i18n-sheet.mjs import",
     "pilot-check": "node scripts/pilot-check.mjs",
     "nginx:render": "node scripts/render-nginx.mjs",
-    "serve:prod": "node scripts/serve-prod.mjs"
+    "serve:prod": "node scripts/serve-prod.mjs",
+    "assets:record": "node scripts/prune-assets.mjs record",
+    "assets:prune": "node scripts/prune-assets.mjs prune"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
