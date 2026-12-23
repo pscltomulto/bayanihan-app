@@ -2205,7 +2205,7 @@ export const fil: Resources = {
     partial:
       'Na-save ang pangalan, barangay at tungkol sa iyo. Hindi na-save ang mga kakayahan mo: may nangyaring mali sa panig namin.',
     partialOffline:
-      'Na-save ang pangalan, barangay at tungkol sa iyo. Hindi na-save ang mga kakayahan mo: tingnan ang koneksyon mo at subukan ulit.',
+      'Na-save ang mga pagbabago sa profile mo, pero hindi ang mga kakayahan mo. Tingnan ang koneksyon mo at subukan ulit.',
     trySkills: 'Subukan ulit ang mga kakayahan',
     suspended: 'Suspendido ang account mo, kaya hindi mababago ang profile mo ngayon.',
     failed: 'Hindi ma-save. May nangyaring mali sa panig namin; nandito pa ang mga binago mo.',

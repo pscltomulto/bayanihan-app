@@ -217,7 +217,7 @@ describe('Edit profile', () => {
     await user.click(save());
     expect(
       await screen.findByText(
-        'Your name, barangay and about were saved. Your skills weren’t: check your connection and try again.',
+        'Your profile changes were saved, but your skills weren’t. Check your connection and try again.',
       ),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Try skills again' })).toBeVisible();
