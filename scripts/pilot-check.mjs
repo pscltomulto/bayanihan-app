@@ -1,7 +1,9 @@
-// Refuses a production build that is not ready for the pilot. npm run build:pilot runs it with
-// .env.production before building; npm run build:staging with .env.staging and --allow-draft.
-import { readFileSync } from 'node:fs';
+// Refuses a production build that is not ready for the pilot. npm run build:pilot runs it before
+// building; npm run build:staging with --mode staging --allow-draft.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import { parseCsv } from './csv.mjs';
 
 const count = (n) => n.toLocaleString('en-US');
@@ -10,6 +12,20 @@ function strings(node) {
   return Object.values(node).flatMap((value) =>
     typeof value === 'string' ? [value] : strings(value),
   );
+}
+
+// The files vite build reads for a mode, later ones winning, and the shell over all of them (Vite's
+// loadEnv), so the check judges the settings the build will actually use.
+export function envFor(mode, dir, shell = process.env) {
+  const files = ['.env', '.env.local', `.env.${mode}`, `.env.${mode}.local`];
+  const fromFiles = Object.assign(
+    {},
+    ...files
+      .map((name) => join(dir, name))
+      .filter((path) => existsSync(path))
+      .map((path) => parseEnv(readFileSync(path, 'utf8'))),
+  );
+  return { ...fromFiles, ...shell };
 }
 
 export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
@@ -64,8 +80,10 @@ export function pilotProblems({ env, en, fil, sheet, allowDraft = false }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { en } = await import('../src/i18n/en.ts');
   const { fil } = await import('../src/i18n/fil.ts');
+  const at = process.argv.indexOf('--mode');
+  const mode = at > 0 ? process.argv[at + 1] : 'production';
   const problems = pilotProblems({
-    env: process.env,
+    env: envFor(mode, fileURLToPath(new URL('..', import.meta.url))),
     en,
     fil,
     sheet: readFileSync(new URL('../i18n/fil-review.csv', import.meta.url), 'utf8'),

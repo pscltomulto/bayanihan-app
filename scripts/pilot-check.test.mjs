@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { en } from '../src/i18n/en.ts';
 import { fil } from '../src/i18n/fil.ts';
 import { parseCsv } from './csv.mjs';
-import { pilotProblems } from './pilot-check.mjs';
+import { envFor, pilotProblems } from './pilot-check.mjs';
 
 const ready = {
   API_ORIGIN: 'https://api.bayanihan.example',
@@ -167,9 +169,36 @@ test('a build that reports missing strings, or calls an API the headers do not a
 
 test('the production build runs the pilot check first', () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.match(scripts['build:pilot'], /^node [^&]*scripts\/pilot-check\.mjs && npm run build$/);
-  assert.match(
+  assert.equal(scripts['build:pilot'], 'node scripts/pilot-check.mjs && npm run build');
+  assert.equal(
     scripts['build:staging'],
-    /^node --env-file-if-exists=\.env\.staging scripts\/pilot-check\.mjs --allow-draft && tsc -b && vite build --mode staging$/,
+    'node scripts/pilot-check.mjs --mode staging --allow-draft && tsc -b && vite build --mode staging',
   );
+});
+
+test('the check reads the env files vite build reads, in the same order, with the shell last', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pilot-env-'));
+  const files = {
+    '.env':
+      'VITE_API_URL=https://from-env.example\nVITE_SUPPORT_CONTACT=env\nAPI_ORIGIN=https://from-env.example\n',
+    '.env.local': 'VITE_I18N_REPORT=1\nVITE_SUPPORT_CONTACT=local\n',
+    '.env.production': 'VITE_SUPPORT_CONTACT=production\nVITE_REVERB_KEY=prod-key\n',
+    '.env.production.local': 'VITE_API_URL=http://localhost:8000\n',
+    '.env.staging': 'VITE_SUPPORT_CONTACT=staging\n',
+  };
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+
+  const production = envFor('production', dir, { VITE_REVERB_KEY: 'shell-key' });
+  assert.equal(production.VITE_I18N_REPORT, '1');
+  assert.equal(production.VITE_SUPPORT_CONTACT, 'production');
+  assert.equal(production.VITE_API_URL, 'http://localhost:8000');
+  assert.equal(production.VITE_REVERB_KEY, 'shell-key');
+  assert.equal(envFor('staging', dir, {}).VITE_SUPPORT_CONTACT, 'staging');
+  assert.equal(envFor('production', join(dir, 'missing'), { A: 'b' }).A, 'b');
+
+  const refused = pilotProblems({ env: production, en, fil, sheet: reviewedSheet }).map(
+    (problem) => problem.split(':')[0],
+  );
+  assert.ok(refused.includes('VITE_I18N_REPORT'), refused.join());
+  assert.ok(refused.includes('VITE_API_URL'), refused.join());
 });

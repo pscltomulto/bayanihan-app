@@ -22,27 +22,27 @@ In `../bayanihan-api`, with MySQL and Redis running: `FRONTEND_URLS=http://local
 
 ## Scripts
 
-| Script                  | What it does                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `npm run dev`           | Vite dev server                                                                  |
-| `npm run build`         | Type check, then production build into `dist/`                                   |
-| `npm run preview`       | Serve `dist/`                                                                    |
-| `npm run typecheck`     | TypeScript project build, no output                                              |
-| `npm run lint`          | ESLint (typescript-eslint, react-hooks, jsx-a11y), zero warnings                 |
-| `npm run format`        | Prettier, writes files                                                           |
-| `npm run format:check`  | Prettier, check only                                                             |
-| `npm test`              | Vitest unit and component tests                                                  |
-| `npm run test:watch`    | Vitest in watch mode                                                             |
-| `npm run e2e`           | Builds, serves on port 4173 and runs Playwright with axe                         |
-| `npm run e2e:api`       | Playwright against the real API from `../bayanihan-api` (see below)              |
-| `npm run check`         | lint, format:check, typecheck and test, the same steps CI runs first             |
-| `npm run e2e:prod`      | Builds, serves through nginx with the production headers, runs those specs       |
-| `npm run serve:prod`    | Serves `dist/` through the installed nginx on port 4180                          |
-| `npm run nginx:render`  | Writes the nginx config for a host into `deploy/out/` (see Deploy)               |
-| `npm run pilot-check`   | Refuses a pilot build while legal texts, Filipino review or settings are missing |
-| `npm run build:pilot`   | Runs the pilot check with `.env.production`, then builds; stops if not ready     |
-| `npm run build:staging` | The same with `.env.staging`, Filipino drafts allowed, in staging mode           |
-| `npm run icons`         | Redraws the app icons and iPhone startup images into `public/icons/`             |
+| Script                  | What it does                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `npm run dev`           | Vite dev server                                                                   |
+| `npm run build`         | Type check, then production build into `dist/`                                    |
+| `npm run preview`       | Serve `dist/`                                                                     |
+| `npm run typecheck`     | TypeScript project build, no output                                               |
+| `npm run lint`          | ESLint (typescript-eslint, react-hooks, jsx-a11y), zero warnings                  |
+| `npm run format`        | Prettier, writes files                                                            |
+| `npm run format:check`  | Prettier, check only                                                              |
+| `npm test`              | Vitest unit and component tests                                                   |
+| `npm run test:watch`    | Vitest in watch mode                                                              |
+| `npm run e2e`           | Builds, serves on port 4173 and runs Playwright with axe                          |
+| `npm run e2e:api`       | Playwright against the real API from `../bayanihan-api` (see below)               |
+| `npm run check`         | lint, format:check, typecheck and test, the same steps CI runs first              |
+| `npm run e2e:prod`      | Builds, serves through nginx with the production headers, runs those specs        |
+| `npm run serve:prod`    | Serves `dist/` through the installed nginx on port 4180                           |
+| `npm run nginx:render`  | Writes the nginx config for a host into `deploy/out/` (see Deploy)                |
+| `npm run pilot-check`   | Refuses a pilot build while legal texts, Filipino review or settings are missing  |
+| `npm run build:pilot`   | Runs the pilot check on the build's own settings, then builds; stops if not ready |
+| `npm run build:staging` | The same in staging mode, Filipino drafts allowed                                 |
+| `npm run icons`         | Redraws the app icons and iPhone startup images into `public/icons/`              |
 
 `npm run e2e` checks the shell at 360, 768 and 1280 px in light and dark, and writes review screenshots to `test-results/shots/` (Chromium only; not committed). Playwright 1.65 cannot download its browsers on macOS 13; there, run `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome npm run e2e -- --project=chromium` to use the installed Google Chrome, and rely on CI for WebKit.
 
@@ -174,7 +174,7 @@ The address is public while the tunnel runs (the static shell only, no data); st
 
 The app is a static build behind nginx, on its own origin (`app.<domain>`), talking to the API on `api.<domain>` with cookies (decision 0012 #4). Nothing here depends on the host yet; what the owner still has to supply is at the end.
 
-1. **Build settings** (`.env.production`, or `.env.staging` for staging): `VITE_API_URL=https://api.<domain>`, `API_ORIGIN` (the same origin, also used for the headers), `VITE_REVERB_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https`, `VITE_SUPPORT_CONTACT`, `VITE_BUILD_ID` (the commit).
+1. **Build settings** (`.env.production`, or `.env.staging` for staging; the pilot check reads `.env`, `.env.local`, `.env.<mode>`, `.env.<mode>.local` and then the shell, as `vite build` does, so a stray `.env.local` is judged too): `VITE_API_URL=https://api.<domain>`, `API_ORIGIN` (the same origin, also used for the headers), `VITE_REVERB_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https`, `VITE_SUPPORT_CONTACT`, `VITE_BUILD_ID` (the commit).
 2. **Build:** `npm run build:pilot` runs the pilot check first and builds only if it passes. It refuses while the Terms or Privacy notice are placeholders, any Filipino string is still `draft` in `i18n/fil-review.csv`, the support contact is empty, the API is not `https`, `API_ORIGIN` is not the origin of `VITE_API_URL`, `VITE_I18N_REPORT` is set, or Reverb has no key or is not `https`. `npm run build:staging` allows the Filipino drafts and nothing else.
 3. **nginx config:** `SERVER_NAME=app.<domain> ROOT=/var/www/bayanihan-app API_ORIGIN=https://api.<domain> REVERB_ORIGIN=wss://<reverb host> PHOTO_ORIGIN=https://<photo host> npm run nginx:render` writes `deploy/out/app.conf` (TLS on by default: IPv4 and IPv6 on 443, TLS 1.2 and 1.3, Let's Encrypt paths, and a port-80 server that redirects to https; the origins must be exact `https://` and `wss://` origins; `HSTS_MAX_AGE` defaults to one day, and less is refused under TLS). The template is `deploy/nginx/app.conf.template`; the header values come from `deploy/headers.mjs`, the same module the headers spec checks.
 4. **Copy and reload:** `rsync -a --delete dist/ <host>:/var/www/bayanihan-app/`, then `nginx -t && systemctl reload nginx`. `index.html`, `sw.js` and `manifest.webmanifest` are `no-cache`; `/assets/*` is `immutable`; any other path falls back to `index.html`; a missing `/assets/*` or root-level script, and any `/api/` address, is a plain-text 404, never the app's HTML.
