@@ -51,11 +51,11 @@ export function render(env = process.env) {
       tls
         ? [
             'server {',
-            '    listen 80;',
-            '    listen [::]:80;',
+            '    listen 80 default_server;',
+            '    listen [::]:80 default_server;',
             `    server_name ${serverName};`,
             '    server_tokens off;',
-            '    return 301 https://$host$request_uri;',
+            `    return 301 https://${serverName}$request_uri;`,
             '}',
             '',
           ].join('\n')
@@ -64,7 +64,8 @@ export function render(env = process.env) {
     .replace(
       '{{LISTEN}}',
       tls
-        ? 'listen 443 ssl;\n    listen [::]:443 ssl;\n    http2 on;'
+        ? // The http2 listen parameter, not "http2 on" (nginx 1.25.1+), so Ubuntu 22.04 and 24.04 nginx take it.
+          'listen 443 ssl http2 default_server;\n    listen [::]:443 ssl http2 default_server;'
         : // Without TLS this is only ever a check on this machine, so nothing else can reach it.
           `listen 127.0.0.1:${Number(env.LISTEN ?? 4180)};`,
     )

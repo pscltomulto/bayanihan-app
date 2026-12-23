@@ -99,6 +99,8 @@ jobs:
         run: npx playwright install-deps chromium webkit
       # The runner image ships nginx; install it only if a newer image drops it.
       - run: command -v nginx || (sudo apt-get update && sudo apt-get install -y nginx)
+      # nginx -t on the TLS config with a throwaway certificate; REQUIRE_NGINX makes it fail rather than skip.
+      - run: REQUIRE_NGINX=1 node --test scripts/deploy.test.mjs
       # The production config and headers, served by nginx, with the stubbed core loop in both engines.
       - run: npm run e2e:prod
       - if: ${{ !cancelled() }}
