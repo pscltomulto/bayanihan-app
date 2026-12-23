@@ -60,8 +60,15 @@ server {
         try_files $uri @missing;
     }
 
-    # The API lives on its own host; an /api/ address here is a mistake, not an app page.
+    # The API lives on its own host; an /api/ or /sanctum/ address here is a mistake, not an app page.
     location ^~ /api/ {
+        types { }
+        default_type text/plain;
+{{FRESH}}
+        return 404 "Not found\n";
+    }
+
+    location ^~ /sanctum/ {
         types { }
         default_type text/plain;
 {{FRESH}}

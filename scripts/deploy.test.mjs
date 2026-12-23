@@ -171,14 +171,14 @@ test('without TLS (local and CI checks): one plain port, no redirect, no TLS lin
   assert.doesNotMatch(conf, /443|ssl_|return 301/);
 });
 
-test('a missing file at the root and any /api/ address are 404s, never the app shell', async () => {
+test('a missing file at the root and any /api/ or /sanctum/ address are 404s, never the app shell', async () => {
   const { render } = await import('./render-nginx.mjs');
   const conf = render(site);
   assert.match(
     conf,
     /location ~ \^\/\[\^\/\]\+\\\.\(\?:m\?js\|css\|map\)\$ \{\n(?:\s*add_header [^\n]*\n)+\s*try_files \$uri @missing;\n\s*\}/,
   );
-  for (const prefix of ['api']) {
+  for (const prefix of ['api', 'sanctum']) {
     assert.match(
       conf,
       new RegExp(

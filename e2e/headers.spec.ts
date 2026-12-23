@@ -80,10 +80,15 @@ test('an app address falls back to the shell; a missing built file is a plain 40
   expectHeaders(missing.headers(), cacheControl.fresh);
 });
 
-test('a missing file at the root and an /api/ address are plain 404s, not the app shell', async ({
+test('a missing file at the root and an /api/ or /sanctum/ address are plain 404s, not the app shell', async ({
   request,
 }) => {
-  for (const path of ['/missing-0000.js', '/workbox-missing.js', '/api/v1/me']) {
+  for (const path of [
+    '/missing-0000.js',
+    '/workbox-missing.js',
+    '/api/v1/me',
+    '/sanctum/csrf-cookie',
+  ]) {
     const answer = await request.get(path);
     expect(answer.status(), path).toBe(404);
     expect(answer.headers()['content-type'], path).toContain('text/plain');
