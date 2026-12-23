@@ -7,6 +7,9 @@ import { phone } from '../support/api/phones';
 test.beforeAll(() => resetRateLimits());
 
 async function signIn(page: Page, number: string) {
+  // The warm-up the Welcome tap used to give: the app is loaded and showing English before sign-in.
+  await page.goto('/welcome');
+  await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
   await page.goto('/sign-in');
   await page.getByRole('textbox', { name: 'Mobile number' }).fill(number);
   const mark = logMark();
