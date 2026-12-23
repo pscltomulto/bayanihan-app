@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { en } from '../src/i18n/en.ts';
 import { fil } from '../src/i18n/fil.ts';
+import { parseCsv } from './csv.mjs';
 import { pilotProblems } from './pilot-check.mjs';
 
 const ready = {
@@ -20,6 +21,15 @@ const withoutPending = (dictionary) => {
   delete legal.pending;
   return { ...dictionary, legal };
 };
+// The sheet's own numbers, so the test follows it as strings are added and rows are reviewed.
+const counts = (sheet) => {
+  const [, ...rows] = parseCsv(sheet.replace(/^\uFEFF/, ''));
+  const format = (n) => n.toLocaleString('en-US');
+  return {
+    drafts: format(rows.filter((row) => row[3] !== 'reviewed').length),
+    total: format(rows.length),
+  };
+};
 const reviewedSheet = 'key,en,fil,status,note\nlegal.terms,Terms,Mga Tuntunin,reviewed,\n';
 
 test('today’s tree is refused: legal placeholders, draft Filipino, no support contact, plain http', () => {
@@ -30,8 +40,6 @@ test('today’s tree is refused: legal placeholders, draft Filipino, no support 
     fil,
     sheet,
   });
-  // Every row of today's sheet is a draft; the count follows the sheet as strings are added.
-  const rows = (sheet.match(/,draft,/g) ?? []).length.toLocaleString('en-US');
   assert.deepEqual(
     problems.map((problem) => problem.split(':')[0]),
     [
@@ -43,7 +51,25 @@ test('today’s tree is refused: legal placeholders, draft Filipino, no support 
       'VITE_REVERB_KEY',
     ],
   );
-  assert.ok(problems[1].includes(`${rows} of ${rows} strings are draft`), problems[1]);
+  const { drafts, total } = counts(sheet);
+  assert.ok(problems[1].includes(`${drafts} of ${total} strings are draft`), problems[1]);
+});
+
+test('a reviewed row in today’s sheet counts as done: one fewer draft out of the same total', () => {
+  const today = readFileSync(new URL('../i18n/fil-review.csv', import.meta.url), 'utf8');
+  const draft = today.split('\n').find((line) => /^[\w.]+,[^"]*,draft,$/.test(line));
+  const sheet = today.replace(`\n${draft}\n`, `\n${draft.replace(/,draft,$/, ',reviewed,')}\n`);
+  assert.notEqual(sheet, today);
+  const { drafts, total } = counts(today);
+  const problem = pilotProblems({ env: {}, en, fil, sheet }).find((line) =>
+    line.startsWith('Filipino review'),
+  );
+  const fewer = (Number(drafts.replace(/,/g, '')) - 1).toLocaleString('en-US');
+  assert.equal(
+    problem,
+    `Filipino review: ${fewer} of ${total} strings are draft in i18n/fil-review.csv.`,
+  );
+  assert.deepEqual(counts(sheet), { drafts: fewer, total });
 });
 
 test('a ready fixture passes', () => {
