@@ -126,6 +126,7 @@ error_log ${prefix}/logs/error.log warn;
 events {}
 http {
     include ${join(dirname(confPath), 'mime.types')};
+    access_log off;
     client_body_temp_path ${prefix}/temp/body;
     proxy_temp_path ${prefix}/temp/proxy;
     fastcgi_temp_path ${prefix}/temp/fastcgi;
