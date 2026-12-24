@@ -47,6 +47,8 @@ for (const [width, order] of Object.entries(orders)) {
       // map adds none (its canvas is out of the tab order), and its credits show either way.
       await page.route(/\/assets\/maplibre-/, () => {});
       await openApp(page);
+      // The tab order is only complete once the list is in; the last task marks that.
+      await expect(page.getByText('Hugas ng kotse sa Rizal Boulevard')).toBeVisible();
     });
 
     test('Tab visits the skip link, then every control in visual order', async ({ page }) => {
