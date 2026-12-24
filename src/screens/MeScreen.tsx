@@ -248,7 +248,7 @@ function MeHub() {
         >
           {t('meHub.close')}
         </button>
-        <p className="m-0 text-[0.75rem] text-muted">
+        <p className="m-0 text-center text-[0.75rem] wrap-anywhere text-muted">
           {t('meHub.version', { build: import.meta.env.VITE_BUILD_ID })}
         </p>
       </div>

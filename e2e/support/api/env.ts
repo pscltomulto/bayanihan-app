@@ -18,6 +18,8 @@ export const reverb = {
 } as const;
 
 export const appBuildEnv: Record<string, string> = {
+  // As long as the commit id a real build carries, which Me shows and has to wrap.
+  VITE_BUILD_ID: '0123456789abcdef0123456789abcdef01234567',
   VITE_REVERB_KEY: reverb.key,
   VITE_REVERB_HOST: reverb.host,
   VITE_REVERB_PORT: String(reverb.port),
