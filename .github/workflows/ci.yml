@@ -39,6 +39,11 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One job per engine: both in one job take longer than the limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,11 +66,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium webkit
-      - run: npm run e2e
+      - run: npm run e2e -- --project=${{ matrix.engine }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.engine }}
           path: |
             playwright-report/
             test-results/shots/
