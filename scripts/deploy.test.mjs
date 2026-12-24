@@ -113,10 +113,14 @@ test(
         { encoding: 'utf8' },
       );
       assert.equal(made.status, 0, made.stderr);
-      const server = render({ ...site, ROOT: join(prefix, 'dist') }).replaceAll(
-        '/etc/letsencrypt/live/app.example.ph/',
-        `${prefix}/`,
-      );
+      // nginx -t binds its ports, and Linux refuses 80 and 443 to a non-root user. The render test pins those two.
+      const server = render({ ...site, ROOT: join(prefix, 'dist') })
+        .replaceAll('/etc/letsencrypt/live/app.example.ph/', `${prefix}/`)
+        .replace(
+          /^(\s*listen (?:\[::\]:)?)(80|443)\b/gm,
+          (_, listen, port) => `${listen}${20000 + Number(port)}`,
+        );
+      assert.equal(server.match(/^\s*listen (?:\[::\]:)?20(?:080|443) /gm)?.length, 4);
       const version = spawnSync(nginxBinary, ['-V'], { encoding: 'utf8' });
       const confPath = /--conf-path=(\S+)/.exec(version.stderr)?.[1] ?? '/etc/nginx/nginx.conf';
       writeFileSync(
