@@ -83,7 +83,7 @@ test('with no release recorded nothing is called stale, and odd names are refuse
   assert.throws(() => record(assets, join(dir, 'releases'), 'x; rm'), /release id/);
 });
 
-test('the command reads the host listing on stdin and prints the stale names, one per line', () => {
+test('the command reads the served pages and the listing together on stdin and prints the stale names, one per line', () => {
   const dir = mkdtempSync(join(tmpdir(), 'prune-'));
   const releases = join(dir, 'releases');
   for (const [at, file] of [
@@ -105,15 +105,17 @@ test('the command reads the host listing on stdin and prints the stale names, on
       at,
     ]);
   }
-  const live = join(dir, 'live.txt');
-  writeFileSync(live, page('index-c.js'));
-  const prune = (...args) =>
-    spawnSync(process.execPath, [script, 'prune', '--releases', releases, ...args], {
-      input: 'index-a.js\nindex-b.js\nindex-c.js\n',
+  const prune = (input) =>
+    spawnSync(process.execPath, [script, 'prune', '--releases', releases], {
+      input,
       encoding: 'utf8',
     });
-  assert.equal(prune('--live', live).stdout, 'index-a.js\n');
-  for (const refused of [prune(), prune('--live', join(dir, 'missing.txt'))]) {
+  const listing = 'index-a.js\nindex-b.js\nindex-c.js\n';
+  const served = page('index-c.js');
+  assert.equal(prune(`${served}\n=== assets ===\n${listing}`).stdout, 'index-a.js\n');
+  // The connection dropped before the listing, or only the listing came.
+  for (const cut of [served, listing, `=== assets ===\n${listing}`, '']) {
+    const refused = prune(cut);
     assert.notEqual(refused.status, 0);
     assert.equal(refused.stdout, '');
   }

@@ -5,14 +5,16 @@
 // rsync -a keeps the build's own times, so a live file can be older than any cut-off.
 // Release ids sort by time, so give each one a time first: $(date -u +%Y%m%dT%H%M%S)-<commit>.
 //   node scripts/prune-assets.mjs record --id <release> [--assets dist/assets] [--releases deploy/out/releases]
-//   ssh <host> cat <root>/index.html <root>/sw.js > live.txt
-//   ssh <host> ls <assets> | node scripts/prune-assets.mjs prune --live live.txt [--releases deploy/out/releases]
+//   ssh <host> 'cd <root> && cat index.html sw.js && echo && echo "=== assets ===" && ls assets' |
+//     node scripts/prune-assets.mjs prune [--releases deploy/out/releases]
+// Pages and listing come from one read of the host, never from a saved file that an older release left.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const plainName = /^[\w.-]+$/;
+const marker = '\n=== assets ===\n';
 
 export function record(assets, releases, id) {
   if (!plainName.test(id)) throw new Error(`"${id}" is not a release id (letters, digits, . _ -)`);
@@ -56,24 +58,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       assets: { type: 'string', default: 'dist/assets' },
       releases: { type: 'string', default: 'deploy/out/releases' },
       id: { type: 'string' },
-      live: { type: 'string' },
     },
   });
   const [command] = positionals;
   if (command === 'record' && values.id) {
     const names = record(values.assets, values.releases, values.id);
     console.error(`Recorded ${names.length} files as release ${values.id}`);
-  } else if (command === 'prune' && values.live) {
-    const listing = readFileSync(0, 'utf8')
+  } else if (command === 'prune') {
+    const [pages, listed] = readFileSync(0, 'utf8').split(marker);
+    if (listed === undefined)
+      throw new Error('The host was not read to the end; nothing is pruned. Run it again.');
+    const listing = listed
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
-    const names = stale(listing, values.releases, readFileSync(values.live, 'utf8'));
+    const names = stale(listing, values.releases, pages);
     if (names.length > 0) process.stdout.write(`${names.join('\n')}\n`);
   } else {
-    console.error(
-      'Usage: prune-assets.mjs record --id <release> | prune --live <index.html and sw.js> < listing',
-    );
+    console.error('Usage: prune-assets.mjs record --id <release> | prune < pages and listing');
     process.exitCode = 1;
   }
 }
