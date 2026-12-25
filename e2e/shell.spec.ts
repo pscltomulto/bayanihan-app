@@ -346,6 +346,13 @@ test.describe('tabs with text at 200%', () => {
           await asUser(page, { language });
           await openApp(page, path);
           await expect(page.locator('html')).toHaveAttribute('lang', language);
+          const loaded = {
+            '/': page.getByRole('article').first(),
+            '/my-tasks': page.getByRole('radio').last(),
+            '/wallet': page.getByText('1,250').first(),
+            '/me': page.getByText(/Dumaguete pilot/),
+          }[path]!;
+          await expect(loaded).toBeVisible();
           const tabs = await page.evaluate(async () => {
             document.documentElement.style.fontSize = '200%';
             await document.fonts.ready;
@@ -356,18 +363,21 @@ test.describe('tabs with text at 200%', () => {
               range.selectNodeContents(label ?? link);
               const { left, right } = (label ? range : link).getBoundingClientRect();
               const clipped = !!label && label.scrollHeight > label.clientHeight + 1;
-              return { name: link.textContent || '+', left, right, clipped };
+              const { width, height } = link.getBoundingClientRect();
+              return { name: link.textContent || '+', left, right, clipped, width, height };
             });
           });
           expect(tabs).toHaveLength(5);
           let edge = 0;
-          for (const { name, left, right, clipped } of tabs) {
+          for (const { name, left, right, clipped, width: wide, height } of tabs) {
+            expect(Math.min(wide, height), `"${name}" is big enough to tap`).toBeGreaterThanOrEqual(
+              44,
+            );
             expect(left, `"${name}" starts after what is on its left`).toBeGreaterThanOrEqual(edge);
             expect(clipped, `"${name}" is cut off`).toBe(false);
             edge = right;
           }
           expect(edge, 'the last tab ends on the screen').toBeLessThanOrEqual(width);
-          if (path === '/') await expect(page.getByRole('article').first()).toBeVisible();
           await noSideScroll(page);
           if (path !== '/') return;
           const card = page.getByRole('article').first();
