@@ -1,16 +1,18 @@
-// Which hashed files on the host belong to no recent release. Each deploy records the files its build
-// names; a file named by neither of the last two releases is stale. File times can't tell, because
+// Which hashed files on the host no recent release needs. Each deploy records the files its build names.
+// The host's own index.html and sw.js say which recorded release is live; a file is stale when neither
+// that release, the one before it, nor any later one names it. The two pages alone can't be the list:
+// the map's files are not precached, so sw.js leaves them out. File times can't tell either, because
 // rsync -a keeps the build's own times, so a live file can be older than any cut-off.
 // Release ids sort by time, so give each one a time first: $(date -u +%Y%m%dT%H%M%S)-<commit>.
 //   node scripts/prune-assets.mjs record --id <release> [--assets dist/assets] [--releases deploy/out/releases]
-//   ssh <host> ls <assets> | node scripts/prune-assets.mjs prune [--releases deploy/out/releases]
+//   ssh <host> cat <root>/index.html <root>/sw.js > live.txt
+//   ssh <host> ls <assets> | node scripts/prune-assets.mjs prune --live live.txt [--releases deploy/out/releases]
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const plainName = /^[\w.-]+$/;
-const keep = 2;
 
 export function record(assets, releases, id) {
   if (!plainName.test(id)) throw new Error(`"${id}" is not a release id (letters, digits, . _ -)`);
@@ -20,7 +22,7 @@ export function record(assets, releases, id) {
   return names;
 }
 
-export function stale(onHost, releases) {
+export function stale(onHost, releases, livePages) {
   let recorded = [];
   try {
     recorded = readdirSync(releases).filter((name) => name.endsWith('.txt'));
@@ -29,17 +31,22 @@ export function stale(onHost, releases) {
   }
   if (recorded.length === 0)
     throw new Error(`No release recorded in ${releases}; nothing is pruned.`);
-  const kept = new Set(
-    recorded
-      .sort()
-      .slice(-keep)
-      .flatMap((name) => readFileSync(join(releases, name), 'utf8').split('\n'))
-      .filter(Boolean),
-  );
+  const live = [...livePages.matchAll(/\bassets\/([\w.-]+)/g)].map((match) => match[1]);
+  if (live.length === 0)
+    throw new Error('The live pages name no built file; nothing is pruned. Read them again.');
+  const builds = recorded
+    .sort()
+    .map((name) => new Set(readFileSync(join(releases, name), 'utf8').split('\n').filter(Boolean)));
+  const current = builds.findIndex((names) => live.every((name) => names.has(name)));
+  if (current === -1)
+    throw new Error(
+      `The live release is not recorded in ${releases}; nothing is pruned. Prune from the machine that deployed it.`,
+    );
+  const kept = builds.slice(Math.max(0, current - 1));
   for (const name of onHost) {
     if (!plainName.test(name)) throw new Error(`"${name}" is not a built file name`);
   }
-  return onHost.filter((name) => !kept.has(name)).sort();
+  return onHost.filter((name) => !kept.some((names) => names.has(name))).sort();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -49,21 +56,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       assets: { type: 'string', default: 'dist/assets' },
       releases: { type: 'string', default: 'deploy/out/releases' },
       id: { type: 'string' },
+      live: { type: 'string' },
     },
   });
   const [command] = positionals;
   if (command === 'record' && values.id) {
     const names = record(values.assets, values.releases, values.id);
     console.error(`Recorded ${names.length} files as release ${values.id}`);
-  } else if (command === 'prune') {
+  } else if (command === 'prune' && values.live) {
     const listing = readFileSync(0, 'utf8')
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
-    const names = stale(listing, values.releases);
+    const names = stale(listing, values.releases, readFileSync(values.live, 'utf8'));
     if (names.length > 0) process.stdout.write(`${names.join('\n')}\n`);
   } else {
-    console.error('Usage: prune-assets.mjs record --id <release> | prune < listing');
+    console.error(
+      'Usage: prune-assets.mjs record --id <release> | prune --live <index.html and sw.js> < listing',
+    );
     process.exitCode = 1;
   }
 }
