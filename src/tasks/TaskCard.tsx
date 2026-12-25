@@ -27,8 +27,8 @@ export function TrustChips({ user }: { user: UserBlock }) {
   return (
     <>
       {user.verified && (
-        <span className={cn(badge, 'bg-ok-soft text-ok-ink')}>
-          <ShieldCheck size={13} aria-hidden="true" />
+        <span className={cn(badge, 'bg-ok-soft whitespace-normal text-ok-ink')}>
+          <ShieldCheck size={13} aria-hidden="true" className="flex-none" />
           {t('task.verified')}
         </span>
       )}
@@ -53,10 +53,10 @@ export function CategoryThumb({ icon, photo }: { icon: string; photo?: string | 
   return (
     <span
       aria-hidden="true"
-      className="grid size-14 flex-none place-items-center overflow-hidden rounded-control bg-soft text-pri-ink"
+      className="grid size-[56px] flex-none place-items-center overflow-hidden rounded-control bg-soft text-pri-ink"
     >
       {photo ? (
-        <img src={photo} alt="" className="size-14 object-cover" />
+        <img src={photo} alt="" className="size-[56px] object-cover" />
       ) : (
         createElement(categoryIcon(icon), { size: 26, 'aria-hidden': true })
       )}
@@ -116,7 +116,7 @@ export function TaskCardSkeleton() {
       data-testid="card-skeleton"
       className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 rounded-card border border-line bg-card p-3"
     >
-      <span className="size-14 animate-pulse rounded-control bg-soft" />
+      <span className="size-[56px] animate-pulse rounded-control bg-soft" />
       <span className="grid content-start gap-2 pt-1">
         <span className="h-4 w-4/5 animate-pulse rounded-full bg-soft" />
         <span className="h-4 w-1/3 animate-pulse rounded-full bg-soft" />

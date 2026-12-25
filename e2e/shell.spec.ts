@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from './support/test';
 import { u0Tokens } from './fixtures/u0-tokens';
 import { openApp } from './support/app';
+import { asUser, noSideScroll } from './support/screens';
 
 const widths = [360, 768, 1280] as const;
 const themes = ['light', 'dark'] as const;
@@ -314,6 +315,66 @@ test.describe('a Filipino-length title at 360 px', () => {
       expect(textRight).toBeLessThanOrEqual(bell.x);
     });
   }
+});
+
+test('the Filipino filters on My tasks stay in one row inside their pill at 320 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => localStorage.setItem('bayanihan.language', 'fil'));
+  await asUser(page, { language: 'fil' });
+  await openApp(page, '/my-tasks');
+  const last = page.getByRole('radio', { name: 'Kinansela' });
+  const pill = (await last.locator('..').boundingBox())!;
+  const box = (await last.boundingBox())!;
+  expect(pill.height).toBe(52);
+  expect(box.x + box.width).toBeLessThanOrEqual(pill.x + pill.width);
+});
+
+test.describe('tabs with text at 200%', () => {
+  for (const width of [320, 360, 390])
+    for (const language of ['en', 'fil'])
+      for (const path of ['/', '/my-tasks', '/wallet', '/me'])
+        test(`${width} px, ${language}, ${path}: labels whole and apart, no sideways scroll`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 760 });
+          await page.addInitScript(
+            (lng) => localStorage.setItem('bayanihan.language', lng),
+            language,
+          );
+          await asUser(page, { language });
+          await openApp(page, path);
+          await expect(page.locator('html')).toHaveAttribute('lang', language);
+          const tabs = await page.evaluate(async () => {
+            document.documentElement.style.fontSize = '200%';
+            await document.fonts.ready;
+            return [...document.querySelectorAll('[data-testid="tab-bar"] a')].map((link) => {
+              // The words themselves for a labelled tab, the circle for the +.
+              const label = link.querySelector('span:last-child');
+              const range = document.createRange();
+              range.selectNodeContents(label ?? link);
+              const { left, right } = (label ? range : link).getBoundingClientRect();
+              const clipped = !!label && label.scrollHeight > label.clientHeight + 1;
+              return { name: link.textContent || '+', left, right, clipped };
+            });
+          });
+          expect(tabs).toHaveLength(5);
+          let edge = 0;
+          for (const { name, left, right, clipped } of tabs) {
+            expect(left, `"${name}" starts after what is on its left`).toBeGreaterThanOrEqual(edge);
+            expect(clipped, `"${name}" is cut off`).toBe(false);
+            edge = right;
+          }
+          expect(edge, 'the last tab ends on the screen').toBeLessThanOrEqual(width);
+          if (path === '/') await expect(page.getByRole('article').first()).toBeVisible();
+          await noSideScroll(page);
+          if (path !== '/') return;
+          const card = page.getByRole('article').first();
+          const thumb = (await card.locator('> span').boundingBox())!;
+          const title = (await card.getByRole('heading').boundingBox())!;
+          expect(thumb.x + thumb.width).toBeLessThanOrEqual(title.x);
+        });
 });
 
 test('positioned content in main cannot cover the bell', async ({ page }) => {

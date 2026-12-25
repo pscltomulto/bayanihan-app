@@ -194,7 +194,7 @@ function ApplicationRow({ application, now }: { application: MyApplication; now:
       tile={
         <span
           aria-hidden="true"
-          className="grid size-14 flex-none place-items-center rounded-control bg-soft text-pri-ink"
+          className="grid size-[56px] flex-none place-items-center rounded-control bg-soft text-pri-ink"
         >
           <Icon size={26} aria-hidden="true" />
         </span>
@@ -351,7 +351,7 @@ function Lists({ lists, empty, label }: { lists: MineList[]; empty: ReactNode; l
 }
 
 const filterButton =
-  'min-h-11 flex-1 rounded-full px-3 text-[0.875rem] font-semibold text-muted data-[state=on]:bg-card data-[state=on]:text-fg data-[state=on]:shadow-sm';
+  'min-h-11 flex-auto rounded-full px-1.5 text-[0.875rem] font-semibold text-muted data-[state=on]:bg-card data-[state=on]:text-fg data-[state=on]:shadow-sm';
 
 export default function MyTasksScreen() {
   const { t } = useTranslation();
@@ -429,7 +429,7 @@ export default function MyTasksScreen() {
         value={filter}
         onValueChange={(value) => value && go({ show: value })}
         aria-label={t('mine.filters')}
-        className="mb-4 flex gap-1 rounded-full bg-soft p-1"
+        className="mb-4 flex flex-wrap gap-1 rounded-[26px] bg-soft p-1"
       >
         {(tab === 'posted' ? postedFilters : appliedFilters).map((value) => (
           <ToggleGroup.Item key={value} value={value} className={filterButton}>

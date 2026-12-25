@@ -10,14 +10,15 @@ export function TabBar() {
       data-testid="tab-bar"
       className="flex min-h-[calc(72px+env(safe-area-inset-bottom))] border-t border-line bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
     >
-      <ul className="mx-auto grid w-full max-w-[600px] list-none grid-cols-5 p-0">
+      {/* At large text a tab grows to its longest word. The + and the gaps are in pixels and the labels stop at 6vw, or the four words would not fit a 320 px phone. */}
+      <ul className="mx-auto grid w-full max-w-[600px] list-none grid-cols-[repeat(5,minmax(min-content,1fr))] p-0">
         {navItems.map(({ to, label, icon: Icon, primary }) => (
-          <li key={to} className="flex min-w-0 items-center justify-center p-1.5">
+          <li key={to} className="flex items-center justify-center px-[2px] py-1.5">
             {primary ? (
               <NavLink
                 to={to}
                 aria-label={t(`shell.nav.${label}`)}
-                className="-mt-5 grid size-14 flex-none place-items-center rounded-full bg-pri text-pri-fg shadow-soft"
+                className="-mt-[20px] grid size-[56px] flex-none place-items-center rounded-full bg-pri text-pri-fg shadow-soft"
               >
                 <Icon size={26} aria-hidden="true" />
               </NavLink>
@@ -25,7 +26,7 @@ export function TabBar() {
               <NavLink
                 to={to}
                 className={({ isActive }) =>
-                  `flex min-h-11 min-w-0 flex-1 flex-col self-stretch items-center justify-center gap-1 rounded-control px-0.5 text-center text-label leading-[1.15] ${
+                  `flex min-h-11 flex-1 flex-col self-stretch items-center justify-center gap-1 rounded-control text-center text-label text-[length:min(0.75rem,6vw)] leading-[1.15] ${
                     isActive ? 'font-bold text-pri-ink' : 'font-medium text-muted'
                   }`
                 }
@@ -33,7 +34,7 @@ export function TabBar() {
                 {({ isActive }) => (
                   <>
                     <span
-                      className={`grid h-[30px] w-full max-w-14 place-items-center rounded-full ${isActive ? 'bg-pri-soft' : ''}`}
+                      className={`grid h-[30px] w-full max-w-[56px] place-items-center rounded-full ${isActive ? 'bg-pri-soft' : ''}`}
                     >
                       <Icon size={24} aria-hidden="true" />
                     </span>
